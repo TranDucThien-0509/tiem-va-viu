@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tiệm Vá Víu - Demo</title>
+<style>
+  :root { --bg:#1f2a2e; --panel:#2c3b40; --ink:#f1ede3; --accent:#f0b84a; --ok:#7bc47f; --bad:#e0705a; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:"Segoe UI",system-ui,sans-serif; display:flex; flex-direction:column; align-items:center; min-height:100vh; }
+  header { width:100%; max-width:860px; padding:14px 16px 4px; }
+  h1 { margin:0; font-size:22px; color:var(--accent); }
+  #stageLabel { font-size:13px; opacity:.75; margin-top:2px; }
+  #hint { margin:8px 0 0; min-height:42px; font-size:15px; line-height:1.4; }
+  #wrap { position:relative; width:100%; max-width:860px; padding:0 16px; }
+  canvas { width:100%; height:auto; display:block; border-radius:10px; box-shadow:0 6px 24px rgba(0,0,0,.5); touch-action:none; cursor:crosshair; }
+  #controls { width:100%; max-width:860px; padding:10px 16px 0; display:flex; flex-wrap:wrap; gap:10px 16px; align-items:center; min-height:54px; }
+  #bottom { width:100%; max-width:860px; padding:10px 16px 20px; display:flex; justify-content:flex-end; }
+  button { font:inherit; background:var(--panel); color:var(--ink); border:1px solid #4d6870; padding:8px 14px; border-radius:8px; cursor:pointer; }
+  button:hover:not(:disabled) { border-color:var(--accent); }
+  button.active { background:var(--accent); color:#1f2a2e; border-color:var(--accent); font-weight:600; }
+  button:disabled { opacity:.4; cursor:not-allowed; }
+  #next { background:var(--accent); color:#1f2a2e; font-weight:700; }
+  .sw { width:36px; height:36px; border-radius:50%; padding:0; border:3px solid transparent; }
+  .sw.active { border-color:#fff; }
+  .ctl { display:flex; flex-direction:column; font-size:12px; gap:3px; min-width:150px; }
+  .ctl input[type=range] { width:100%; }
+  .grp { display:flex; gap:6px; align-items:center; }
+  #overlay { position:absolute; inset:0 16px; display:none; align-items:center; justify-content:center; background:rgba(10,18,20,.82); border-radius:10px; padding:20px; text-align:center; }
+  #overlay.show { display:flex; }
+  #card { max-width:540px; }
+  #card h2 { margin:0 0 8px; color:var(--accent); }
+  #card p { line-height:1.5; margin:6px 0; }
+  .stars { font-size:34px; color:var(--accent); letter-spacing:6px; }
+  .row { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:12px; }
+  table.sc { margin:8px auto; border-collapse:collapse; font-size:14px; }
+  table.sc td { padding:3px 12px; text-align:left; } table.sc td:last-child { text-align:right; font-weight:600; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Tiệm Vá Víu <small style="font-weight:400;opacity:.6">- demo</small></h1>
+  <div id="stageLabel"></div>
+  <p id="hint"></p>
+</header>
+<div id="wrap">
+  <canvas id="c" width="800" height="520"></canvas>
+  <div id="overlay"><div id="card"></div></div>
+</div>
+<div id="controls"></div>
+<div id="bottom"><button id="next" disabled>Tiếp tục</button></div>
+
+<script>
+(() => {
+  const W = 800, H = 520;
+  const canvas = document.getElementById('c');
+  const ctx = canvas.getContext('2d');
+  const $ = id => document.getElementById(id);
+  const hint = $('hint'), label = $('stageLabel'), nextBtn = $('next'), controls = $('controls');
+  const overlay = $('overlay'), card = $('card');
+
+  // seeded noise
+  let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+  // ---------- Game data ----------
+  const TARGET = { d: 18, holes: 4, t: 3, color: 'den' };
+  const THREADS = { navy: { name: 'Xanh navy', c: '#2a4a86' }, red: { name: 'Đỏ', c: '#c8402f' }, white: { name: 'Trắng', c: '#f4f1ea' } };
+  const BTN_COLORS = { den: { name: 'Đen', c: '#26262a' }, trang: { name: 'Trắng', c: '#ece8dc' }, nau: { name: 'Nâu', c: '#7a4b2c' } };
+
+  let stage = 'intro';
+  let st = null; // per-run state
+
+  function newRun() {
+    st = {
+      inspected: { tear: false, button: false },
+      thread: null, stitchI: 0, stitchPts: [], sewErr: 0, sewMiss: 0, open: 1, closing: false, sewDone: false,
+      print: { d: 14, holes: 2, t: 2, mat: 'PLA', color: 'trang', printing: false, t0: 0, progress: 0, done: false },
+      attach: { i: 0, pts: [], err: 0, miss: 0, done: false },
+      shoe: { inspected: { sole: false, heel: false } },
+      glue: { type: null, hit: new Array(44).fill(false), dots: [], mess: 0, down: false, closing: false, open: 1, done: false },
+      sp: { l: 30, w: 18, t: 3, mat: 'PLA', printing: false, t0: 0, progress: 0, done: false },
+      sf: { i: 0, pts: [], err: 0, miss: 0, done: false },
+      flash: 0,
+    };
+  }
+
+  // ---------- UI helpers ----------
+  function showCard(html) { card.innerHTML = html; overlay.classList.add('show'); }
+  function hideCard() { overlay.classList.remove('show'); }
+  function setControls(html) { controls.innerHTML = html; }
+  function setNext(text, enabled) { nextBtn.style.display = text ? '' : 'none'; nextBtn.textContent = text || ''; nextBtn.disabled = !enabled; }
+
+  // ---------- Drawing helpers ----------
+  function bg(color1 = '#38474b', color2 = '#27343a') {
+    const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, color1); g.addColorStop(1, color2);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = 'rgba(255,255,255,.04)'; ctx.lineWidth = 1;
+    for (let x = 0; x < W; x += 40) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+    for (let y = 0; y < H; y += 40) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+  }
+  function denim(x, y, w, h) {
+    ctx.fillStyle = '#2a4272'; ctx.fillRect(x, y, w, h);
+    ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+    ctx.strokeStyle = 'rgba(255,255,255,.07)'; ctx.lineWidth = 1;
+    for (let i = x; i < x + w; i += 5) { ctx.beginPath(); ctx.moveTo(i, y); ctx.lineTo(i - 12, y + h); ctx.stroke(); }
+    ctx.strokeStyle = 'rgba(0,0,0,.10)';
+    for (let j = y; j < y + h; j += 6) { ctx.beginPath(); ctx.moveTo(x, j); ctx.lineTo(x + w, j); ctx.stroke(); }
+    ctx.restore();
+  }
+  function drawButton(cx, cy, r, holes, color, thick = 3, flat = false) {
+    if (!flat) { ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(cx + 2, cy + 3, r, r * .95, 0, 0, 7); ctx.fill(); }
+    ctx.fillStyle = color; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = Math.max(1.5, r * .08); ctx.beginPath(); ctx.arc(cx, cy, r * .82, 0, 7); ctx.stroke();
+    ctx.strokeStyle = 'rgba(0,0,0,.4)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.stroke();
+    holePositions(cx, cy, r, holes).forEach(([hx, hy]) => { ctx.fillStyle = '#10161a'; ctx.beginPath(); ctx.arc(hx, hy, Math.max(2, r * .11), 0, 7); ctx.fill(); });
+  }
+  function holePositions(cx, cy, r, holes) {
+    const a = r * .38;
+    return holes === 4 ? [[cx - a, cy - a], [cx + a, cy + a], [cx + a, cy - a], [cx - a, cy + a]] : [[cx - a, cy], [cx + a, cy]];
+  }
+
+  // ---------- Stage: intro / diagnose ----------
+  const SPOTS = {
+    tear: { x: 183, y: 300, r: 30 },
+    button: { x: 400, y: 245, r: 24 },
+  };
+  function drawJacket() {
+    const navy = '#2a4272', dark = '#22375f';
+    ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(400, 500, 210, 12, 0, 0, 7); ctx.fill();
+    // sleeves
+    ctx.fillStyle = dark;
+    ctx.beginPath(); ctx.moveTo(285, 110); ctx.lineTo(205, 130); ctx.lineTo(140, 400); ctx.lineTo(205, 415); ctx.lineTo(268, 250); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(515, 110); ctx.lineTo(595, 130); ctx.lineTo(660, 400); ctx.lineTo(595, 415); ctx.lineTo(532, 250); ctx.closePath(); ctx.fill();
+    // body
+    ctx.fillStyle = navy; ctx.beginPath(); ctx.moveTo(285, 110); ctx.lineTo(515, 110); ctx.lineTo(540, 480); ctx.lineTo(260, 480); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.07)'; ctx.lineWidth = 1;
+    for (let x = 262; x < 540; x += 6) { ctx.beginPath(); ctx.moveTo(x, 112); ctx.lineTo(x - 8, 478); ctx.stroke(); }
+    // collar
+    ctx.fillStyle = '#334f86';
+    ctx.beginPath(); ctx.moveTo(335, 100); ctx.lineTo(400, 150); ctx.lineTo(380, 175); ctx.lineTo(320, 125); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(465, 100); ctx.lineTo(400, 150); ctx.lineTo(420, 175); ctx.lineTo(480, 125); ctx.closePath(); ctx.fill();
+    // placket + stitches
+    ctx.strokeStyle = '#e1b36a'; ctx.lineWidth = 2; ctx.setLineDash([6, 5]);
+    ctx.beginPath(); ctx.moveTo(378, 170); ctx.lineTo(376, 478); ctx.moveTo(422, 170); ctx.lineTo(424, 478); ctx.stroke(); ctx.setLineDash([]);
+    ctx.strokeStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.moveTo(400, 150); ctx.lineTo(400, 480); ctx.stroke();
+    // pockets
+    ctx.strokeStyle = '#e1b36a'; ctx.lineWidth = 2; ctx.setLineDash([5, 4]);
+    [[300, 300], [440, 300]].forEach(([x, y]) => { ctx.strokeRect(x, y, 62, 56); });
+    ctx.setLineDash([]);
+    // buttons
+    [175, 245, 315, 385].forEach((y, i) => {
+      if (i === 1) {
+        ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.arc(400, y, 13, 0, 7); ctx.fill();
+        ctx.strokeStyle = '#d8d1c0'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(394, y - 5); ctx.lineTo(405, y + 4); ctx.moveTo(405, y - 6); ctx.lineTo(396, y + 6); ctx.stroke();
+      } else drawButton(400, y, 12, 4, '#26262a', 3, true);
+    });
+    // tear on left sleeve
+    seed = 5;
+    ctx.strokeStyle = '#0c1118'; ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.beginPath();
+    for (let i = 0; i <= 7; i++) { const x = 170 + i * 3.5 + (rnd() - .5) * 8, y = 262 + i * 11; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+    ctx.stroke();
+    ctx.strokeStyle = '#6f8bc0'; ctx.lineWidth = 1.2;
+    for (let i = 0; i < 14; i++) { const y = 262 + rnd() * 80, x = 168 + rnd() * 25; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + (rnd() - .5) * 12, y + (rnd() - .5) * 8); ctx.stroke(); }
+  }
+  function drawSpotHint(key, show) {
+    if (!show || st.inspected[key]) { if (st.inspected[key]) { const s = SPOTS[key]; ctx.strokeStyle = 'rgba(123,196,127,.9)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 7); ctx.stroke(); } return; }
+    const s = SPOTS[key], pulse = 1 + Math.sin(performance.now() / 260) * .12;
+    ctx.strokeStyle = 'rgba(240,184,74,.95)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(s.x, s.y, s.r * pulse, 0, 7); ctx.stroke();
+  }
+
+  function startIntro() {
+    newRun(); stage = 'intro'; label.textContent = 'Đơn hàng mới'; hint.textContent = ''; setControls(''); setNext('', false);
+    showCard(`<h2>Chọn đơn hàng</h2>
+      <p><b>Áo khoác denim của Nam:</b> rách tay, mất một chiếc nút. Dùng kim chỉ và nút in 3D.</p>
+      <p><b>Giày chạy bộ của anh Hùng:</b> bung đế, mòn gót. Dùng keo và miếng đệm gót in 3D.</p>
+      <div class="row"><button id="pickJacket" class="active">Áo khoác</button><button id="pickShoe" class="active">Giày</button></div>`);
+    $('pickJacket').onclick = startDiagnose;
+    $('pickShoe').onclick = startShoeDiag;
+  }
+  function startDiagnose() {
+    hideCard(); stage = 'diag'; label.textContent = 'Bước 1/4 · Chẩn đoán';
+    hint.innerHTML = 'Nhấp vào các chỗ phát sáng để kiểm tra hư hỏng.';
+    setControls(''); setNext('Sang bước khâu', false);
+  }
+  function checkDiagDone() {
+    if (st.inspected.tear && st.inspected.button) { setNext('Sang bước khâu', true); }
+  }
+
+  // ---------- Stage: sewing ----------
+  const FAB = { x: 150, y: 70, w: 500, h: 400 };
+  const ROWS = 7, ROW_Y0 = 130, ROW_DY = 45, LX = 365, RX = 435, GAP = 16;
+  const jag = []; (function () { seed = 3; for (let y = 70; y <= 470; y += 20) jag.push([400 + (rnd() - .5) * 18, y]); })();
+  const sewSeq = []; for (let i = 0; i < ROWS; i++) { sewSeq.push({ side: -1, y: ROW_Y0 + i * ROW_DY }); sewSeq.push({ side: 1, y: ROW_Y0 + i * ROW_DY }); }
+  function ptPos(side, y) { return [(side < 0 ? LX : RX) + side * GAP * st.open, y]; }
+
+  function startSew() {
+    stage = 'sew'; label.textContent = 'Bước 2/4 · Khâu vết rách';
+    hint.innerHTML = 'Chọn <b>màu chỉ</b> hợp với vải, rồi nhấp vào các điểm theo thứ tự (điểm phát sáng).';
+    setControls('<div class="grp"><span>Màu chỉ:</span>' + Object.entries(THREADS).map(([k, v]) => `<button class="sw" data-th="${k}" style="background:${v.c}" title="${v.name}"></button>`).join('') + '</div>');
+    controls.querySelectorAll('[data-th]').forEach(b => b.onclick = () => {
+      st.thread = b.dataset.th; controls.querySelectorAll('[data-th]').forEach(x => x.classList.toggle('active', x === b));
+      hint.innerHTML = 'Nhấp vào điểm phát sáng theo thứ tự: trái &rarr; phải, từng hàng từ trên xuống.';
+    });
+    setNext('Sang bước in 3D', false);
+  }
+  function sewClick(x, y) {
+    if (!st.thread) { hint.innerHTML = '<b>Hãy chọn màu chỉ trước.</b>'; return; }
+    if (st.sewDone || st.closing) return;
+    const tgt = sewSeq[st.stitchI], [tx, ty] = ptPos(tgt.side, tgt.y);
+    const d = Math.hypot(x - tx, y - ty);
+    if (d <= 24) {
+      st.sewErr += d; st.stitchPts.push({ side: tgt.side, y: tgt.y, cx: x - tx, cy: y }); st.stitchI++;
+      if (st.stitchI >= sewSeq.length) { st.closing = true; hint.innerHTML = 'Đang kéo chỉ...'; }
+    } else { st.sewMiss++; st.flash = 12; }
+  }
+  function drawSew() {
+    bg('#2c3a3e', '#202b2f');
+    // closing animation
+    if (st.closing && st.open > 0) st.open = Math.max(0, st.open - 0.018);
+    if (st.closing && st.open <= 0 && !st.sewDone) { st.sewDone = true; hint.innerHTML = 'Vết rách đã khép lại! Nhấn <b>Sang bước in 3D</b>.'; setNext('Sang bước in 3D', true); }
+    ctx.fillStyle = '#10161a'; ctx.fillRect(FAB.x, FAB.y, FAB.w, FAB.h);
+    [-1, 1].forEach(side => {
+      ctx.save(); ctx.translate(side * GAP * st.open, 0);
+      ctx.beginPath();
+      if (side < 0) { ctx.moveTo(FAB.x, FAB.y); jag.forEach(([x, y]) => ctx.lineTo(x, y)); ctx.lineTo(FAB.x, FAB.y + FAB.h); }
+      else { ctx.moveTo(FAB.x + FAB.w, FAB.y); jag.forEach(([x, y]) => ctx.lineTo(x, y)); ctx.lineTo(FAB.x + FAB.w, FAB.y + FAB.h); }
+      ctx.closePath(); ctx.save(); ctx.clip(); denim(FAB.x - 20, FAB.y, FAB.w + 40, FAB.h); ctx.restore();
+      ctx.strokeStyle = '#6f8bc0'; ctx.lineWidth = 1.2; ctx.beginPath(); jag.forEach(([x, y], i) => { i ? ctx.lineTo(x + side * -1 * 0, y) : ctx.moveTo(x, y); }); ctx.stroke();
+      ctx.restore();
+    });
+    // thread
+    if (st.thread && st.stitchPts.length) {
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.beginPath();
+      st.stitchPts.forEach((p, i) => { const x = (p.side < 0 ? LX : RX) + p.side * GAP * st.open + (p.cx), y = p.cy; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+      ctx.strokeStyle = 'rgba(255,255,255,.45)'; ctx.lineWidth = 6; ctx.stroke();
+      ctx.strokeStyle = THREADS[st.thread].c; ctx.lineWidth = 3.4; ctx.stroke();
+    }
+    // targets
+    sewSeq.forEach((t, i) => {
+      if (i < st.stitchI) return;
+      const [x, y] = ptPos(t.side, t.y);
+      if (i === st.stitchI && !st.closing && st.thread) {
+        const p = 1 + Math.sin(performance.now() / 200) * .18;
+        ctx.strokeStyle = '#f0b84a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, 12 * p, 0, 7); ctx.stroke();
+        ctx.fillStyle = '#f0b84a'; ctx.beginPath(); ctx.arc(x, y, 3, 0, 7); ctx.fill();
+      } else { ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.arc(x, y, 3, 0, 7); ctx.fill(); }
+    });
+    // needle cursor-ish hint at progress
+    ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.font = '13px Segoe UI'; ctx.fillText(`Mũi ${Math.min(st.stitchI, sewSeq.length)}/${sewSeq.length}  ·  Trượt: ${st.sewMiss}`, FAB.x, FAB.y - 12);
+    if (st.flash > 0) { ctx.fillStyle = `rgba(224,112,90,${st.flash / 40})`; ctx.fillRect(0, 0, W, H); st.flash--; }
+  }
+  function sewScore() { return Math.max(0, Math.round(100 - (st.sewErr / sewSeq.length) * 3 - st.sewMiss * 4)); }
+
+  // ---------- Stage: 3D print ----------
+  function startPrint() {
+    stage = 'print'; label.textContent = 'Bước 3/4 · In nút bằng máy in 3D';
+    hint.innerHTML = 'Chỉnh thông số cho khớp số đo ở bước chẩn đoán, rồi nhấn <b>In</b>. Vật liệu PETG bền hơn khi giặt.';
+    const p = st.print;
+    setControls(`
+      <div class="ctl"><label>Đường kính: <b id="vd">${p.d}</b> mm</label><input id="sd" type="range" min="10" max="26" step="1" value="${p.d}"></div>
+      <div class="ctl"><label>Độ dày: <b id="vt">${p.t}</b> mm</label><input id="stt" type="range" min="1" max="6" step="0.5" value="${p.t}"></div>
+      <div class="grp"><span>Số lỗ:</span><button data-h="2" class="${p.holes === 2 ? 'active' : ''}">2</button><button data-h="4" class="${p.holes === 4 ? 'active' : ''}">4</button></div>
+      <div class="grp"><span>Vật liệu:</span><button data-m="PLA" class="active">PLA</button><button data-m="PETG">PETG</button></div>
+      <div class="grp"><span>Màu:</span>${Object.entries(BTN_COLORS).map(([k, v]) => `<button class="sw ${k === p.color ? 'active' : ''}" data-c="${k}" style="background:${v.c}" title="${v.name}"></button>`).join('')}</div>
+      <button id="doPrint" class="active">In</button>`);
+    $('sd').oninput = e => { p.d = +e.target.value; $('vd').textContent = p.d; };
+    $('stt').oninput = e => { p.t = +e.target.value; $('vt').textContent = p.t; };
+    controls.querySelectorAll('[data-h]').forEach(b => b.onclick = () => { if (p.printing) return; p.holes = +b.dataset.h; controls.querySelectorAll('[data-h]').forEach(x => x.classList.toggle('active', x === b)); });
+    controls.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { if (p.printing) return; p.mat = b.dataset.m; controls.querySelectorAll('[data-m]').forEach(x => x.classList.toggle('active', x === b)); });
+    controls.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { if (p.printing) return; p.color = b.dataset.c; controls.querySelectorAll('[data-c]').forEach(x => x.classList.toggle('active', x === b)); });
+    $('doPrint').onclick = () => { if (p.printing) return; p.printing = true; p.t0 = performance.now(); p.progress = 0; p.done = false; setNext('Sang bước khâu nút', false); hint.innerHTML = 'Đang in từng lớp...'; controls.querySelectorAll('input,button').forEach(x => x.disabled = true); };
+    setNext('Sang bước khâu nút', false);
+  }
+  function printScore() {
+    const p = st.print;
+    return Math.max(0, Math.round(100 - Math.abs(p.d - TARGET.d) * 8 - Math.abs(p.t - TARGET.t) * 10 - (p.holes !== TARGET.holes ? 35 : 0)));
+  }
+  function drawPrint() {
+    bg('#2d3a3f', '#1f292d');
+    const p = st.print;
+    if (p.printing && !p.done) { p.progress = Math.min(1, (performance.now() - p.t0) / 3500); if (p.progress >= 1) { p.done = true; hint.innerHTML = 'In xong! Nhấn <b>Sang bước khâu nút</b>.'; setNext('Sang bước khâu nút', true); } }
+    // left: note panel
+    ctx.fillStyle = 'rgba(255,255,255,.08)'; ctx.fillRect(30, 30, 230, 150);
+    ctx.fillStyle = '#f1ede3'; ctx.font = 'bold 15px Segoe UI'; ctx.fillText('Ghi chú đo (từ bước chẩn đoán)', 42, 56);
+    ctx.font = '14px Segoe UI'; ctx.fillStyle = '#d8d1c0';
+    ['Nút gốc: Ø 18 mm', 'Độ dày: 3 mm', 'Số lỗ: 4', 'Màu: đen (như các nút còn lại)'].forEach((t, i) => ctx.fillText(t, 42, 84 + i * 24));
+    // printer
+    const cx = 540, plateY = 400;
+    ctx.fillStyle = '#4a5a60'; ctx.fillRect(cx - 190, plateY, 380, 14);
+    ctx.fillStyle = '#394549'; ctx.fillRect(cx - 190, 60, 14, plateY - 46); ctx.fillRect(cx + 176, 60, 14, plateY - 46);
+    ctx.fillStyle = '#556469'; ctx.fillRect(cx - 190, 60, 380, 16);
+    const col = BTN_COLORS[p.color].c, r = p.d * 4, th = p.t * 8;
+    const layers = Math.max(1, Math.round(th / 2)), shown = Math.floor(layers * (p.printing ? p.progress : 0));
+    if (p.printing || p.done) {
+      for (let i = 0; i <= (p.done ? layers : shown); i++) {
+        const y = plateY - i * 2 - 2;
+        ctx.fillStyle = i % 2 ? col : shade(col, 14); ctx.beginPath(); ctx.ellipse(cx, y, r, r * .32, 0, 0, 7); ctx.fill();
+      }
+      const topY = plateY - (p.done ? layers : shown) * 2 - 2;
+      ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(cx, topY, r, r * .32, 0, 0, 7); ctx.fill();
+      if (p.done) { ctx.fillStyle = '#10161a'; const a = r * .38; (p.holes === 4 ? [[-a, -a * .32], [a, a * .32], [a, -a * .32], [-a, a * .32]] : [[-a, 0], [a, 0]]).forEach(([hx, hy]) => { ctx.beginPath(); ctx.ellipse(cx + hx, topY + hy, r * .1, r * .033, 0, 0, 7); ctx.fill(); }); }
+      if (!p.done) { // nozzle
+        const ny = topY - 24, nx = cx + Math.sin(performance.now() / 120) * r * .7;
+        ctx.fillStyle = '#c9ced1'; ctx.beginPath(); ctx.moveTo(nx - 10, ny - 28); ctx.lineTo(nx + 10, ny - 28); ctx.lineTo(nx + 4, ny + 20); ctx.lineTo(nx - 4, ny + 20); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#f0b84a'; ctx.fillRect(nx - 3, ny + 18, 6, 6);
+      }
+      // progress
+      ctx.fillStyle = 'rgba(255,255,255,.15)'; ctx.fillRect(cx - 120, 450, 240, 10);
+      ctx.fillStyle = '#7bc47f'; ctx.fillRect(cx - 120, 450, 240 * (p.done ? 1 : p.progress), 10);
+      ctx.fillStyle = '#f1ede3'; ctx.font = '13px Segoe UI'; ctx.fillText(p.done ? 'Hoàn tất' : `Đang in ${Math.round(p.progress * 100)}%`, cx - 120, 480);
+    } else {
+      // preview from the top
+      ctx.save(); ctx.globalAlpha = .9; drawButton(cx, 250, r, p.holes, col, p.t); ctx.restore();
+      ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.font = '13px Segoe UI'; ctx.textAlign = 'center';
+      ctx.fillText(`Xem trước: Ø ${p.d} mm · dày ${p.t} mm · ${p.holes} lỗ · ${p.mat}`, cx, 440); ctx.textAlign = 'left';
+    }
+  }
+  function shade(hex, amt) {
+    const n = parseInt(hex.slice(1), 16), c = v => Math.max(0, Math.min(255, v + amt));
+    return `rgb(${c(n >> 16)},${c((n >> 8) & 255)},${c(n & 255)})`;
+  }
+
+  // ---------- Stage: attach button ----------
+  const BX = 400, BY = 260;
+  function attachPoints() { const r = st.print.d * 2.4; return holePositions(BX, BY, r, st.print.holes); }
+  function attachSeq() { const ps = attachPoints(); return st.print.holes === 4 ? [ps[0], ps[1], ps[2], ps[3]] : [ps[0], ps[1], ps[0], ps[1]]; }
+  function startAttach() {
+    stage = 'attach'; label.textContent = 'Bước 4/4 · Khâu nút vào áo';
+    hint.innerHTML = 'Nhấp lần lượt qua các lỗ nút theo thứ tự sáng lên để chỉ xuyên qua nút.';
+    setControls(''); setNext('Xem kết quả', false);
+  }
+  function attachClick(x, y) {
+    const a = st.attach; if (a.done) return;
+    const [tx, ty] = attachSeq()[a.i], d = Math.hypot(x - tx, y - ty);
+    if (d <= 16) { a.err += d; a.pts.push([tx + (x - tx) * .3, ty + (y - ty) * .3]); a.i++; if (a.i >= 4) { a.done = true; hint.innerHTML = 'Nút đã chắc! Nhấn <b>Xem kết quả</b>.'; setNext('Xem kết quả', true); } }
+    else { a.miss++; st.flash = 12; }
+  }
+  function attachScore() { return Math.max(0, Math.round(100 - st.attach.err * 3 - st.attach.miss * 5)); }
+  function drawAttach() {
+    bg('#2c3a3e', '#202b2f');
+    denim(150, 70, 500, 400);
+    // buttonhole mark (stitched circle where button goes)
+    ctx.strokeStyle = 'rgba(225,179,106,.9)'; ctx.setLineDash([5, 4]); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(BX, BY, TARGET.d * 2.4, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+    const a = st.attach, r = st.print.d * 2.4;
+    drawButton(BX, BY, r, st.print.holes, BTN_COLORS[st.print.color].c, st.print.t);
+    // thread
+    const seq = attachSeq();
+    ctx.strokeStyle = THREADS[st.thread || 'navy'].c; ctx.lineWidth = 3; ctx.lineCap = 'round';
+    for (let i = 1; i < a.pts.length; i += 2) { ctx.beginPath(); ctx.moveTo(...a.pts[i - 1]); ctx.lineTo(...a.pts[i]); ctx.stroke(); }
+    if (!a.done) {
+      const [tx, ty] = seq[a.i], p = 1 + Math.sin(performance.now() / 200) * .2;
+      ctx.strokeStyle = '#f0b84a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(tx, ty, 9 * p, 0, 7); ctx.stroke();
+    }
+    ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.font = '13px Segoe UI'; ctx.fillText(`Lỗ ${Math.min(a.i, 4)}/4 · Trượt: ${a.miss}`, 150, 58);
+    if (st.flash > 0) { ctx.fillStyle = `rgba(224,112,90,${st.flash / 40})`; ctx.fillRect(0, 0, W, H); st.flash--; }
+  }
+
+  // ---------- SHOE ----------
+  const SHOE_TARGET = { l: 40, w: 25, t: 6 };
+  const SSPOTS = { sole: { x: 545, y: 408, r: 36 }, heel: { x: 213, y: 418, r: 28 } };
+  const GLUES = { giay: { name: 'Keo dán giày', bonus: 15 }, k502: { name: 'Keo 502', bonus: 4 }, pva: { name: 'Keo sữa', bonus: 0 } };
+  const GPTS = []; for (let i = 0; i < 44; i++) GPTS.push([430 + i * (218 / 43), 392]);
+  function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
+
+  function drawShoe(open, wornHeel = true) {
+    ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(410, 470, 265, 12, 0, 0, 7); ctx.fill();
+    // upper
+    ctx.fillStyle = '#c9473a'; ctx.beginPath(); ctx.moveTo(180, 392); ctx.lineTo(176, 270); ctx.quadraticCurveTo(190, 225, 235, 228); ctx.lineTo(330, 250); ctx.lineTo(395, 205);
+    ctx.lineTo(520, 285); ctx.quadraticCurveTo(620, 300, 645, 350); ctx.lineTo(648, 392); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.beginPath(); ctx.ellipse(590, 352, 60, 38, .15, 0, 7); ctx.fill();
+    ctx.fillStyle = '#7d2a22'; ctx.beginPath(); ctx.moveTo(176, 270); ctx.quadraticCurveTo(190, 225, 235, 228); ctx.lineTo(330, 250); ctx.lineTo(310, 285); ctx.lineTo(200, 290); ctx.closePath(); ctx.fill();
+    // laces
+    ctx.strokeStyle = '#f1ede3'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+    for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.moveTo(355 + i * 28, 232 + i * 16); ctx.lineTo(395 + i * 28, 252 + i * 16); ctx.stroke(); ctx.beginPath(); ctx.moveTo(395 + i * 28, 232 + i * 16); ctx.lineTo(355 + i * 28, 252 + i * 16); ctx.stroke(); }
+    // back sole
+    ctx.fillStyle = '#ece8dc'; ctx.beginPath(); ctx.moveTo(168, 392); ctx.lineTo(430, 392); ctx.lineTo(430, 432); ctx.lineTo(178, 432); ctx.quadraticCurveTo(160, 430, 168, 392); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = 1.5; ctx.stroke();
+    if (wornHeel) { ctx.fillStyle = '#a89d86'; ctx.beginPath(); ctx.moveTo(170, 408); ctx.lineTo(262, 414); ctx.lineTo(262, 432); ctx.lineTo(178, 432); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = 'rgba(60,40,20,.5)'; ctx.lineWidth = 1.2; for (let i = 0; i < 6; i++) { ctx.beginPath(); ctx.moveTo(185 + i * 12, 414 + (i % 2) * 3); ctx.lineTo(190 + i * 12, 428); ctx.stroke(); } }
+    // front sole (lifted)
+    ctx.save(); ctx.translate(430, 398); ctx.rotate(open * 0.13); ctx.translate(-430, -398);
+    ctx.fillStyle = '#ece8dc'; ctx.beginPath(); ctx.moveTo(430, 392); ctx.lineTo(650, 392); ctx.lineTo(664, 414); ctx.lineTo(634, 432); ctx.lineTo(430, 432); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.strokeStyle = 'rgba(0,0,0,.18)'; for (let x = 445; x < 640; x += 16) { ctx.beginPath(); ctx.moveTo(x, 420); ctx.lineTo(x + 6, 430); ctx.stroke(); }
+    ctx.restore();
+  }
+  function drawShoeSpot(key, show) {
+    const s = SSPOTS[key];
+    if (st.shoe.inspected[key]) { ctx.strokeStyle = 'rgba(123,196,127,.9)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 7); ctx.stroke(); return; }
+    if (!show) return; const p = 1 + Math.sin(performance.now() / 260) * .12;
+    ctx.strokeStyle = 'rgba(240,184,74,.95)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(s.x, s.y, s.r * p, 0, 7); ctx.stroke();
+  }
+
+  function startShoeDiag() {
+    hideCard(); stage = 'shdiag'; label.textContent = 'Giày · Bước 1/4 · Chẩn đoán';
+    hint.innerHTML = 'Nhấp vào các chỗ phát sáng để kiểm tra giày của anh Hùng.'; setControls(''); setNext('Sang bước dán đế', false);
+  }
+  function startGlue() {
+    stage = 'shglue'; label.textContent = 'Giày · Bước 2/4 · Dán đế';
+    hint.innerHTML = 'Chọn <b>loại keo</b>, rồi giữ chuột và rê dọc mép đế (đường nét đứt) để phết keo đều.';
+    setControls('<div class="grp"><span>Keo:</span>' + Object.entries(GLUES).map(([k, v]) => `<button data-g="${k}">${v.name}</button>`).join('') + '</div><button id="press" disabled>Ép đế 2 giây</button>');
+    controls.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { if (st.glue.closing) return; st.glue.type = b.dataset.g; controls.querySelectorAll('[data-g]').forEach(x => x.classList.toggle('active', x === b)); hint.innerHTML = 'Giữ chuột và rê dọc mép đế để phết keo. Cần phủ ≥ 90%.'; });
+    $('press').onclick = () => { st.glue.closing = true; $('press').disabled = true; hint.innerHTML = 'Đang ép đế...'; };
+    setNext('Sang bước in miếng đệm', false);
+  }
+  function glueCoverage() { return st.glue.hit.filter(Boolean).length / GPTS.length; }
+  function glueScore() { return Math.max(0, Math.round(100 - st.glue.mess * 3)); }
+  function gluePointer(x, y, move) {
+    const g = st.glue; if (!g.type || g.closing || g.done) { if (!g.type && !move) hint.innerHTML = '<b>Hãy chọn loại keo trước.</b>'; return; }
+    let best = 1e9; GPTS.forEach(([px, py], i) => { const d = Math.hypot(x - px, y - py); best = Math.min(best, d); if (d < 20) g.hit[i] = true; });
+    if (best < 40) g.dots.push([x, y, best > 20]);
+    if (best >= 40 && y > 300 && y < 460 && x > 400) g.mess++;
+    const cov = glueCoverage(); if (cov >= .9 && !g.done) $('press').disabled = false;
+  }
+  function drawGlue() {
+    bg('#2d3a3f', '#1f292d'); const g = st.glue;
+    if (g.closing && g.open > 0) g.open = Math.max(0, g.open - 0.02);
+    if (g.closing && g.open <= 0 && !g.done) { g.done = true; hint.innerHTML = 'Đế đã dính chắc! Nhấn <b>Sang bước in miếng đệm</b>.'; setNext('Sang bước in miếng đệm', true); }
+    drawShoe(g.open);
+    ctx.strokeStyle = 'rgba(240,184,74,.9)'; ctx.setLineDash([6, 5]); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(430, 392); ctx.lineTo(648, 392); ctx.stroke(); ctx.setLineDash([]);
+    g.dots.forEach(([x, y, off]) => { ctx.fillStyle = off ? 'rgba(255,200,120,.65)' : 'rgba(255,238,160,.9)'; ctx.beginPath(); ctx.arc(x, y, 5, 0, 7); ctx.fill(); });
+    ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.font = '14px Segoe UI'; ctx.fillText(`Phủ keo: ${Math.round(glueCoverage() * 100)}%  ·  Keo lem: ${g.mess}`, 40, 60);
+  }
+
+  function startShoePrint() {
+    stage = 'shprint'; label.textContent = 'Giày · Bước 3/4 · In miếng đệm gót';
+    hint.innerHTML = 'Chỉnh kích thước cho khớp số đo, chọn <b>vật liệu</b> phù hợp (gót cần dẻo, chịu mài mòn), rồi nhấn <b>In</b>.';
+    const p = st.sp;
+    setControls(`
+      <div class="ctl"><label>Dài: <b id="vl">${p.l}</b> mm</label><input id="sl" type="range" min="20" max="60" step="1" value="${p.l}"></div>
+      <div class="ctl"><label>Rộng: <b id="vw">${p.w}</b> mm</label><input id="sw2" type="range" min="10" max="40" step="1" value="${p.w}"></div>
+      <div class="ctl"><label>Dày: <b id="vt2">${p.t}</b> mm</label><input id="st2" type="range" min="2" max="10" step="1" value="${p.t}"></div>
+      <div class="grp"><span>Vật liệu:</span><button data-sm="PLA" class="active">PLA</button><button data-sm="PETG">PETG</button><button data-sm="TPU">TPU</button></div>
+      <button id="doPrint2" class="active">In</button>`);
+    $('sl').oninput = e => { p.l = +e.target.value; $('vl').textContent = p.l; };
+    $('sw2').oninput = e => { p.w = +e.target.value; $('vw').textContent = p.w; };
+    $('st2').oninput = e => { p.t = +e.target.value; $('vt2').textContent = p.t; };
+    controls.querySelectorAll('[data-sm]').forEach(b => b.onclick = () => { if (p.printing) return; p.mat = b.dataset.sm; controls.querySelectorAll('[data-sm]').forEach(x => x.classList.toggle('active', x === b)); });
+    $('doPrint2').onclick = () => { if (p.printing) return; p.printing = true; p.t0 = performance.now(); controls.querySelectorAll('input,button').forEach(x => x.disabled = true); hint.innerHTML = 'Đang in từng lớp...'; };
+    setNext('Sang bước gắn miếng đệm', false);
+  }
+  function shoePrintScore() { const p = st.sp; return Math.max(0, Math.round(100 - Math.abs(p.l - SHOE_TARGET.l) * 2 - Math.abs(p.w - SHOE_TARGET.w) * 3 - Math.abs(p.t - SHOE_TARGET.t) * 6)); }
+  function drawShoePrint() {
+    bg('#2d3a3f', '#1f292d'); const p = st.sp;
+    if (p.printing && !p.done) { p.progress = Math.min(1, (performance.now() - p.t0) / 3500); if (p.progress >= 1) { p.done = true; hint.innerHTML = 'In xong! Nhấn <b>Sang bước gắn miếng đệm</b>.'; setNext('Sang bước gắn miếng đệm', true); } }
+    ctx.fillStyle = 'rgba(255,255,255,.08)'; ctx.fillRect(30, 30, 250, 150);
+    ctx.fillStyle = '#f1ede3'; ctx.font = 'bold 15px Segoe UI'; ctx.fillText('Ghi chú đo (từ bước chẩn đoán)', 42, 56);
+    ctx.font = '14px Segoe UI'; ctx.fillStyle = '#d8d1c0';
+    ['Miếng đệm gót: dài 40 mm', 'Rộng 25 mm, dày 6 mm', 'Cần nhựa dẻo, chịu mài mòn', '(PLA cứng, dễ nứt khi chạy)'].forEach((t, i) => ctx.fillText(t, 42, 84 + i * 24));
+    const cx = 540, plateY = 400;
+    ctx.fillStyle = '#4a5a60'; ctx.fillRect(cx - 190, plateY, 380, 14); ctx.fillStyle = '#394549'; ctx.fillRect(cx - 190, 60, 14, plateY - 46); ctx.fillRect(cx + 176, 60, 14, plateY - 46); ctx.fillStyle = '#556469'; ctx.fillRect(cx - 190, 60, 380, 16);
+    const col = p.mat === 'TPU' ? '#e08a2e' : p.mat === 'PETG' ? '#4aa0b8' : '#d8d1c0';
+    const W2 = p.l * 4.5, H2 = p.w * 1.6, layers = Math.max(1, p.t * 2), shown = Math.floor(layers * (p.printing ? p.progress : 0));
+    if (p.printing) {
+      for (let i = 0; i <= (p.done ? layers : shown); i++) { ctx.fillStyle = i % 2 ? col : shade(col, 14); rr(cx - W2 / 2, plateY - 8 - i * 3 - H2 * .4, W2, H2 * .4, 8); ctx.fill(); }
+      const topY = plateY - 8 - (p.done ? layers : shown) * 3 - H2 * .4;
+      if (!p.done) { const nx = cx + Math.sin(performance.now() / 120) * W2 * .4, ny = topY - 10;
+        ctx.fillStyle = '#c9ced1'; ctx.beginPath(); ctx.moveTo(nx - 10, ny - 28); ctx.lineTo(nx + 10, ny - 28); ctx.lineTo(nx + 4, ny + 14); ctx.lineTo(nx - 4, ny + 14); ctx.closePath(); ctx.fill(); }
+      ctx.fillStyle = 'rgba(255,255,255,.15)'; ctx.fillRect(cx - 120, 450, 240, 10); ctx.fillStyle = '#7bc47f'; ctx.fillRect(cx - 120, 450, 240 * (p.done ? 1 : p.progress), 10);
+      ctx.fillStyle = '#f1ede3'; ctx.font = '13px Segoe UI'; ctx.fillText(p.done ? 'Hoàn tất' : `Đang in ${Math.round(p.progress * 100)}%`, cx - 120, 480);
+    } else {
+      ctx.fillStyle = col; rr(cx - W2 / 2, 200, W2, p.w * 3.2, 14); ctx.fill(); ctx.strokeStyle = 'rgba(0,0,0,.4)'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.font = '13px Segoe UI'; ctx.textAlign = 'center'; ctx.fillText(`Xem trước: ${p.l} × ${p.w} × ${p.t} mm · ${p.mat}`, cx, 440); ctx.textAlign = 'left';
+    }
+  }
+
+  const SFPTS = [[185, 424], [213, 430], [241, 424]];
+  function startShoeFit() {
+    stage = 'shfit'; label.textContent = 'Giày · Bước 4/4 · Gắn miếng đệm gót';
+    hint.innerHTML = 'Nhấp lần lượt 3 điểm phát sáng để bôi keo và dán miếng đệm vào gót.'; setControls(''); setNext('Xem kết quả', false);
+  }
+  function shoeFitClick(x, y) {
+    const f = st.sf; if (f.done) return; const [tx, ty] = SFPTS[f.i], d = Math.hypot(x - tx, y - ty);
+    if (d <= 16) { f.err += d; f.pts.push([tx, ty]); f.i++; if (f.i >= 3) { f.done = true; hint.innerHTML = 'Miếng đệm đã dính chắc! Nhấn <b>Xem kết quả</b>.'; setNext('Xem kết quả', true); } }
+    else { f.miss++; st.flash = 12; }
+  }
+  function drawShoeFit(final) {
+    bg('#2d3a3f', '#1f292d'); drawShoe(0, !(st.sf.done));
+    const p = st.sp, f = st.sf, col = p.mat === 'TPU' ? '#e08a2e' : p.mat === 'PETG' ? '#4aa0b8' : '#d8d1c0';
+    if (f.done || final) { ctx.fillStyle = col; rr(213 - p.l * 1.1, 428, p.l * 2.2, Math.max(8, p.t * 3), 6); ctx.fill(); ctx.strokeStyle = 'rgba(0,0,0,.4)'; ctx.lineWidth = 1.5; ctx.stroke(); }
+    else {
+      ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.setLineDash([5, 4]); rr(213 - 44, 428, 88, 18, 6); ctx.stroke(); ctx.setLineDash([]);
+      f.pts.forEach(([x, y]) => { ctx.fillStyle = 'rgba(255,238,160,.95)'; ctx.beginPath(); ctx.arc(x, y, 6, 0, 7); ctx.fill(); });
+      const [tx, ty] = SFPTS[f.i], pl = 1 + Math.sin(performance.now() / 200) * .2; ctx.strokeStyle = '#f0b84a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(tx, ty, 10 * pl, 0, 7); ctx.stroke();
+    }
+    if (!final) { ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.font = '13px Segoe UI'; ctx.fillText(`Điểm keo ${Math.min(f.i, 3)}/3 · Trượt: ${f.miss}`, 40, 60); }
+    if (st.flash > 0) { ctx.fillStyle = `rgba(224,112,90,${st.flash / 40})`; ctx.fillRect(0, 0, W, H); st.flash--; }
+  }
+  function shoeFitScore() { return Math.max(0, Math.round(100 - st.sf.err * 3 - st.sf.miss * 5)); }
+
+  function showShoeResult() {
+    stage = 'shresult'; label.textContent = 'Kết quả'; hint.textContent = ''; setControls(''); setNext('', false);
+    const g = glueScore(), prt = shoePrintScore(), fit = shoeFitScore(), p = st.sp;
+    const matBonus = p.mat === 'TPU' ? 20 : p.mat === 'PETG' ? 8 : 0, glueBonus = GLUES[st.glue.type].bonus;
+    const total = Math.min(100, Math.round(g * .2 + prt * .2 + fit * .15 + matBonus + glueBonus + (st.glue.mess < 5 ? 10 : 4)));
+    const stars = total >= 80 ? 3 : total >= 55 ? 2 : 1;
+    const note = p.mat === 'TPU' ? 'Miếng đệm TPU dẻo, bám tốt và chịu mài mòn, anh Hùng chạy thử vẫn êm chân.' : p.mat === 'PETG' ? 'PETG khá bền nhưng hơi cứng cho gót giày, chạy lâu có thể nứt.' : 'PLA quá cứng và giòn, miếng đệm có thể nứt sau vài lần chạy.';
+    const glueNote = st.glue.type === 'giay' ? 'Keo dán giày giữ đế chắc và vẫn đàn hồi.' : st.glue.type === 'k502' ? 'Keo 502 khô cứng, đế dễ bong lại khi giày uốn.' : 'Keo sữa không đủ chắc cho đế giày, dễ bung lại.';
+    showCard(`<h2>Giao hàng thành công</h2>
+      <div class="stars">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</div>
+      <table class="sc">
+        <tr><td>Phết keo (ít lem)</td><td>${g}/100</td></tr>
+        <tr><td>In miếng đệm (số đo)</td><td>${prt}/100</td></tr>
+        <tr><td>Gắn miếng đệm</td><td>${fit}/100</td></tr>
+        <tr><td>Vật liệu / loại keo</td><td>+${matBonus} / +${glueBonus}</td></tr>
+        <tr><td><b>Tổng</b></td><td><b>${total}</b></td></tr>
+      </table>
+      <p>${note} ${glueNote}</p>
+      <p>Trong lót giày có dòng chữ viết tay: <i>"Hùng - Số 42 - Giải chạy Tiền Phong 2019."</i> Anh Hùng nói đây là đôi giày đã cùng anh về đích lần đầu.</p>
+      <div class="row"><button id="again" class="active">Chơi lại</button></div>`);
+    $('again').onclick = startIntro;
+  }
+
+  // ---------- Result ----------
+  function showResult() {
+    stage = 'result'; label.textContent = 'Kết quả'; hint.textContent = ''; setControls(''); setNext('', false);
+    const sew = sewScore(), prt = printScore(), att = attachScore();
+    const threadBonus = st.thread === 'navy' ? 10 : st.thread === 'white' ? 4 : 0;
+    const matBonus = st.print.mat === 'PETG' ? 10 : 4;
+    const colBonus = st.print.color === TARGET.color ? 10 : 3;
+    const total = Math.min(100, Math.round(sew * .25 + prt * .25 + att * .15 + threadBonus + matBonus + colBonus + 15 * (st.sewMiss + st.attach.miss === 0 ? 1 : 0.5)));
+    const stars = total >= 80 ? 3 : total >= 55 ? 2 : 1;
+    const fit = Math.abs(st.print.d - TARGET.d) <= 1 ? 'Nút vừa khít với khuyết áo.' : (st.print.d > TARGET.d ? 'Nút hơi to so với khuyết, hơi khó cài.' : 'Nút hơi nhỏ, dễ tuột khỏi khuyết.');
+    const story = st.print.color === TARGET.color && st.print.holes === TARGET.holes
+      ? 'Khi thử áo, bạn tìm thấy tờ giấy nhỏ trong túi: <i>"Chúc Nam học tốt - mẹ."</i> Nam nhận áo, cười và nói sẽ giữ nó thêm nhiều năm nữa.'
+      : 'Nam nhận áo và cảm ơn, nhưng nhìn kỹ thì thấy chiếc nút mới khác các nút còn lại. Trong túi áo vẫn còn tờ giấy: <i>"Chúc Nam học tốt - mẹ."</i>';
+    showCard(`<h2>Giao hàng thành công</h2>
+      <div class="stars">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</div>
+      <table class="sc">
+        <tr><td>Khâu vết rách</td><td>${sew}/100</td></tr>
+        <tr><td>In nút (số đo)</td><td>${prt}/100</td></tr>
+        <tr><td>Khâu nút</td><td>${att}/100</td></tr>
+        <tr><td>Màu chỉ / vật liệu / màu nút</td><td>+${threadBonus} / +${matBonus} / +${colBonus}</td></tr>
+        <tr><td><b>Tổng</b></td><td><b>${total}</b></td></tr>
+      </table>
+      <p>${fit} ${st.print.mat === 'PETG' ? 'Nhựa PETG sẽ chịu được nước giặt.' : 'Nhựa PLA có thể mềm đi nếu giặt nước nóng.'}</p>
+      <p>${story}</p>
+      <div class="row"><button id="again" class="active">Chơi lại</button></div>`);
+    $('again').onclick = startIntro;
+  }
+
+  // ---------- Input ----------
+  function pos(e) { const r = canvas.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height]; }
+  canvas.addEventListener('pointerdown', e => {
+    const [x, y] = pos(e);
+    if (stage === 'diag') {
+      for (const k of ['tear', 'button']) {
+        const s = SPOTS[k];
+        if (Math.hypot(x - s.x, y - s.y) <= s.r + 6) {
+          st.inspected[k] = true;
+          hint.innerHTML = k === 'tear'
+            ? '<b>Rách tay áo:</b> sợi chỉ cũ đứt dọc đường may, vải còn tốt. Có thể khâu lại bằng chỉ cùng màu vải.'
+            : '<b>Mất nút:</b> còn dấu chỉ cũ. Đo bằng thước kẹp: <b>Ø 18 mm, dày 3 mm, 4 lỗ, màu đen</b>. Cần in một chiếc mới.';
+          checkDiagDone();
+        }
+      }
+    } else if (stage === 'sew') sewClick(x, y);
+    else if (stage === 'attach') attachClick(x, y);
+    else if (stage === 'shdiag') {
+      for (const k of ['sole', 'heel']) {
+        const s = SSPOTS[k];
+        if (Math.hypot(x - s.x, y - s.y) <= s.r + 6) {
+          st.shoe.inspected[k] = true;
+          hint.innerHTML = k === 'sole'
+            ? '<b>Bung đế:</b> keo cũ đã khô và bong ở phần mũi giày. Cần phết keo dán giày đều rồi ép lại. Keo 502 khô giòn, keo sữa không đủ chắc.'
+            : '<b>Mòn gót:</b> đế gót mòn lẹm. Đo bằng thước kẹp: miếng đệm <b>dài 40 mm, rộng 25 mm, dày 6 mm</b>. Gót chịu va đập và mài mòn nên cần nhựa dẻo như <b>TPU</b>.';
+          if (st.shoe.inspected.sole && st.shoe.inspected.heel) setNext('Sang bước dán đế', true);
+        }
+      }
+    } else if (stage === 'shglue') { st.glue.down = true; gluePointer(x, y, false); }
+    else if (stage === 'shfit') shoeFitClick(x, y);
+  });
+  canvas.addEventListener('pointermove', e => { if (stage === 'shglue' && st.glue.down) { const [x, y] = pos(e); gluePointer(x, y, true); } });
+  const pUp = () => { if (st && st.glue) st.glue.down = false; };
+  canvas.addEventListener('pointerup', pUp); canvas.addEventListener('pointercancel', pUp);
+  nextBtn.onclick = () => {
+    if (stage === 'shdiag') startGlue();
+    else if (stage === 'shglue') startShoePrint();
+    else if (stage === 'shprint') startShoeFit();
+    else if (stage === 'shfit') showShoeResult();
+    else if (stage === 'diag') startSew();
+    else if (stage === 'sew') startPrint();
+    else if (stage === 'print') startAttach();
+    else if (stage === 'attach') showResult();
+  };
+
+  // ---------- Loop ----------
+  function frame() {
+    if (stage === 'intro' || stage === 'diag' || stage === 'result') {
+      bg('#30403f', '#222d30'); drawJacket();
+      if (stage === 'diag') { drawSpotHint('tear', true); drawSpotHint('button', true); }
+      if (stage === 'intro') { ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(0, 0, W, H); }
+    } else if (stage === 'sew') drawSew();
+    else if (stage === 'print') drawPrint();
+    else if (stage === 'attach') drawAttach();
+    else if (stage === 'shdiag') { bg('#30403f', '#222d30'); drawShoe(1); drawShoeSpot('sole', true); drawShoeSpot('heel', true); }
+    else if (stage === 'shglue') drawGlue();
+    else if (stage === 'shprint') drawShoePrint();
+    else if (stage === 'shfit') drawShoeFit(false);
+    else if (stage === 'shresult') drawShoeFit(true);
+    requestAnimationFrame(frame);
+  }
+  newRun(); startIntro(); frame();
+})();
+</script>
+</body>
+</html>

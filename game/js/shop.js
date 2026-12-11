@@ -1,0 +1,591 @@
+/* Tiệm Vá Víu - shop hub: customers, counter, supplies, days */
+(() => {
+  'use strict';
+  const A = G.art;
+  const DOOR_X = 115, COUNTER_X = 668, FOOT = 560, SEATS = [262, 336, 410];
+
+  const CUSTOMERS = [
+    { name: 'Nam', role: 'Sinh viên năm hai', look: { skin: '#f1c7a1', hair: '#2a1d15', hairStyle: 'short', shirt: '#e07a3c', pants: '#3b4a6b', shoes: '#2b2b2b' } },
+    { name: 'Chị Mai', role: 'Nhân viên văn phòng', look: { skin: '#f3cfb0', hair: '#3a2418', hairStyle: 'long', shirt: '#6fa38f', pants: '#2f3440', shoes: '#6b3a2a' } },
+    { name: 'Anh Hùng', role: 'Dân chạy bộ cuối tuần', look: { skin: '#d9a27a', hair: '#1d1612', hairStyle: 'cap', cap: '#2f62b8', shirt: '#e9e4d8', pants: '#2d2d33', shoes: '#c8382e' } },
+    { name: 'Bà Tư', role: 'Bán hàng ở chợ', look: { skin: '#e8bb98', hair: '#b9b4ac', hairStyle: 'elder', shirt: '#9b5a8a', pants: '#4a3a32', shoes: '#3a2a22', glasses: true } },
+    { name: 'Linh', role: 'Học sinh lớp 11', look: { skin: '#f6d3b6', hair: '#4a2a1a', hairStyle: 'bun', shirt: '#f0c94a', pants: '#5a6fa8', shoes: '#f2f0ea' } },
+    { name: 'Chú Bảy', role: 'Tài xế công nghệ', look: { skin: '#c98d66', hair: '#5a5550', hairStyle: 'short', shirt: '#4f7a9a', pants: '#4a4038', shoes: '#2b2b2b', glasses: true } },
+    { name: 'Minh', role: 'Lập trình viên', look: { skin: '#f0c8a6', hair: '#151515', hairStyle: 'short', shirt: '#3c3f58', pants: '#26262e', shoes: '#e9e6df', glasses: true } },
+    { name: 'Cô Hạnh', role: 'Giáo viên', look: { skin: '#f0c4a2', hair: '#2b1a12', hairStyle: 'bun', shirt: '#b8475a', pants: '#3a3340', shoes: '#4a2a22' } },
+  ];
+  G.CUSTOMERS = CUSTOMERS;
+  const REQ = {
+    jacket: ['Áo khoác này theo mình mấy năm rồi, giờ rách tay, rơi mất một cái nút, còn dính mực nữa. Cứu nó giúp mình nhé!', 'Cái áo denim yêu thích bị móc rách, mất nút, lại còn bị bẩn. Tiệm sửa được không ạ?'],
+    sneaker: ['Đôi giày chạy của tôi bị bung đế, bẩn, mũi giày còn trầy phai màu. Sửa được không em?', 'Giày bị há mõm rồi, bẩn nữa, mũi còn trầy. Làm lại giúp mình cho đẹp nhé.'],
+    bag: ['Túi da này là quà kỷ niệm, giờ bung chỉ, trầy góc, lại dính vết bẩn. Nhờ tiệm làm khéo giúp.', 'Cái túi bị bung đường may bên hông, góc thì trầy, còn có vết bẩn. Tiệm sửa giúp nhé.'],
+    teddy: ['Con gấu của em gái mình bị rách bụng, rớt mất một mắt, lại còn bẩn. Bé khóc suốt, tiệm cứu giúp với!', 'Gấu bông này theo mình từ nhỏ, giờ bị rách, mất mắt. Sửa lại giúp mình nhé.'],
+  };
+  const REQS = {
+    rush: { name: 'Lấy gấp', desc: 'Giao trong 4 phút chơi thì được +20%, trễ bị -25%.' },
+    contrast: { name: 'Chỉ tương phản', desc: 'Khách muốn đường khâu nổi bật: chỉ càng khác màu vải càng tốt.' },
+    picky: { name: 'Khách khó tính', desc: 'Chất lượng từ 90% được +25%, dưới 75% bị -30%.' },
+    vip: { name: 'Khách VIP', desc: 'Chất lượng từ 85% được trả gấp rưỡi.' },
+  };
+  const UPGRADES = [
+    { key: 'needle', name: 'Kim chỉ cao cấp', desc: 'Chỉ bền hơn, khó đứt khi đi kim nhanh', price: 180000 },
+    { key: 'brush', name: 'Bàn chải điện', desc: 'Chà sạch vết bẩn nhanh gấp rưỡi', price: 200000 },
+    { key: 'clamp', name: 'Kẹp ép có đồng hồ', desc: 'Vùng lực ép chuẩn rộng hơn', price: 220000 },
+    { key: 'printer', name: 'Máy in 3D tốc độ cao', desc: 'In nhanh gấp đôi', price: 250000 },
+    { key: 'sign', name: 'Biển hiệu đèn neon', desc: 'Tiệm nổi bật hơn: thêm 1 khách mỗi ngày', price: 400000 },
+    { key: 'brush2', name: 'Bàn chải lông ngựa Đức', desc: 'Đầu chải to hơn, chải bụi giày nhanh hơn 30%', price: 160000 },
+    { key: 'cloth2', name: 'Khăn flannel đánh giày', desc: 'Xoa kem dưỡng, xi kem, xi sáp ăn nhanh hơn 40%', price: 150000 },
+  ];
+  G.UPGRADES = UPGRADES;
+  G.rent = day => 100000 + 15000 * Math.min(day - 1, 8);
+  const STORY = {
+    jacket: ['Trong túi áo có tờ giấy nhỏ: “Chúc con học tốt - mẹ.”', 'Mặt trong cổ áo có thêu tên viết tắt, đã sờn chỉ.', 'Trong túi ngực còn một tấm vé xem phim từ năm ngoái.'],
+    sneaker: ['Dưới lót giày có dòng chữ: “Về đích lần đầu - 2019.”', 'Dây giày được buộc kiểu nút đôi rất chặt, như thói quen nhiều năm.', 'Đế giày còn dính chút cát biển từ chuyến đi nào đó.'],
+    bag: ['Trong ngăn túi có tấm ảnh cưới cũ đã ngả màu.', 'Mặt trong nắp túi có khắc ngày: 14.02.2010.', 'Trong túi có chiếc khăn tay thêu hoa rất cũ.'],
+    teddy: ['Dưới chân gấu có tên viết bằng bút bi: “Bông”.', 'Trong lớp bông có một mẩu giấy: “Tặng con, sinh nhật 5 tuổi”.', 'Một tai gấu sờn hẳn đi, chắc là chỗ bé hay nắm khi ngủ.'],
+  };
+  const STORE = [
+    { cat: 'Dung dịch tẩy', list: [
+      { key: 'soap', name: 'Xà phòng giặt', desc: 'Tẩy cà phê, vết bẩn thông thường', price: 15000, qty: 3 },
+      { key: 'degreaser', name: 'Dung dịch tẩy dầu', desc: 'Chuyên trị dầu mỡ', price: 30000, qty: 2 },
+      { key: 'alcohol', name: 'Cồn 90 độ', desc: 'Hòa tan vết mực', price: 25000, qty: 2 },
+    ] },
+    { cat: 'Keo dán', list: [
+      { key: 'glue_shoe', name: 'Keo dán giày', desc: 'Đàn hồi, bám chắc đế cao su', price: 45000, qty: 2 },
+      { key: 'glue_502', name: 'Keo 502', desc: 'Khô nhanh nhưng giòn', price: 15000, qty: 2 },
+    ] },
+  ];
+
+  G.carry = G.carry || [];
+  // ---------- day setup ----------
+  let orderSeq = 100;
+  G.startDay = () => {
+    const s = G.state, r = G.rng(s.day * 7919 + 13), easy = s.day === 1;
+    const ALL = ['jacket', 'sneaker', 'bag', 'teddy'];
+    let types;
+    if (easy) types = ['jacket', 'sneaker', 'bag'];
+    else {
+      types = G.shuffle(ALL, r).slice(0, 3);
+      if (s.day >= 3) types.push(G.pick(ALL, r));
+      if (G.has('sign')) types.push(G.pick(ALL, r));
+    }
+    if (G.dress) G.dress.addToDay(s, types, r);
+    const mem = (s.mem = s.mem || {});
+    const seen = c => mem[c.name] && mem[c.name].visits;
+    let people = easy ? [CUSTOMERS[0], CUSTOMERS[2], CUSTOMERS[3]]
+      : G.shuffle(CUSTOMERS.filter(seen), r).slice(0, 2).concat(G.shuffle(CUSTOMERS.filter(c => !seen(c)), r), G.shuffle(CUSTOMERS, r));
+    const returning = (G.carry || []).map(c => c.o.customer);
+    people = [...new Set(people)].filter(c => !returning.includes(c));
+    const reqKeys = ['rush', 'picky'];
+    G.dayState = {
+      orders: types.map((type, i) => {
+        const inst = G.makeItem(type, { rng: r, easy });
+        const req = !easy && r() < 0.3 ? G.pick(reqKeys, r) : null;
+        const wishes = pickWishes(inst, r, easy ? 1 : r() < 0.55 ? 1 : 2, easy);
+        return { id: ++orderSeq, type, inst, customer: people[i % people.length], text: G.pick(REQ[type], r), story: G.pick(STORY[type], r), base: G.ITEMS[type].base, status: 'new', quality: 0, pay: 0, req, wishes, asked: false, deadline: 0, doneAt: 0 };
+      }),
+      next: 0, sprites: [], spawnT: 1.2, earned: 0, served: 0, qsum: 0, clock: 8, ended: false, elapsed: 0, spent: 0,
+    };
+    if (G.dress) G.dress.fixCustomers(G.dayState.orders);
+    const carry = (G.carry || []).splice(0);
+    carry.reverse().forEach(c => {
+      const o = c.o; o.inst.zones.forEach(z => { if (c.ids.includes(z.id)) G.resetZone(z); });
+      o.resetLabels = o.inst.zones.filter(z => c.ids.includes(z.id)).map(z => z.label);
+      if (c.kind === 'late') o.resetLabels = o.inst.zones.filter(z => !z.done && z.found !== false).map(z => z.label);
+      Object.assign(o, { returnKind: c.kind, returnText: c.text || '', status: 'new', quality: 0, req: null, deadline: 0, doneAt: 0, asked: true });
+      G.dayState.orders.unshift(o);
+    });
+    G.REQS = REQS;
+  };
+
+  // ---------- sprites ----------
+  function spawnCustomer(order) {
+    order.status = 'arriving';
+    const sp = { order, x: DOOR_X - 60, foot: FOOT, state: 'enter', target: COUNTER_X, t: Math.random() * 10, seat: -1, look: { ...order.customer.look, carry: true } };
+    G.dayState.sprites.push(sp); G.sfx.bell(); Shop.doorT = 1.4;
+    return sp;
+  }
+  const atCounter = () => G.dayState.sprites.find(s => ['enter', 'counter', 'toPickup', 'pickup'].includes(s.state));
+  function freeSeat() { const used = G.dayState.sprites.filter(s => s.seat >= 0).map(s => s.seat); for (let i = 0; i < SEATS.length; i++) if (!used.includes(i)) return i; return -1; }
+
+  // ---------- room art ----------
+  let floorCanvas = null;
+  function skyColors(clock) {
+    const k = G.clamp((clock - 8) / 10, 0, 1);
+    return k < 0.7 ? ['#9fd0ea', '#e8f3f2'] : [G.mixHex('#9fd0ea', '#f0a070', (k - 0.7) / 0.3), G.mixHex('#e8f3f2', '#f8d9a8', (k - 0.7) / 0.3)];
+  }
+  function drawOutside(c, x, y, w, h, clock) {
+    const [s1, s2] = skyColors(clock), g = c.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, s1); g.addColorStop(1, s2);
+    c.fillStyle = g; c.fillRect(x, y, w, h);
+    c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip();
+    c.fillStyle = 'rgba(120,140,150,.45)'; [[x + 10, 60], [x + 70, 90], [x + 140, 50], [x + 190, 80]].forEach(([bx, bh]) => c.fillRect(bx, y + h - bh, 50, bh));
+    c.fillStyle = 'rgba(90,130,80,.8)'; A.circle(c, x + w - 30, y + h - 40, 34); c.fill(); A.circle(c, x + w - 64, y + h - 26, 26); c.fill();
+    c.fillStyle = 'rgba(255,255,255,.7)'; c.beginPath(); c.ellipse(x + 60 + Math.sin(G.time * 0.05) * 20, y + 40, 30, 10, 0, 0, 7); c.fill();
+    c.restore();
+  }
+  function drawRoom(c, ds) {
+    // wall
+    let g = c.createLinearGradient(0, 0, 0, 525); g.addColorStop(0, '#f2e3c6'); g.addColorStop(1, '#e2cca6'); c.fillStyle = g; c.fillRect(0, 0, 1280, 525);
+    c.fillStyle = 'rgba(160,110,60,.055)'; for (let x = 0; x < 1280; x += 48) c.fillRect(x, 20, 20, 380);
+    c.fillStyle = 'rgba(160,110,60,.1)'; for (let y = 40; y < 390; y += 48) for (let x = 34 + ((y / 48) % 2) * 24; x < 1280; x += 48) { A.circle(c, x, y, 2); c.fill(); }
+    c.fillStyle = '#b88a5c'; c.fillRect(0, 0, 1280, 18); c.fillStyle = 'rgba(0,0,0,.12)'; c.fillRect(0, 18, 1280, 4);
+    // wainscot
+    c.fillStyle = '#9c6d45'; c.fillRect(0, 400, 1280, 125); c.fillStyle = '#7a4f30'; c.fillRect(0, 394, 1280, 12);
+    c.strokeStyle = 'rgba(60,30,10,.35)'; c.lineWidth = 2; for (let x = 18; x < 1280; x += 108) { A.rr(c, x, 420, 88, 86, 6); c.stroke(); }
+    // floor
+    if (!floorCanvas) floorCanvas = A.wood(1280, 200, { plank: 34, base: '#9a6a42', seed: 5 });
+    c.drawImage(floorCanvas, 0, 525);
+    g = c.createLinearGradient(0, 525, 0, 720); g.addColorStop(0, 'rgba(0,0,0,.18)'); g.addColorStop(0.3, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.25)'); c.fillStyle = g; c.fillRect(0, 525, 1280, 195);
+    c.fillStyle = '#6b4428'; c.fillRect(0, 516, 1280, 12);
+    // window
+    drawOutside(c, 220, 90, 210, 230, ds ? ds.clock : 10);
+    c.strokeStyle = '#7a4f30'; c.lineWidth = 12; A.rr(c, 214, 84, 222, 242, 4); c.stroke();
+    c.lineWidth = 6; A.line(c, 325, 90, 325, 320); A.line(c, 220, 205, 430, 205);
+    c.fillStyle = '#6b4428'; c.fillRect(204, 324, 242, 12);
+    c.fillStyle = '#c95f4a'; for (const [x0, d] of [[196, 1], [454, -1]]) { c.beginPath(); c.moveTo(x0, 70); c.lineTo(x0 + d * 34, 70); c.quadraticCurveTo(x0 + d * 18, 200, x0 + d * 30, 340); c.lineTo(x0, 340); c.closePath(); c.fill(); c.fillStyle = 'rgba(0,0,0,.12)'; c.fillRect(x0 + (d > 0 ? 8 : -14), 70, 6, 270); c.fillStyle = '#c95f4a'; }
+    c.fillStyle = '#7a4f30'; c.fillRect(186, 64, 280, 8);
+    // light beam
+    c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = 'rgba(255,225,160,.07)';
+    c.beginPath(); c.moveTo(222, 320); c.lineTo(430, 320); c.lineTo(620, 700); c.lineTo(330, 700); c.closePath(); c.fill(); c.restore();
+    if (G.has('sign')) {
+      const fl = Math.sin(G.time * 13) > 0.97 ? 0.5 : 1;
+      c.save(); c.font = `800 30px ${G.FONT}`; c.textAlign = 'center'; c.lineWidth = 3;
+      c.shadowColor = `rgba(255,90,170,${fl})`; c.shadowBlur = 22; c.strokeStyle = `rgba(255,140,200,${fl})`; c.strokeText('VÁ VÍU', 325, 270);
+      c.shadowColor = `rgba(90,230,255,${fl})`; c.font = `700 15px ${G.FONT}`; c.lineWidth = 2; c.strokeStyle = `rgba(150,240,255,${fl})`; c.strokeText('ĐANG MỞ CỬA', 325, 294);
+      c.restore();
+    }
+    // door
+    const open = G.clamp(Shop.doorT, 0, 1);
+    drawOutside(c, 48, 178, 134, 345, ds ? ds.clock : 10);
+    c.fillStyle = '#5c3a22'; c.fillRect(36, 166, 158, 12); c.fillRect(36, 166, 12, 360); c.fillRect(182, 166, 12, 360);
+    const dw = 134 * (1 - open * 0.78);
+    c.fillStyle = '#8b5a34'; c.fillRect(48, 178, dw, 345);
+    if (dw > 30) {
+      c.fillStyle = 'rgba(190,220,235,.75)'; c.fillRect(48 + dw * 0.12, 196, dw * 0.76, 120);
+      c.strokeStyle = 'rgba(60,30,10,.35)'; c.lineWidth = 2; A.rr(c, 48 + dw * 0.12, 336, dw * 0.76, 160, 4); c.stroke();
+      c.fillStyle = '#d9b45a'; A.circle(c, 48 + dw * 0.86, 360, 5); c.fill();
+      if (open < 0.2) { c.fillStyle = '#fffaf0'; A.rr(c, 70, 230, 90, 34, 5); c.fill(); c.fillStyle = '#2f7d4f'; c.font = `800 14px ${G.FONT}`; c.textAlign = 'center'; c.fillText('MỞ CỬA', 115, 252); c.strokeStyle = '#6b4428'; c.lineWidth = 1.5; A.line(c, 80, 230, 115, 200); A.line(c, 150, 230, 115, 200); }
+    }
+    c.fillStyle = '#d9b45a'; c.beginPath(); c.arc(115, 150 + Math.sin(open * 20) * 2, 9, Math.PI, 0); c.lineTo(126, 156); c.lineTo(104, 156); c.closePath(); c.fill();
+    // waiting bench (back)
+    c.fillStyle = '#7a4a2a'; for (let x = 214; x < 450; x += 58) c.fillRect(x, 404, 46, 8);
+    c.fillStyle = '#6b4428'; c.fillRect(214, 412, 232, 10);
+    // sign
+    c.strokeStyle = '#6b4428'; c.lineWidth = 2; A.line(c, 560, 18, 560, 72); A.line(c, 760, 18, 760, 72);
+    c.save(); c.shadowColor = 'rgba(0,0,0,.3)'; c.shadowBlur = 12; c.shadowOffsetY = 5; c.fillStyle = '#5a3820'; A.rr(c, 500, 66, 320, 86, 14); c.fill(); c.restore();
+    c.fillStyle = '#6e4628'; A.rr(c, 508, 74, 304, 70, 10); c.fill();
+    c.fillStyle = '#f6dfb0'; c.font = `800 34px ${G.FONT}`; c.textAlign = 'center'; c.fillText('TIỆM VÁ VÍU', 660, 116);
+    c.fillStyle = '#e0b87a'; c.font = `600 13px ${G.FONT}`; c.fillText('KHÂU VÁ · DÁN · PHA MÀU · IN 3D', 660, 136);
+    // order board
+    c.save(); c.shadowColor = 'rgba(0,0,0,.25)'; c.shadowBlur = 8; c.shadowOffsetY = 3; c.fillStyle = '#7a4f30'; A.rr(c, 470, 178, 150, 140, 6); c.fill(); c.restore();
+    c.fillStyle = '#c99a63'; c.fillRect(478, 186, 134, 124);
+    c.fillStyle = 'rgba(0,0,0,.05)'; for (let i = 0; i < 60; i++) { c.fillRect(478 + ((i * 37) % 134), 186 + ((i * 53) % 124), 2, 2); }
+    if (ds) ds.orders.filter(o => ['accepted', 'ready'].includes(o.status)).slice(0, 4).forEach((o, i) => {
+      const x = 486 + (i % 2) * 64, y = 194 + Math.floor(i / 2) * 58;
+      c.save(); c.translate(x + 28, y + 24); c.rotate((i % 2 ? 1 : -1) * 0.05);
+      c.fillStyle = o.status === 'ready' ? '#e3f3e0' : '#fffaf0'; c.fillRect(-28, -24, 56, 50);
+      c.fillStyle = '#3b2a1e'; c.font = `700 9px ${G.FONT}`; c.textAlign = 'center'; c.fillText('#' + o.id, 0, -6); c.font = `600 8px ${G.FONT}`; c.fillText(o.inst.name.split(' ')[0], 0, 6); c.fillText(o.status === 'ready' ? 'XONG' : '...', 0, 18);
+      c.fillStyle = '#c9473a'; A.circle(c, 0, -22, 3.5); c.fill(); c.restore();
+    });
+    c.fillStyle = '#3b2a1e'; c.font = `700 11px ${G.FONT}`; c.textAlign = 'center';
+    // clock
+    const ck = ds ? ds.clock : 9;
+    c.save(); c.translate(860, 240); c.shadowColor = 'rgba(0,0,0,.25)'; c.shadowBlur = 6; c.fillStyle = '#6b4428'; A.circle(c, 0, 0, 32); c.fill(); c.shadowColor = 'transparent';
+    c.fillStyle = '#fffaf0'; A.circle(c, 0, 0, 26); c.fill(); c.strokeStyle = '#3b2a1e'; c.lineWidth = 1.5; for (let i = 0; i < 12; i++) { const a = (i * Math.PI) / 6; A.line(c, Math.cos(a) * 21, Math.sin(a) * 21, Math.cos(a) * 24, Math.sin(a) * 24); }
+    const ha = ((ck % 12) / 12) * Math.PI * 2 - Math.PI / 2, ma = ((ck % 1) * Math.PI * 2) - Math.PI / 2;
+    c.lineWidth = 3; A.line(c, 0, 0, Math.cos(ha) * 13, Math.sin(ha) * 13); c.lineWidth = 2; A.line(c, 0, 0, Math.cos(ma) * 19, Math.sin(ma) * 19); c.restore();
+    // pegboard + workbench
+    c.fillStyle = '#c9a77a'; A.rr(c, 900, 124, 226, 206, 6); c.fill(); c.fillStyle = 'rgba(80,50,20,.35)'; for (let y = 136; y < 326; y += 16) for (let x = 912; x < 1122; x += 16) { A.circle(c, x, y, 1.6); c.fill(); }
+    [['#c9573f', 930], ['#2f62b8', 960], ['#e8b93c', 990], ['#3f9a5b', 1020], ['#ecebe6', 1050], ['#5a3826', 1080]].forEach(([col, x]) => { c.fillStyle = '#d7b98d'; c.fillRect(x - 10, 146, 20, 4); c.fillRect(x - 10, 172, 20, 4); c.fillStyle = col; c.fillRect(x - 8, 150, 16, 22); });
+    c.fillStyle = '#e8b93c'; c.fillRect(920, 200, 12, 110); c.fillStyle = '#3b2a1e'; for (let y = 206; y < 306; y += 8) c.fillRect(920, y, 5, 1);
+    c.save(); c.translate(980, 250); c.strokeStyle = '#2f343a'; c.lineWidth = 5; A.circle(c, -9, 30, 9); c.stroke(); A.circle(c, 9, 30, 9); c.stroke(); c.fillStyle = '#b9bec4'; c.beginPath(); c.moveTo(-4, 22); c.lineTo(3, -30); c.lineTo(6, -29); c.lineTo(4, 22); c.fill(); c.beginPath(); c.moveTo(4, 22); c.lineTo(-3, -30); c.lineTo(-6, -29); c.lineTo(-4, 22); c.fill(); c.restore();
+    c.fillStyle = '#e8b93c'; A.circle(c, 1060, 260, 22); c.fill(); c.fillStyle = '#c99a2a'; A.circle(c, 1060, 260, 8); c.fill();
+    // table
+    c.fillStyle = '#5c3a22'; c.fillRect(902, 436, 14, 100); c.fillRect(1110, 436, 14, 100);
+    c.fillStyle = '#7a4a2a'; A.rr(c, 888, 414, 248, 24, 4); c.fill(); c.fillStyle = '#8f5a34'; c.fillRect(888, 414, 248, 6);
+    // sewing machine
+    c.fillStyle = '#e8e2d6'; A.rr(c, 918, 384, 120, 30, 6); c.fill(); A.rr(c, 918, 330, 30, 60, 6); c.fill(); A.rr(c, 918, 330, 110, 26, 8); c.fill();
+    c.fillStyle = '#b9bec4'; c.fillRect(1012, 356, 6, 26); c.fillStyle = '#c9473a'; A.circle(c, 933, 344, 6); c.fill();
+    c.fillStyle = '#3b2a1e'; c.font = `700 8px ${G.FONT}`; c.textAlign = 'left'; c.fillText('VÁ VÍU', 956, 348);
+    // lamp
+    c.strokeStyle = '#3b3f45'; c.lineWidth = 5; c.lineCap = 'round'; A.line(c, 1100, 414, 1080, 340); A.line(c, 1080, 340, 1050, 300);
+    c.fillStyle = '#c9573f'; c.save(); c.translate(1050, 300); c.rotate(0.5); c.beginPath(); c.moveTo(-16, 0); c.lineTo(16, 0); c.lineTo(10, -18); c.lineTo(-10, -18); c.closePath(); c.fill(); c.restore();
+    c.save(); c.globalCompositeOperation = 'lighter'; const lg = c.createRadialGradient(1040, 320, 4, 1010, 400, 120); lg.addColorStop(0, 'rgba(255,220,150,.25)'); lg.addColorStop(1, 'rgba(255,220,150,0)'); c.fillStyle = lg; c.fillRect(890, 290, 240, 130); c.restore();
+    // supply shelf
+    c.fillStyle = '#5c3a22'; c.fillRect(1146, 96, 12, 444); c.fillRect(1262, 96, 12, 444);
+    c.fillStyle = '#6e4428'; [96, 196, 296, 396, 496].forEach(y => c.fillRect(1146, y, 128, 10));
+    c.fillStyle = 'rgba(0,0,0,.12)'; c.fillRect(1158, 106, 104, 390);
+    if (G.state) {
+      const s = G.state.supplies, row = (y, items) => items.forEach((it, i) => it && drawSupply(c, 1172 + i * 22, y, it));
+      row(196, [s.soap > 0 && ['bottle', '#efe6c6'], s.soap > 1 && ['bottle', '#efe6c6'], s.degreaser > 0 && ['bottle', '#f0b44a'], s.alcohol > 0 && ['bottle', '#b8a6e8'], s.alcohol > 1 && ['bottle', '#b8a6e8']]);
+      row(296, [s.glue_shoe > 0 && ['tube', '#efd98c'], s.glue_shoe > 1 && ['tube', '#efd98c'], s.glue_502 > 0 && ['tube', '#f4f2ea'], s.glue_502 > 1 && ['tube', '#f4f2ea'], ['box', '#c99b66']]);
+      row(396, G.state.threads.slice(0, 5).map(k => ['spool', G.THREADS[k].hex]));
+      row(496, G.state.filaments.slice(0, 5).map(k => ['fil', G.FILAMENTS[k].hex]));
+    }
+    c.fillStyle = '#fffaf0'; A.rr(c, 1170, 108, 82, 26, 5); c.fill(); c.fillStyle = '#3b2a1e'; c.font = `800 11px ${G.FONT}`; c.textAlign = 'center'; c.fillText('VẬT TƯ', 1211, 125);
+    if (G.career) G.career.drawRoom(c, ds);
+  }
+  function drawSupply(c, x, y, [kind, col]) {
+    c.save(); c.translate(x, y);
+    if (kind === 'bottle') { c.fillStyle = col; A.rr(c, -8, -40, 16, 40, 4); c.fill(); c.fillStyle = '#5a616a'; c.fillRect(-4, -48, 8, 8); c.fillStyle = 'rgba(255,255,255,.6)'; c.fillRect(-6, -30, 12, 10); }
+    else if (kind === 'tube') { c.fillStyle = col; A.rr(c, -7, -36, 14, 36, 3); c.fill(); c.fillStyle = '#c9473a'; c.fillRect(-4, -44, 8, 8); }
+    else if (kind === 'box') { c.fillStyle = col; c.fillRect(-10, -26, 20, 26); c.strokeStyle = 'rgba(0,0,0,.2)'; c.strokeRect(-10, -26, 20, 26); }
+    else if (kind === 'spool') { c.fillStyle = '#d7b98d'; c.fillRect(-9, -30, 18, 4); c.fillRect(-9, -4, 18, 4); c.fillStyle = col; c.fillRect(-7, -26, 14, 22); }
+    else { c.fillStyle = '#2b2f34'; A.circle(c, 0, -15, 14); c.fill(); c.fillStyle = col; A.circle(c, 0, -15, 10); c.fill(); c.fillStyle = '#4a5058'; A.circle(c, 0, -15, 3); c.fill(); }
+    c.restore();
+  }
+  function drawCounter(c) {
+    c.save(); c.shadowColor = 'rgba(0,0,0,.35)'; c.shadowBlur = 18; c.shadowOffsetY = 8; c.fillStyle = '#8a5634'; c.fillRect(470, 466, 400, 190); c.restore();
+    const g = c.createLinearGradient(0, 466, 0, 656); g.addColorStop(0, '#93603a'); g.addColorStop(1, '#6e4428'); c.fillStyle = g; c.fillRect(470, 466, 400, 190);
+    c.strokeStyle = 'rgba(50,25,10,.4)'; c.lineWidth = 2; for (let x = 486; x < 860; x += 96) { A.rr(c, x, 486, 80, 150, 6); c.stroke(); }
+    c.fillStyle = '#5e3a22'; A.rr(c, 458, 446, 424, 26, 5); c.fill(); c.fillStyle = '#7a4c2c'; c.fillRect(458, 446, 424, 6);
+    // register
+    c.save(); c.shadowColor = 'rgba(0,0,0,.3)'; c.shadowBlur = 8; c.shadowOffsetY = 3;
+    c.fillStyle = '#2f7d72'; A.rr(c, 772, 396, 84, 52, 8); c.fill(); c.restore();
+    c.fillStyle = '#245f57'; A.rr(c, 784, 370, 60, 30, 6); c.fill(); c.fillStyle = '#9ff0d4'; c.fillRect(792, 377, 44, 14);
+    c.fillStyle = '#e9e2d4'; for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) c.fillRect(782 + j * 17, 408 + i * 12, 12, 8);
+    // bell + plant
+    c.fillStyle = '#d9b45a'; c.beginPath(); c.arc(540, 446, 13, Math.PI, 0); c.fill(); c.fillStyle = '#8a6a2a'; c.fillRect(525, 444, 30, 4); c.fillStyle = '#d9b45a'; A.circle(c, 540, 431, 3); c.fill();
+    c.save(); c.translate(492, 440); c.rotate(-0.08); c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(-24, -6, 50, 12); c.fillStyle = '#7a3b2a'; A.rr(c, -26, -12, 50, 14, 3); c.fill(); c.fillStyle = '#f4ead6'; c.fillRect(-24, -2, 46, 3); c.fillStyle = '#d9b45a'; c.fillRect(-4, -12, 3, 14); c.fillStyle = '#c9473a'; c.fillRect(14, -2, 5, 12); c.restore();
+    // laptop (Tìm Nhanh)
+    c.save(); c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(562, 444, 52, 5);
+    c.fillStyle = '#3a3f45'; c.beginPath(); c.moveTo(568, 446); c.lineTo(608, 446); c.lineTo(614, 450); c.lineTo(562, 450); c.closePath(); c.fill();
+    c.fillStyle = '#2b2f34'; A.rr(c, 570, 412, 36, 34, 3); c.fill();
+    const sg = c.createLinearGradient(0, 415, 0, 443); sg.addColorStop(0, '#dff1ff'); sg.addColorStop(1, '#b9dcf5'); c.fillStyle = sg; c.fillRect(573, 415, 30, 28);
+    [['#3b82c4', 578], ['#e0503a', 584], ['#e8b93c', 590], ['#3f9a5b', 596]].forEach(([col, x]) => { c.fillStyle = col; c.fillRect(x, 424, 4, 4); });
+    c.fillStyle = '#fff'; c.fillRect(577, 431, 22, 4); c.restore();
+    c.fillStyle = '#b8653c'; c.beginPath(); c.moveTo(455, 394); c.lineTo(481, 394); c.lineTo(477, 376); c.lineTo(459, 376); c.closePath(); c.fill();
+    c.fillStyle = '#4f8a4a'; for (const [dx, dy, a] of [[-10, -12, -0.6], [8, -14, 0.5], [0, -22, 0], [-14, -2, -1.1], [14, -2, 1.1]]) { c.save(); c.translate(468 + dx * 0.8, 376 + dy * 0.8); c.rotate(a); c.beginPath(); c.ellipse(0, 0, 6, 14, 0, 0, 7); c.fill(); c.restore(); }
+  }
+
+  const HOT = {
+    bench: { x: 884, y: 120, w: 256, h: 420, label: 'Bàn làm việc' },
+    shelf: { x: 1142, y: 90, w: 136, h: 456, label: 'Kệ vật tư' },
+    board: { x: 466, y: 174, w: 158, h: 148, label: 'Bảng đơn hàng' },
+    journal: { x: 460, y: 418, w: 64, h: 40, label: 'Nhật ký thợ' },
+    laptop: { x: 562, y: 406, w: 54, h: 48, label: 'Tra cứu trên Tìm Nhanh' },
+    wall: { x: 636, y: 168, w: 188, h: 176, label: 'Tường thiệp cảm ơn' },
+  };
+
+  // ---------- modals ----------
+  function stars(q) { const n = q >= 90 ? 5 : q >= 78 ? 4 : q >= 62 ? 3 : q >= 45 ? 2 : 1; return '★'.repeat(n) + '☆'.repeat(5 - n); }
+  // ---------- wishes: requests the player has to interpret ----------
+  const dE = (a, b) => G.deltaE(a, b);
+  const WISHES = {
+    tear: [
+      { id: 'hide', text: 'Nhớ khâu sao cho không ai nhận ra chỗ rách nhé.', clarify: 'Ý mình là chọn chỉ thật giống màu vải ấy.', fail: 'Ơ... đường khâu lộ rõ quá, mình đã dặn khâu kín đáo mà.', check: z => z.threadHex && dE(z.threadHex, z.fabricHex) < 20 },
+      { id: 'bold', text: 'Mình thích cá tính, cứ cho đường khâu nổi bần bật lên!', clarify: 'Kiểu chỉ khác hẳn màu vải ấy, càng nổi càng tốt.', fail: 'Đường khâu chìm quá, mình muốn nó nổi bật cơ.', check: z => z.threadHex && dE(z.threadHex, z.fabricHex) > 35 },
+      { id: 'red', text: 'Khâu bằng màu của sự may mắn giúp mình nha.', clarify: 'Màu đỏ đó, đỏ là may mắn mà!', fail: 'Mình dặn màu may mắn, tức là chỉ đỏ mà...', check: z => z.threadKey === 'red' },
+      { id: 'white', text: 'Mình thích đường may tinh khôi, trắng như mây.', clarify: 'Chỉ trắng ấy bạn.', fail: 'Mình muốn chỉ trắng tinh khôi cơ...', check: z => z.threadKey === 'white' },
+    ],
+    fade: [
+      { id: 'orig', text: 'Chỗ phai màu thì sơn lại y như màu cũ nhé.', clarify: 'Đúng màu của phần còn lại ấy.', fail: 'Màu sơn lại hơi lệch so với phần còn lại...', check: z => z.mixHex && G.colorMatch(z.mixHex, z.target) >= 85 },
+      { id: 'sky', text: 'Sẵn tiện sơn chỗ đó thành màu bầu trời mùa thu cho mình!', clarify: 'Xanh da trời nhạt ấy, chắc là lam pha nhiều trắng.', recipe: { blue: 1, white: 2 }, colorName: 'Bầu trời mùa thu', fail: 'Màu này đâu giống bầu trời mùa thu...', check: z => z.mixHex && G.colorMatch(z.mixHex, z.target) >= 80 },
+      { id: 'sun', text: 'Mình muốn chỗ đó có màu nắng sớm, cho tươi tắn!', clarify: 'Vàng tươi, pha thêm chút trắng chắc đẹp.', recipe: { yellow: 3, white: 1 }, colorName: 'Nắng sớm', fail: 'Chưa ra màu nắng sớm mình tưởng tượng...', check: z => z.mixHex && G.colorMatch(z.mixHex, z.target) >= 80 },
+      { id: 'leaf', text: 'Đổi chỗ đó thành màu lá non đi, nhìn mát mắt.', clarify: 'Xanh lá nhạt: vàng với lam, thêm chút trắng.', recipe: { yellow: 2, blue: 1, white: 1 }, colorName: 'Lá non', fail: 'Màu này chưa giống lá non lắm...', check: z => z.mixHex && G.colorMatch(z.mixHex, z.target) >= 80 },
+    ],
+    button: [
+      { id: 'same', text: 'Cái mới phải giống y cái còn lại nha.', clarify: 'Cùng màu, cùng số lỗ, cùng cỡ ấy.', fail: 'Cái mới nhìn khác cái cũ quá...', check: z => z.printed && z.printedKey === z.target.color && z.printed.holes === z.target.holes && Math.abs(z.printed.d - z.target.d) <= 0.6 },
+      { id: 'odd', text: 'Cái mới làm khác màu cho vui đi, mình thích điểm nhấn.', clarify: 'Miễn đừng trùng màu cái cũ là được.', fail: 'Cái mới lại y chang cái cũ, chẳng có điểm nhấn gì.', check: z => z.printed && z.printedKey !== z.target.color },
+      { id: 'shiny', text: 'Cho mình một chi tiết lấp lánh như kim loại nhé.', clarify: 'Nhựa màu bạc ấy.', fail: 'Mình muốn nó ánh kim lấp lánh cơ...', check: z => z.printedKey === 'silver' },
+    ],
+    stain: [
+      { id: 'gentle', when: z => z.stainType === 'mud' || z.stainType === 'coffee', text: 'Vải này mỏng lắm, đừng dùng hóa chất mạnh nha.', clarify: 'Mấy thứ như cồn hay tẩy dầu là mạnh lắm đó.', fail: 'Hình như tiệm dùng hóa chất mạnh, vải hơi bạc màu rồi...', check: z => !(z.used || []).some(c => c === 'alcohol' || c === 'degreaser') },
+      { id: 'spotless', text: 'Vết bẩn phải sạch bong, không còn chút dấu vết nào nhé.', clarify: 'Sạch hoàn toàn ấy, còn chút xíu là mình thấy liền.', fail: 'Vẫn còn dấu vết bẩn kìa...', check: z => z.remaining < 0.06 },
+    ],
+    sole: [
+      { id: 'sturdy', text: 'Dán thật chắc vào, mình còn chạy giải đó.', clarify: 'Dùng loại keo chuyên cho giày, ép cho kỹ.', fail: 'Đế hơi lỏng, chạy vài bữa chắc bung lại...', check: z => z.glueUsed === 'glue_shoe' && z.quality >= 75 },
+    ],
+  };
+  const WISH_BY_ID = {}; Object.values(WISHES).flat().forEach(w => (WISH_BY_ID[w.id] = w));
+  G.addWish = (type, w) => { (WISHES[type] = WISHES[type] || []).push(w); WISH_BY_ID[w.id] = w; };
+  G.WISHES = WISHES;
+  function pickWishes(inst, r, n, easy) {
+    const mk = (w, z) => {
+      if (w.recipe) { z.target = G.recipeHex(w.recipe); z.recipe = w.recipe; z.hideTarget = true; z.wishColorName = w.colorName; }
+      z.wish = w.text;
+      return { id: w.id, zoneId: z.id, text: w.text, clarify: w.clarify };
+    };
+    if (easy) {
+      const pref = { jacket: 'hide', sneaker: 'sturdy', bag: 'spotless', teddy: 'same' }[inst.type];
+      const w = WISH_BY_ID[pref], z = inst.zones.find(q => (WISHES[q.type] || []).includes(w));
+      return z ? [mk(w, z)] : [];
+    }
+    const opts = [];
+    inst.zones.forEach(z => (WISHES[z.type] || []).forEach(w => { if (!w.when || w.when(z)) opts.push([w, z]); }));
+    const out = [], used = new Set();
+    for (const [w, z] of G.shuffle(opts, r)) { if (out.length >= n) break; if (used.has(z.id)) continue; used.add(z.id); out.push(mk(w, z)); }
+    return out;
+  }
+  const wishResults = o => o.wishes.map(w => { const z = o.inst.zones.find(q => q.id === w.zoneId); return { w, ok: !!(z && WISH_BY_ID[w.id].check(z)) }; });
+
+  // ---------- regulars & story arcs ----------
+  const ARC = {
+    'Nam': ['Tuần sau mình đi phỏng vấn xin việc, muốn mặc thật chỉn chu.', { good: 'Mình đậu phỏng vấn rồi đó! Hôm đó ai cũng khen đồ đẹp.', bad: 'Hôm phỏng vấn mình hơi ngại vì chỗ sửa... nhưng vẫn qua vòng một.' }, { good: 'Mình đi làm được một tháng rồi, giờ ghé nhờ tiệm thêm món này.', bad: 'Lần này nhờ tiệm làm thật kỹ giúp mình nhé.' }],
+    'Anh Hùng': ['Tháng sau có giải marathon, đồ của mình phải theo mình tới đích.', { good: 'Về đích dưới 4 tiếng nhé! Lần trước tiệm làm chắc tay cực.', bad: 'Giữa đường chỗ sửa hơi lỏng, may mà vẫn về đích.' }, { good: 'Cả câu lạc bộ chạy bộ giờ biết tiếng tiệm rồi đó.', bad: 'Lần này làm chắc giúp anh nhé.' }],
+    'Bà Tư': ['Món này ông nhà tặng bà hồi mới cưới, quý lắm con ạ.', { good: 'Đứa cháu nội thấy đồ bà đẹp quá, cứ đòi mượn hoài.', bad: 'Bà dùng vẫn được, nhưng hơi tiếc chỗ sửa con ạ.' }, { good: 'Bà kể với cả xóm là có tiệm khéo tay lắm.', bad: 'Lần này làm kỹ giùm bà nghe.' }],
+    'Linh': ['Đồ của em gái mình đó, bé quý nó lắm.', { good: 'Em mình vui lắm, cứ ôm khoe với cả lớp mẫu giáo!', bad: 'Em mình thấy là lạ nhưng vẫn chịu dùng.' }, { good: 'Giờ em mình đòi đem hết đồ hỏng tới tiệm luôn.', bad: 'Lần này làm đẹp giúp mình nha.' }],
+  };
+  G.REQ = REQ; G.STORY = STORY; G.ARC = ARC;
+  const PITCH = { 'Nam': 1.1, 'Chị Mai': 1.35, 'Anh Hùng': 0.85, 'Bà Tư': 1.2, 'Linh': 1.5, 'Chú Bảy': 0.75, 'Minh': 1.0, 'Cô Hạnh': 1.3 };
+  G.PITCH = PITCH;
+  const memOf = name => (G.state.mem[name] = G.state.mem[name] || { visits: 0, lastQ: 0, lastItem: '', lastMet: true });
+  function greeting(o) {
+    const m = memOf(o.customer.name), arc = ARC[o.customer.name];
+    if (!m.visits) { if (arc) G.journal.told(o.customer.name, arc[0]); return 'Chào tiệm! ' + (arc ? arc[0] : 'Lần đầu mình ghé đây.'); }
+    const good = m.lastQ >= 75 && m.lastMet, a = arc && arc[Math.min(m.visits, arc.length - 1)];
+    if (a && typeof a === 'object') G.journal.told(o.customer.name, good ? a.good : a.bad);
+    return (good ? `Lại là mình nè! ${m.lastItem} lần trước tiệm sửa đẹp lắm.` : `Mình quay lại nè... ${m.lastItem} lần trước chưa ưng lắm.`) + (a && typeof a === 'object' ? ' ' + (good ? a.good : a.bad) : '');
+  }
+
+  // ---------- counter dialogue ----------
+  function orderCard(o) {
+    const it = o.inst;
+    return `<div class="dcard"><b>${it.name}</b> · màu ${it.colorName}${o.sev ? ` <span class="sevchip sev-${o.sev}">Tình trạng: ${G.parts.SEV[o.sev].name}</span>` : ''}<div class="chips">${it.zones.map(z => `<span class="chip2" style="--c:${G.TASK_COLOR[z.task]}">${z.label}</span>`).join('')}</div>${o.req ? `<div class="req sm"><b>${REQS[o.req].name}</b><span>${REQS[o.req].desc}</span></div>` : ''}${o.wishes.filter(w => G.journal.knownWish(w.id)).map(w => `<div class="jhint">Nhật ký: “${w.text}” → ${G.journal.knownWish(w.id).meaning}</div>`).join('')}${o.returnKind ? `<div class="req sm"><b>${G.career.RETURN_NAME[o.returnKind]}</b><span>${o.returnKind === 'late' ? 'Làm tiếp: ' : 'Chỉ cần làm lại: '}${o.resetLabels.join(', ')}. ${o.returnKind === 'redo' ? 'Trả 80% tiền công, không có tiền boa.' : o.returnKind === 'late' ? 'Trả đủ tiền công, không có tiền boa.' : 'Khách đã trả tiền hôm trước, sửa miễn phí.'}</span></div>` : ''}<small>Tiền công ${G.money(o.base * 0.4)} – ${G.money(o.base * 1.15)} tùy tay nghề và có làm đúng ý khách không</small></div>`;
+  }
+  function openReturn(sp) {
+    const o = sp.order, c = o.customer, labels = o.resetLabels.join(', ').toLowerCase(), redo = o.returnKind === 'redo';
+    const text = o.returnText ? o.returnText : o.returnKind === 'late' ? `Hôm qua tiệm đóng cửa khi đồ của mình chưa xong. Hôm nay làm tiếp giúp mình nhé: ${labels}.` : redo
+      ? `Mình tới như đã hẹn nè. Nhờ tiệm sửa lại ${labels} cho đúng ý mình nhé. ${o.wishes.map(w => w.text).join(' ')}`
+      : `Đồ hôm qua tiệm sửa, về nhà mình thấy ${labels} không ổn chút nào! Tiệm sửa lại giúp mình nhé, không thì mình không quay lại nữa đâu.`;
+    G.dialog.open({ name: c.name, role: c.role, look: { ...c.look, mood: redo || o.returnKind === 'late' ? 'neutral' : 'angry' }, pitch: PITCH[c.name], text, extra: orderCard(o), options: [
+      { id: 'oYes', label: redo ? 'Có ngay, để tiệm làm!' : o.returnKind === 'late' ? 'Xin lỗi, hôm nay làm xong ngay!' : 'Xin lỗi, tiệm sửa lại miễn phí', cls: 'primary', fn: () => accept(sp) },
+      { id: 'oNo', label: 'Tiệm không nhận lại', fn: () => { decline(sp); G.state.rep = Math.max(0, G.state.rep - (redo ? 0.15 : 0.25)); G.hud.render(); } },
+    ] });
+  }
+  function offerRedo(sp, res) {
+    const o = sp.order, c = o.customer;
+    const ids = [...new Set(res.filter(x => !x.ok).map(x => x.w.zoneId).concat(o.inst.zones.filter(z => z.quality < 70).map(z => z.id)))];
+    G.dialog.open({ name: c.name, role: c.role, look: { ...c.look, mood: 'neutral' }, pitch: PITCH[c.name], text: 'Ừm... vậy cũng được. Mai mình ghé lấy nha, nhớ làm cho đúng ý mình đó.', options: [{ id: 'pBye', label: 'Hẹn bạn ngày mai!', cls: 'primary', fn: () => {
+      G.dialog.close(); o.status = 'carried'; G.carry.push({ o, kind: 'redo', ids });
+      sp.state = 'leave'; sp.target = DOOR_X - 80; sp.say = { text: 'Mai gặp lại nhé!', until: G.time + 2.5 };
+      G.log('redoOffer', { order: o.id, zones: ids.join('|') }); Shop.panel();
+    } }] });
+  }
+  function openOrder(sp) {
+    const o = sp.order, c = o.customer;
+    if (o.returnKind) return openReturn(sp);
+    o.before = o.before || G.snapshot(o.inst);
+    const text = o.asked ? o.wishes.map(w => w.clarify || w.text).join(' ') + ' Vậy được không?' : `${greeting(o)} ${o.text} ${o.wishes.map(w => w.text).join(' ')}`;
+    const opts = [{ id: 'oYes', label: 'Được, cứ để tiệm lo!', cls: 'primary', fn: () => accept(sp) }];
+    if (!o.asked && o.wishes.some(w => w.clarify)) opts.push({ id: 'oAsk', label: 'Ý bạn là sao?', fn: () => { o.asked = true; o.wishes.forEach(w => G.journal.learnWish(WISH_BY_ID[w.id])); G.log('ask', { order: o.id }); openOrder(sp); } });
+    opts.push({ id: 'oNo', label: 'Xin lỗi, tiệm không nhận', fn: () => decline(sp) });
+    G.dialog.open({ name: c.name, role: c.role, look: { ...c.look, mood: 'neutral' }, pitch: PITCH[c.name], text, extra: orderCard(o), options: opts });
+  }
+  function accept(sp) {
+    const o = sp.order; G.dialog.close();
+    o.status = 'accepted'; sp.look.carry = false; sp.seat = freeSeat(); sp.state = 'toSeat'; sp.target = SEATS[sp.seat];
+    if (o.req === 'rush') o.deadline = G.dayState.elapsed + 240;
+    o.wishes.forEach(w => G.journal.note(o.customer.name, w.id));
+    sp.say = { text: 'Cảm ơn nha! Mình ngồi đợi bên kia.', until: G.time + 2.5 };
+    G.log('accept', { order: o.id, item: o.type, req: o.req || '', wishes: o.wishes.map(w => w.id).join('|'), asked: o.asked ? 1 : 0 });
+    G.tutorial('accept', 'Lời dặn của khách được ghi trên <b>phiếu sửa chữa</b>. Bấm vào <b>Bàn làm việc</b> để bắt đầu.');
+    Shop.panel();
+  }
+  function decline(sp) {
+    const o = sp.order; G.dialog.close();
+    o.status = 'declined'; sp.state = 'leave'; sp.target = DOOR_X - 80; sp.look.mood = 'sad';
+    sp.say = { text: 'Tiếc ghê... thôi mình đi tiệm khác vậy.', until: G.time + 2.5 };
+    G.state.rep = Math.max(0, G.state.rep - 0.05); G.hud.render();
+  }
+  function openPickup(sp) {
+    const o = sp.order, c = o.customer;
+    const ba = o.before && o.after ? `<div class="ba"><figure><img src="${o.before}"><figcaption>Trước</figcaption></figure><figure><img src="${o.after}"><figcaption>Sau</figcaption></figure></div>` : '';
+    G.dialog.open({ name: c.name, role: c.role, look: { ...c.look, mood: 'neutral' }, pitch: PITCH[c.name], text: 'Xong rồi hả? Đưa mình xem thử nào...', extra: ba, options: [{ id: 'pLook', label: 'Mời bạn xem', cls: 'primary', fn: () => reveal(sp) }] });
+  }
+  function reveal(sp) {
+    if (sp.order.advised) {
+      const o = sp.order, c = o.customer, fee = G.parts.FEE; sp.look.mood = 'happy';
+      G.dialog.open({ name: c.name, role: c.role, look: { ...c.look, mood: 'happy' }, pitch: PITCH[c.name], text: 'Vậy à... tiếc thật, nhưng cảm ơn tiệm đã nói thật. Nhiều chỗ cứ nhận rồi làm qua loa, mình mất tiền oan. Lần sau có gì mình lại mang tới đây!', extra: `<div class="paygrid sm"><div><small>Công kiểm tra</small><b>${G.money(fee)}</b></div><div><small>Uy tín</small><b class="up">+0,2</b></div></div><p class="reqnote">Nói thật với khách: mất đơn hôm nay, được lòng tin lâu dài.</p>`, options: [{ id: 'pOk', label: 'Cảm ơn bạn đã thông cảm', cls: 'primary', fn: () => pay2(sp, fee, 0, 0.2, 80, 0) }] });
+      return;
+    }
+    const o = sp.order, c = o.customer, q = o.quality, res = wishResults(o), fails = res.filter(x => !x.ok);
+    res.forEach(x => G.journal.learnWish(WISH_BY_ID[x.w.id]));
+    let mult = 1, notes = [];
+    if (o.req === 'rush') { const late = o.doneAt > o.deadline; mult *= late ? 0.75 : 1.2; notes.push(late ? 'Giao trễ hạn gấp: -25%' : 'Kịp hạn gấp: +20%'); }
+    if (o.req === 'picky') { const k = q >= 90 ? 1.25 : q < 75 ? 0.7 : 1; mult *= k; notes.push(k > 1 ? 'Khách khó tính rất ưng: +25%' : k < 1 ? 'Khách khó tính không ưng: -30%' : 'Khách khó tính tạm chấp nhận'); }
+    if (fails.length) { mult *= 1 - 0.25 * fails.length; notes.push(`Sai ý khách ${fails.length} lần: -${25 * fails.length}%`); }
+    const ex = G.career.extra(o); if (ex.fails) mult *= Math.max(0.2, 1 - 0.2 * ex.fails); notes.push(...ex.notes);
+    if (o.req === 'vip' && q >= 85) notes.push('Khách VIP rất ưng: trả gấp rưỡi');
+    if (G.career.level()) notes.push(`Danh hiệu ${G.career.title()}: +${5 * G.career.level()}% tiền công`);
+    if (o.returnKind === 'redo') { mult *= 0.8; notes.push('Sửa lại theo hẹn: 80% tiền công'); }
+    let pay = Math.round((o.base * (0.4 + 0.6 * (q / 100)) * mult * G.career.payMult(o)) / 1000) * 1000;
+    let tip = q >= 85 && !fails.length && !ex.fails && !o.returnKind ? Math.round((o.base * 0.15) / 1000) * 1000 : 0;
+    if (o.returnKind === 'complaint' || o.returnKind === 'conseq') { pay = 0; notes.push('Khách đã thanh toán hôm trước'); }
+    let rep = fails.length ? -0.1 * fails.length + (q >= 85 ? 0.1 : 0) : q >= 85 ? 0.25 : q >= 65 ? 0.08 : q >= 45 ? -0.05 : -0.2;
+    if (o.returnKind) rep = !fails.length && q >= 75 ? (o.returnKind === 'complaint' ? 0.1 : 0.15) : -0.15;
+    rep -= 0.1 * ex.fails;
+    const nf = fails.length + ex.fails, mood = !nf && q >= 85 ? 'happy' : nf >= 2 || q < 50 ? 'angry' : nf || q < 70 ? 'sad' : 'neutral';
+    const HAPPY = ['Trời ơi, đúng y như mình tưởng tượng luôn! Gửi thêm tiền bồi dưỡng nhé.', 'Đỉnh thật sự! Mình sẽ giới thiệu bạn bè tới tiệm.', 'Ôi, như mới mua về vậy! Cảm ơn tiệm nhiều lắm.'];
+    let text = fails.length ? fails.map(f => WISH_BY_ID[f.w.id].fail).join(' ') + (q >= 75 ? ' Nhưng phải công nhận tay nghề tốt.' : '') : mood === 'happy' ? G.pick(HAPPY) : q >= 65 ? 'Ừm, sửa ổn đó, cảm ơn nha.' : 'Hơi tiếc... chưa được như mình mong đợi.';
+    if (ex.texts.length) text = ex.texts.join(' ') + ' ' + (nf === ex.fails && !fails.length && q >= 75 ? 'Còn lại thì tay nghề tốt đó.' : text);
+    if (!nf && q >= 75) text += ' ' + o.story;
+    if (o.returnKind && !fails.length && q >= 75) text = 'Lần này thì ưng rồi! Cảm ơn tiệm đã chịu trách nhiệm tới nơi tới chốn.';
+    sp.look.mood = mood;
+    const chips = `<div class="paygrid sm"><div><small>Tay nghề</small><b>${q}%</b></div><div><small>Đúng ý</small><b class="${fails.length ? 'down' : 'up'}">${res.length ? (res.length - fails.length) + "/" + res.length : "—"}</b></div><div><small>Tiền công</small><b>${G.money(pay)}</b></div><div><small>Tiền boa</small><b>${tip ? G.money(tip) : '—'}</b></div></div>${notes.length ? `<p class="reqnote">${notes.join(' · ')}</p>` : ''}`;
+    G.dialog.open({ name: c.name, role: c.role, look: { ...c.look, mood }, pitch: PITCH[c.name], text, extra: chips, options: [{ id: 'pOk', label: o.returnKind === 'complaint' ? 'Xin lỗi vì đã để bạn phải quay lại' : 'Cảm ơn quý khách!', cls: 'primary', fn: () => pay2(sp, pay, tip, rep, q, nf) }].concat(!o.returnKind && (nf || q < 70) ? [{ id: 'pRedo', label: 'Để tiệm sửa lại miễn phí, mai bạn quay lại nhé', fn: () => offerRedo(sp, res) }] : []) });
+    if (mood === 'happy') G.sfx.success(); else if (mood !== 'neutral') G.sfx.fail();
+  }
+  function pay2(sp, pay, tip, rep, q, failCount) {
+    G.dialog.close();
+    const o = sp.order, s = G.state, ds = G.dayState, m = memOf(o.customer.name);
+    s.money += pay + tip; s.rep = G.clamp(s.rep + rep, 0, 5); s.stats.jobs++; s.stats.totalQ += q; s.stats.earned += pay + tip;
+    ds.earned += pay + tip; ds.served++; ds.qsum += q; ds.clock = Math.min(18, ds.clock + 0.15);
+    m.visits++; m.lastQ = q; m.lastItem = o.inst.name; m.lastMet = failCount === 0; G.journal.addStory(o);
+    o.status = 'done'; o.pay = pay + tip; sp.state = 'leave'; sp.target = DOOR_X - 80;
+    G.career.onPickup(o, q, failCount);
+    if (!o.returnKind && (q < 55 || failCount >= 2) && Math.random() < 0.6) { const ids = [...new Set(wishResults(o).filter(x => !x.ok).map(x => x.w.zoneId).concat(o.inst.zones.filter(z => z.quality < 70).map(z => z.id)))]; if (ids.length) { G.carry.push({ o, kind: 'complaint', ids }); G.log('complaint', { order: o.id }); } }
+    sp.say = { text: sp.look.mood === 'happy' ? 'Hẹn gặp lại tiệm nha!' : sp.look.mood === 'neutral' ? 'Cảm ơn, chào nhé.' : 'Thôi, chào...', until: G.time + 2.5 };
+    G.log('pickup', { order: o.id, item: o.type, req: o.req || '', quality: q, wishFails: failCount, pay: pay + tip, rep: +rep.toFixed(2) });
+    G.sfx.cash(); G.ui.float('+' + G.money(pay + tip), 760, 360); G.hud.render(); G.save(); Shop.panel();
+  }
+  function openStore(tab = 0) {
+    const s = G.state;
+    const tabs = ['Dung dịch & keo', 'Chỉ may', 'Nhựa in 3D', 'Nâng cấp tiệm'].concat(s.dressUnlocked ? ['Đồ đánh giày'] : []);
+    let body = '';
+    if (tab === 0) body = STORE.map(g => `<h4>${g.cat}</h4>` + g.list.map(it => `<div class="srow"><div><b>${it.name}</b><small>${it.desc} · đang có ${s.supplies[it.key] || 0}</small></div><span class="price">${G.money(it.price)}<small> / ${it.qty} lần</small></span><button class="primary sm" data-buy="${it.key}" ${s.money < it.price ? 'disabled' : ''}>Mua</button></div>`).join('')).join('');
+    if (tab === 1) body = Object.entries(G.THREADS).map(([k, v]) => { const own = s.threads.includes(k); return `<div class="srow"><span class="sw big" style="background:${v.hex}"></span><div><b>Chỉ ${v.name}</b><small>${own ? 'Đã có' : 'Một cuộn dùng mãi'}</small></div><span class="price">${own ? '' : G.money(20000)}</span>${own ? '<span class="owned">✓</span>' : `<button class="primary sm" data-thr="${k}" ${s.money < 20000 ? 'disabled' : ''}>Mua</button>`}</div>`; }).join('');
+    if (tab === 2) body = Object.entries(G.FILAMENTS).map(([k, v]) => { const own = s.filaments.includes(k); return `<div class="srow"><span class="sw big" style="background:${v.hex}"></span><div><b>Nhựa PLA ${v.name}</b><small>${own ? 'Đã có' : 'Một cuộn 1kg'}</small></div><span class="price">${own ? '' : G.money(35000)}</span>${own ? '<span class="owned">✓</span>' : `<button class="primary sm" data-fil="${k}" ${s.money < 35000 ? 'disabled' : ''}>Mua</button>`}</div>`; }).join('');
+    if (tab === 4) body = G.dress.storeHtml(s);
+    if (tab === 3) body = UPGRADES.map(u => { const own = G.has(u.key); return `<div class="srow"><div><b>${u.name}</b><small>${u.desc}</small></div><span class="price">${own ? '' : G.money(u.price)}</span>${own ? '<span class="owned">✓ Đã lắp</span>' : `<button class="primary sm" data-upg="${u.key}" ${s.money < u.price ? 'disabled' : ''}>Mua</button>`}</div>`; }).join('') + `<p class="muted small">Tiền thuê mặt bằng & điện nước hôm nay: <b>${G.money(G.rent(s.day))}</b>, trừ khi đóng cửa.</p>`;
+    const m = G.ui.modal(`<div class="storeh"><h2>Kệ vật tư</h2><span class="wallet">${G.money(s.money)}</span></div><div class="tabs">${tabs.map((t, i) => `<button class="tab ${i === tab ? 'active' : ''}" data-tab="${i}">${t}</button>`).join('')}</div><div class="slist">${body}</div><div class="row"><button class="primary" id="sClose">Đóng</button></div>`, 'wide');
+    m.querySelectorAll('[data-tab]').forEach(b => (b.onclick = () => openStore(+b.dataset.tab)));
+    m.querySelector('#sClose').onclick = () => G.ui.closeModal();
+    const buy = (price, fn, what = '') => { if (s.money < price) return; s.money -= price; if (G.dayState) G.dayState.spent += price; fn(); G.log('buy', { what, price }); G.sfx.cash(); G.save(); G.hud.render(); openStore(tab); };
+    m.querySelectorAll('[data-dbuy]').forEach(b => (b.onclick = () => { const it = G.dress.storeItem(b.dataset.dbuy); buy(it.price, () => G.dress.give(it), it.key); }));
+    m.querySelectorAll('[data-upg]').forEach(b => (b.onclick = () => { const u = UPGRADES.find(q => q.key === b.dataset.upg); buy(u.price, () => (s.upg[u.key] = 1), u.key); }));
+    m.querySelectorAll('[data-buy]').forEach(b => (b.onclick = () => { const it = STORE.flatMap(g => g.list).find(q => q.key === b.dataset.buy); buy(it.price, () => (s.supplies[it.key] = (s.supplies[it.key] || 0) + it.qty)); }));
+    m.querySelectorAll('[data-thr]').forEach(b => (b.onclick = () => buy(20000, () => s.threads.push(b.dataset.thr))));
+    m.querySelectorAll('[data-fil]').forEach(b => (b.onclick = () => buy(35000, () => s.filaments.push(b.dataset.fil))));
+  }
+  function openBoard() {
+    const ds = G.dayState, list = ds.orders.filter(o => o.status !== 'new' && o.status !== 'arriving');
+    const label = { accepted: 'Đang chờ sửa', ready: 'Đã xong, chờ khách', done: 'Đã giao', declined: 'Đã từ chối', carried: 'Hẹn sửa lại ngày mai' };
+    const m = G.ui.modal(`<h2>Bảng đơn hàng · ngày ${G.state.day}</h2>${list.length ? `<div class="slist">${list.map(o => `<div class="srow"><div><b>#${o.id} · ${o.inst.name}</b><small>${o.customer.name} · ${label[o.status] || ''}${o.quality ? ' · ' + o.quality + '%' : ''}</small></div>${o.status === 'accepted' ? `<button class="primary sm" data-go="${o.id}">Sửa</button>` : ''}</div>`).join('')}</div>` : '<p class="muted">Chưa nhận đơn nào hôm nay.</p>'}<div class="row"><button id="bClose">Đóng</button></div>`);
+    m.querySelector('#bClose').onclick = () => G.ui.closeModal();
+    m.querySelectorAll('[data-go]').forEach(b => (b.onclick = () => { const o = ds.orders.find(q => q.id === +b.dataset.go); G.ui.closeModal(); G.transition(() => G.setScene(G.Bench, { order: o })); }));
+  }
+  function goBench() {
+    const ds = G.dayState, list = ds.orders.filter(o => o.status === 'accepted');
+    if (!list.length) { G.ui.toast(ds.orders.some(o => o.status === 'ready') ? 'Các món đã sửa xong, chờ khách ra nhận.' : 'Chưa có đơn nào. Hãy nhận đơn ở quầy trước.'); return; }
+    if (list.length === 1) { G.transition(() => G.setScene(G.Bench, { order: list[0] })); return; }
+    const m = G.ui.modal(`<h2>Chọn món để sửa</h2><div class="slist">${list.map(o => `<div class="srow"><div><b>${o.inst.name}</b><small>${o.customer.name} · ${o.inst.zones.filter(z => z.done).length}/${o.inst.zones.length} việc</small></div><button class="primary sm" data-go="${o.id}">Sửa</button></div>`).join('')}</div><div class="row"><button id="bClose">Đóng</button></div>`);
+    m.querySelector('#bClose').onclick = () => G.ui.closeModal();
+    m.querySelectorAll('[data-go]').forEach(b => (b.onclick = () => { const o = list.find(q => q.id === +b.dataset.go); G.ui.closeModal(); G.transition(() => G.setScene(G.Bench, { order: o })); }));
+  }
+  function endDay() {
+    const ds = G.dayState, s = G.state; ds.ended = true;
+    const avg = ds.served ? Math.round(ds.qsum / ds.served) : 0, rent = G.rent(s.day);
+    s.money -= rent;
+    const net = ds.earned - ds.spent - rent;
+    G.log('dayEnd', { served: ds.served, avgQ: avg, earned: ds.earned, spent: ds.spent, rent, net, money: s.money, rep: +s.rep.toFixed(2), playSeconds: Math.round(ds.elapsed) });
+    const m = G.ui.modal(`<h2>Đóng cửa · ngày ${s.day}</h2><div class="paygrid"><div><small>Đơn đã giao</small><b>${ds.served}</b></div><div><small>Chất lượng TB</small><b>${avg}%</b></div><div><small>Uy tín</small><b>${s.rep.toFixed(1)} ★</b></div><div><small>Thời gian</small><b>${Math.floor(ds.elapsed / 60)}:${String(Math.round(ds.elapsed % 60)).padStart(2, '0')}</b></div></div>
+      <table class="ledger"><tr><td>Tiền công & tiền boa</td><td class="up">+${G.money(ds.earned)}</td></tr><tr><td>Mua vật tư & nâng cấp</td><td class="down">-${G.money(ds.spent)}</td></tr><tr><td>Tiền thuê mặt bằng, điện nước</td><td class="down">-${G.money(rent)}</td></tr><tr class="tot"><td>Lãi trong ngày</td><td class="${net >= 0 ? 'up' : 'down'}">${net >= 0 ? '+' : ''}${G.money(net)}</td></tr><tr><td>Tiền trong két</td><td><b>${G.money(s.money)}</b></td></tr></table>
+      ${G.carry.length ? `<p class="reqnote">Ngày mai có ${G.carry.length} khách quay lại để tiệm sửa lại đồ.</p>` : ''}<p class="muted">${s.money < 0 ? '<b>Tiệm đang âm tiền!</b> Hãy làm thật kỹ để được tiền boa, và cân nhắc trước khi mua vật tư.' : 'Ngày mai khách sẽ mang tới đồ khó hơn, có khách còn yêu cầu đặc biệt. Nhớ ghé <b>kệ vật tư</b> chuẩn bị trước.'}</p><div class="row"><button class="primary" id="dNext">Mở cửa ngày mới</button></div>`, 'wide');
+    m.querySelector('#dNext').onclick = () => { G.ui.closeModal(); s.day++; G.save(); G.transition(() => { G.startDay(); G.setScene(Shop); }); };
+  }
+
+  // ---------- scene ----------
+  const Shop = (G.Shop = {
+    doorT: 0, hover: null, motes: [],
+    enter() {
+      if (!G.dayState) G.startDay();
+      G.hud.show(true);
+      this.hover = null;
+      if (!this.motes.length) for (let i = 0; i < 26; i++) this.motes.push({ x: 260 + Math.random() * 300, y: 330 + Math.random() * 360, s: Math.random() * 6 });
+      this.panel();
+      G.tutorial('shop', 'Chào mừng tới <b>Tiệm Vá Víu</b>! Khách sắp vào. Bấm vào khách ở quầy để xem yêu cầu.');
+      if (G.state.dressUnlocked) G.tutorial('dress', '<b>Mở khóa Góc đánh giày!</b> Từ nay có khách mang giày âu tới. Nhà cung cấp tặng bộ đồ nghề khởi đầu, xem ở kệ vật tư, tab <b>Đồ đánh giày</b>.');
+    },
+    panel() {
+      G.ui.clear();
+      const ds = G.dayState, act = ds.orders.filter(o => ['accepted', 'ready'].includes(o.status));
+      const timer = o => { if (o.req !== 'rush' || o.status !== 'accepted') return ''; const left = Math.max(0, Math.round(o.deadline - ds.elapsed)); return `<span class="rush ${left < 60 ? 'hot' : ''}">⏱ ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}</span>`; };
+      G.ui.add(`<div class="panel today"><small>VIỆC HÔM NAY · ${G.career ? G.career.fmtClock(ds.clock) + ' · đóng cửa 18:00' : 'tiền thuê ' + G.money(G.rent(G.state.day))}</small>${act.length ? act.map(o => `<div class="trow"><span class="dot ${o.status}"></span>${o.inst.name}${o.req ? `<span class="rtag">${REQS[o.req].name}</span>` : ''}${timer(o)}<em>${o.status === 'ready' ? 'xong ' + o.quality + '%' : o.inst.zones.filter(z => z.done).length + '/' + o.inst.zones.length}</em></div>`).join('') : '<div class="trow muted">Chưa có đơn</div>'}<div class="trow muted">Khách còn lại: ${ds.orders.length - ds.next}</div></div>`);
+    },
+    update(dt) {
+      const ds = G.dayState; if (!ds) return;
+      this.doorT = Math.max(0, this.doorT - dt);
+      ds.elapsed += dt;
+      this.panelT = (this.panelT || 0) + dt; if (this.panelT > 1 && ds.orders.some(o => o.req === 'rush' && o.status === 'accepted')) { this.panelT = 0; this.panel(); }
+      ds.clock = Math.min(18, ds.clock + dt / 108);
+      ds.spawnT -= dt;
+      if (ds.spawnT <= 0 && ds.next < ds.orders.length && !atCounter() && freeSeat() >= 0) { spawnCustomer(ds.orders[ds.next++]); ds.spawnT = 6; this.panel(); }
+      // ready customer walks to counter
+      if (!atCounter()) { const r = ds.sprites.find(s => s.state === 'seated' && s.order.status === 'ready'); if (r) { r.state = 'toPickup'; r.target = COUNTER_X; r.seat = -1; } }
+      for (let i = ds.sprites.length - 1; i >= 0; i--) {
+        const s = ds.sprites[i]; s.t += dt;
+        const dx = s.target - s.x;
+        if (['enter', 'toSeat', 'toPickup', 'leave'].includes(s.state)) {
+          const step = 150 * dt;
+          if (Math.abs(dx) <= step) {
+            s.x = s.target;
+            if (s.state === 'enter') { s.state = 'counter'; G.tutorial('first', 'Khách đang chờ ở quầy. <b>Bấm vào khách</b> để xem yêu cầu sửa chữa.'); }
+            else if (s.state === 'toSeat') s.state = 'seated';
+            else if (s.state === 'toPickup') s.state = 'pickup';
+            else if (s.state === 'leave') { ds.sprites.splice(i, 1); this.panel(); continue; }
+          } else { s.x += Math.sign(dx) * step; if (Math.floor(s.t * 4.5) !== Math.floor((s.t - dt) * 4.5)) G.sfx.step(); }
+          if (s.state === 'leave' && s.x < DOOR_X + 40) this.doorT = Math.max(this.doorT, 0.8);
+        }
+      }
+      if (!ds.ended && ds.next >= ds.orders.length && !ds.sprites.length && ds.orders.every(o => ['done', 'declined', 'carried'].includes(o.status)) && !G.ui.modalOpen && !G.dialog.isOpen) endDay();
+      this.motes.forEach(m => { m.y -= dt * 6; m.x += Math.sin(G.time + m.s) * dt * 4; if (m.y < 320) m.y = 690; });
+    },
+    hit(x, y) {
+      const ds = G.dayState;
+      for (const s of ds.sprites) {
+        if (!['counter', 'pickup', 'seated'].includes(s.state)) continue;
+        const top = s.state === 'seated' ? s.foot - 300 : s.foot - 340;
+        if (x > s.x - 55 && x < s.x + 55 && y > top && y < s.foot - (s.state === 'seated' ? 0 : 100)) return { kind: 'cust', s };
+      }
+      for (const [k, h] of Object.entries(HOT)) if (x > h.x && x < h.x + h.w && y > h.y && y < h.y + h.h) return { kind: k };
+      return null;
+    },
+    move(x, y) { this.hover = this.hit(x, y); G.cursor(this.hover ? 'pointer' : 'default'); },
+    down(x, y) {
+      if (G.dialog.isOpen) return;
+      const h = this.hit(x, y); if (!h) return;
+      if (h.kind === 'cust') {
+        if (h.s.state === 'counter') openOrder(h.s);
+        else if (h.s.state === 'pickup') openPickup(h.s);
+        else if (h.s.order.status === 'accepted') G.ui.toast(`${h.s.order.customer.name} đang chờ bạn sửa ${h.s.order.inst.name.toLowerCase()}.`);
+      } else if (h.kind === 'bench') goBench();
+      else if (h.kind === 'shelf') openStore();
+      else if (h.kind === 'board') openBoard();
+      else if (h.kind === 'journal') G.journal.open(0);
+      else if (h.kind === 'laptop') G.search.open();
+      else if (h.kind === 'wall') G.career.openWall();
+    },
+    draw(c) {
+      const ds = G.dayState;
+      drawRoom(c, ds);
+      const sprites = ds ? ds.sprites : [];
+      // seated (behind bench seat front)
+      sprites.filter(s => s.state === 'seated').forEach(s => A.person(c, s.x, FOOT + 6, s.look, 'sit', s.t, 0.92));
+      c.fillStyle = '#7a4a2a'; A.rr(c, 206, 488, 248, 16, 4); c.fill(); c.fillStyle = '#5c3a22'; c.fillRect(214, 504, 10, 66); c.fillRect(436, 504, 10, 66);
+      // walkers / at counter
+      sprites.filter(s => s.state !== 'seated').forEach(s => A.person(c, s.x, s.foot, s.look, ['enter', 'toSeat', 'toPickup', 'leave'].includes(s.state) && s.x !== s.target ? 'walk' : 'stand', s.t, 1));
+      drawCounter(c);
+      // dust motes in the light
+      c.fillStyle = 'rgba(255,240,200,.5)'; this.motes.forEach(m => { A.circle(c, m.x, m.y, 1.2); c.fill(); });
+      // badges & bubbles
+      sprites.forEach(s => {
+        const top = s.state === 'seated' ? s.foot - 300 : s.foot - 372;
+        if (s.say && G.time < s.say.until) { A.bubble(c, s.x, top, s.say.text, { w: 210, size: 13 }); return; }
+        if (G.dialog.isOpen) return;
+        if (s.state === 'counter') { A.badge(c, s.x + 40, s.foot - 350, 'new', G.time); if (s.t % 8 < 4) A.bubble(c, s.x, s.foot - 372, 'Chào tiệm, sửa giúp mình món này nhé!', { w: 200, size: 13 }); }
+        else if (s.state === 'pickup') { A.badge(c, s.x + 40, s.foot - 350, 'ready', G.time); A.bubble(c, s.x, s.foot - 372, 'Đồ của mình xong chưa ạ?', { w: 200, size: 13 }); }
+        else if (s.state === 'seated') A.badge(c, s.x, s.foot - 318, s.order.status === 'ready' ? 'ready' : 'wait', G.time);
+      });
+      // hover highlight
+      if (this.hover && this.hover.kind !== 'cust') {
+        const h = HOT[this.hover.kind];
+        c.save(); c.strokeStyle = 'rgba(255,214,120,.95)'; c.lineWidth = 3; c.shadowColor = 'rgba(255,200,90,.9)'; c.shadowBlur = 14; A.rr(c, h.x, h.y, h.w, h.h, 12); c.stroke(); c.restore();
+        c.font = `700 14px ${G.FONT}`; const w = c.measureText(h.label).width + 24, lx = h.x + h.w / 2 - w / 2;
+        c.fillStyle = '#3b2a1e'; A.rr(c, lx, h.y - 34, w, 28, 14); c.fill(); c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(h.label, h.x + h.w / 2, h.y - 20); c.textBaseline = 'alphabetic';
+      }
+      // vignette
+      const vg = c.createRadialGradient(640, 380, 300, 640, 380, 820); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(25,12,4,.42)'); c.fillStyle = vg; c.fillRect(0, 0, G.W, G.H);
+    },
+  });
+})();

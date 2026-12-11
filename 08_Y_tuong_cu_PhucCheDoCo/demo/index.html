@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tiệm Phục Chế - Demo</title>
+<style>
+  :root { --bg:#2a1f17; --panel:#3a2b20; --ink:#f3e6d0; --accent:#d9a441; --ok:#7bc47f; --bad:#d9644a; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:"Segoe UI",system-ui,sans-serif; display:flex; flex-direction:column; align-items:center; min-height:100vh; }
+  header { width:100%; max-width:860px; padding:14px 16px 6px; }
+  h1 { margin:0; font-size:22px; letter-spacing:.5px; color:var(--accent); }
+  #stageLabel { font-size:13px; opacity:.75; margin-top:2px; }
+  #hint { margin:8px 0 0; min-height:40px; font-size:15px; line-height:1.4; }
+  #wrap { position:relative; width:100%; max-width:860px; padding:0 16px; }
+  canvas { width:100%; height:auto; display:block; border-radius:10px; box-shadow:0 6px 24px rgba(0,0,0,.5); touch-action:none; cursor:crosshair; background:#5b4128; }
+  #bar { width:100%; max-width:860px; padding:10px 16px 20px; display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+  .meter { flex:1 1 180px; min-width:150px; }
+  .meter label { font-size:12px; opacity:.8; display:flex; justify-content:space-between; }
+  .track { height:10px; background:#00000055; border-radius:6px; overflow:hidden; margin-top:3px; }
+  .fill { height:100%; width:0; border-radius:6px; transition:width .2s; }
+  #cleanFill { background:var(--ok); } #dmgFill { background:var(--bad); }
+  button { font:inherit; background:var(--panel); color:var(--ink); border:1px solid #6b4f36; padding:8px 14px; border-radius:8px; cursor:pointer; }
+  button:hover:not(:disabled) { border-color:var(--accent); }
+  button.active { background:var(--accent); color:#2a1f17; border-color:var(--accent); font-weight:600; }
+  button:disabled { opacity:.4; cursor:not-allowed; }
+  #next { background:var(--accent); color:#2a1f17; font-weight:700; }
+  #overlay { position:absolute; inset:0 16px; display:none; align-items:center; justify-content:center; background:rgba(20,12,6,.78); border-radius:10px; padding:20px; text-align:center; }
+  #overlay.show { display:flex; }
+  #card { max-width:520px; }
+  #card h2 { margin:0 0 8px; color:var(--accent); }
+  #card p { line-height:1.5; margin:6px 0; }
+  .stars { font-size:34px; color:var(--accent); letter-spacing:6px; }
+  .row { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:12px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Tiệm Phục Chế <small style="font-weight:400;opacity:.6">- demo</small></h1>
+  <div id="stageLabel"></div>
+  <p id="hint"></p>
+</header>
+
+<div id="wrap">
+  <canvas id="c" width="800" height="560"></canvas>
+  <div id="overlay"><div id="card"></div></div>
+</div>
+
+<div id="bar">
+  <div id="tools">
+    <button id="toolSoft" class="active">Chổi mềm</button>
+    <button id="toolHard">Bàn chải cứng</button>
+  </div>
+  <div class="meter"><label><span>Độ sạch</span><span id="cleanTxt">0%</span></label><div class="track"><div id="cleanFill" class="fill"></div></div></div>
+  <div class="meter"><label><span>Hư hại men</span><span id="dmgTxt">0%</span></label><div class="track"><div id="dmgFill" class="fill"></div></div></div>
+  <button id="next" disabled>Tiếp tục</button>
+</div>
+
+<script>
+(() => {
+  const W = 800, H = 560, S = 1.4, CX = 400, CY = 95;
+  const canvas = document.getElementById('c');
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  const $ = id => document.getElementById(id);
+
+  // ---------- Vase geometry (local coords: x centered, y 0..300) ----------
+  const prof = [[0,40],[18,34],[45,27],[80,60],[115,98],[150,116],[185,121],[220,108],[260,80],[290,62],[300,60]];
+  function halfWidth(y) {
+    if (y <= prof[0][0]) return prof[0][1];
+    for (let i = 1; i < prof.length; i++) {
+      if (y <= prof[i][0]) {
+        const [y0,w0] = prof[i-1], [y1,w1] = prof[i];
+        const t = (y - y0) / (y1 - y0), s = (1 - Math.cos(t * Math.PI)) / 2;
+        return w0 + (w1 - w0) * s;
+      }
+    }
+    return prof[prof.length-1][1];
+  }
+  function makeVasePath() {
+    const p = new Path2D();
+    const pts = [];
+    for (let y = 0; y <= 300; y += 3) pts.push([halfWidth(y), y]);
+    p.moveTo(-pts[0][0], 0);
+    for (const [w, y] of pts) p.lineTo(w, y);
+    for (let i = pts.length - 1; i >= 0; i--) p.lineTo(-pts[i][0], pts[i][1]);
+    p.closePath();
+    return p;
+  }
+  const vasePath = makeVasePath();
+
+  // seeded random
+  let seed = 7;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+  // Jagged break lines
+  const cutBase = [105, 205];
+  const xs = []; for (let x = -150; x <= 150; x += 10) xs.push(x);
+  const cutNoise = cutBase.map(() => xs.map(() => (rnd() - 0.5) * 18));
+  function cutPoints(k) { return xs.map((x, i) => [x, cutBase[k] + cutNoise[k][i]]); }
+  function piecePath(p) {
+    const path = new Path2D();
+    const top = p === 0 ? xs.map(x => [x, -20]) : cutPoints(p - 1);
+    const bot = p === 2 ? xs.map(x => [x, 330]) : cutPoints(p);
+    path.moveTo(top[0][0], top[0][1]);
+    top.forEach(([x, y]) => path.lineTo(x, y));
+    for (let i = bot.length - 1; i >= 0; i--) path.lineTo(bot[i][0], bot[i][1]);
+    path.closePath();
+    return path;
+  }
+  const piecePaths = [0, 1, 2].map(piecePath);
+
+  // ---------- Drawing the clean vase ----------
+  function drawVaseBody(c) {
+    c.save();
+    c.clip(vasePath);
+    const g = c.createLinearGradient(-125, 0, 125, 0);
+    g.addColorStop(0, '#c9d3da'); g.addColorStop(0.25, '#f7f5ee'); g.addColorStop(0.6, '#fffdf6'); g.addColorStop(1, '#bcc7cf');
+    c.fillStyle = g; c.fillRect(-140, -5, 280, 310);
+    c.strokeStyle = '#1f4e8c'; c.fillStyle = '#1f4e8c'; c.lineCap = 'round';
+    // bands
+    [[48,3],[62,2],[250,3],[270,2],[286,3]].forEach(([y, lw]) => { c.lineWidth = lw; c.beginPath(); c.moveTo(-140, y); c.lineTo(140, y); c.stroke(); });
+    // wave
+    c.lineWidth = 3; c.beginPath();
+    for (let x = -130; x <= 130; x += 4) { const y = 98 + Math.sin(x * 0.12) * 7; x === -130 ? c.moveTo(x, y) : c.lineTo(x, y); }
+    c.stroke();
+    // lotus petals
+    for (let i = -5; i <= 5; i++) {
+      const x = i * 24, y = 215;
+      c.lineWidth = 2.5;
+      c.beginPath(); c.ellipse(x, y, 11, 26, 0, 0, Math.PI * 2); c.stroke();
+      c.globalAlpha = .25; c.fill(); c.globalAlpha = 1;
+      c.beginPath(); c.moveTo(x, y - 18); c.lineTo(x, y + 18); c.stroke();
+    }
+    // small flowers on the shoulder
+    for (let i = -3; i <= 3; i++) {
+      const x = i * 30, y = 150 + Math.abs(i) * 4 - 6;
+      for (let k = 0; k < 5; k++) { const a = k * Math.PI * 2 / 5; c.beginPath(); c.arc(x + Math.cos(a) * 6, y + Math.sin(a) * 6, 3.4, 0, 7); c.fill(); }
+    }
+    // roundness shading
+    const sh = c.createLinearGradient(-125, 0, 125, 0);
+    sh.addColorStop(0, 'rgba(0,0,0,.28)'); sh.addColorStop(.18, 'rgba(0,0,0,0)'); sh.addColorStop(.7, 'rgba(255,255,255,.18)'); sh.addColorStop(1, 'rgba(0,0,0,.32)');
+    c.fillStyle = sh; c.fillRect(-140, -5, 280, 310);
+    c.restore();
+    c.save(); c.strokeStyle = 'rgba(40,40,60,.55)'; c.lineWidth = 1.6; c.stroke(vasePath); c.restore();
+  }
+  function drawVase(c, ox = 0, oy = 0) {
+    c.save(); c.translate(CX + ox, CY + oy); c.scale(S, S); drawVaseBody(c); c.restore();
+  }
+  function drawPiece(c, p, ox, oy, highlight) {
+    c.save(); c.translate(CX + ox, CY + oy); c.scale(S, S);
+    c.save(); c.clip(piecePaths[p]); drawVaseBody(c); c.restore();
+    c.save(); c.clip(vasePath);
+    c.strokeStyle = highlight ? 'rgba(217,164,65,.95)' : 'rgba(30,20,10,.55)'; c.lineWidth = highlight ? 3 : 1.6 / 1;
+    c.stroke(piecePaths[p]); c.restore();
+    c.restore();
+  }
+  function drawGoldCracks(c) {
+    c.save(); c.translate(CX, CY); c.scale(S, S); c.clip(vasePath);
+    c.strokeStyle = '#d9a441'; c.lineWidth = 2.4; c.shadowColor = 'rgba(255,220,120,.9)'; c.shadowBlur = 6;
+    [0, 1].forEach(k => { c.beginPath(); cutPoints(k).forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.stroke(); });
+    c.restore();
+  }
+  function drawBackground() {
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#6b4c30'); g.addColorStop(1, '#4a3320');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = 'rgba(0,0,0,.12)'; ctx.lineWidth = 2;
+    for (let y = 30; y < H; y += 46) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y + 6); ctx.stroke(); }
+    ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(CX, CY + 300 * S + 6, 105, 14, 0, 0, 7); ctx.fill();
+  }
+
+  // ---------- Dust & scratch layers ----------
+  const dust = document.createElement('canvas'); dust.width = W; dust.height = H;
+  const dctx = dust.getContext('2d', { willReadFrequently: true });
+  const scr = document.createElement('canvas'); scr.width = W; scr.height = H;
+  const sctx = scr.getContext('2d');
+  function buildDust() {
+    dctx.clearRect(0, 0, W, H); sctx.clearRect(0, 0, W, H);
+    dctx.save(); dctx.translate(CX, CY); dctx.scale(S, S); dctx.clip(vasePath);
+    dctx.fillStyle = 'rgba(122,98,66,.92)'; dctx.fillRect(-140, -5, 280, 310);
+    seed = 99;
+    for (let i = 0; i < 1400; i++) {
+      dctx.fillStyle = `rgba(${60 + rnd() * 50|0},${45 + rnd() * 40|0},${25 + rnd() * 30|0},${.15 + rnd() * .3})`;
+      dctx.beginPath(); dctx.arc((rnd() - .5) * 260, rnd() * 300, 1 + rnd() * 5, 0, 7); dctx.fill();
+    }
+    for (let i = 0; i < 7; i++) {
+      const x = (rnd() - .5) * 200, y = 30 + rnd() * 240, r = 25 + rnd() * 30;
+      const g = dctx.createRadialGradient(x, y, 2, x, y, r);
+      g.addColorStop(0, 'rgba(40,52,30,.7)'); g.addColorStop(1, 'rgba(40,52,30,0)');
+      dctx.fillStyle = g; dctx.fillRect(x - r, y - r, r * 2, r * 2);
+    }
+    dctx.restore();
+  }
+  // vase mask samples (step 6px) for progress measurement
+  const STEP = 6; const maskIdx = [];
+  (function buildMask() {
+    const t = document.createElement('canvas').getContext('2d');
+    for (let y = 0; y < H; y += STEP) for (let x = 0; x < W; x += STEP) {
+      const lx = (x - CX) / S, ly = (y - CY) / S;
+      if (t.isPointInPath(vasePath, lx, ly)) maskIdx.push(y * W + x);
+    }
+  })();
+  let initialDust = 1;
+  function dustRemaining() {
+    const d = dctx.getImageData(0, 0, W, H).data;
+    let s = 0; for (const i of maskIdx) s += d[i * 4 + 3];
+    return s / 255;
+  }
+  function measureInitial() { initialDust = dustRemaining() || 1; }
+
+  // ---------- State ----------
+  let stage = 'intro'; // intro, clean, repair, finish, result
+  let tool = 'soft';
+  let cleanPct = 0, dmg = 0;
+  let pointerDown = false, last = null;
+  let pieces = [];
+  let dragging = null, dragOff = null;
+  let keepCracks = null, customer = null;
+
+  const hint = $('hint'), label = $('stageLabel'), nextBtn = $('next');
+  const overlay = $('overlay'), card = $('card');
+
+  function setMeters() {
+    $('cleanTxt').textContent = Math.round(cleanPct) + '%'; $('cleanFill').style.width = cleanPct + '%';
+    const dp = Math.min(100, dmg); $('dmgTxt').textContent = Math.round(dp) + '%'; $('dmgFill').style.width = dp + '%';
+  }
+  function showCard(html) { card.innerHTML = html; overlay.classList.add('show'); }
+  function hideCard() { overlay.classList.remove('show'); }
+
+  function startIntro() {
+    stage = 'intro'; label.textContent = 'Đơn hàng mới'; hint.textContent = '';
+    $('tools').style.visibility = 'hidden'; nextBtn.style.display = 'none';
+    showCard(`<h2>Bình gốm men lam</h2>
+      <p>Cụ Ba gửi một chiếc bình phủ đầy bụi và rêu, đã nứt thành ba mảnh. Cụ nói: <i>"Cháu cứ làm theo cách cháu thấy đúng."</i></p>
+      <p>Bạn sẽ: <b>1. Làm sạch</b> &rarr; <b>2. Ghép mảnh</b> &rarr; <b>3. Quyết định hoàn thiện</b>.</p>
+      <div class="row"><button id="start" class="active">Bắt đầu</button></div>`);
+    $('start').onclick = startClean;
+  }
+  function startClean() {
+    hideCard(); stage = 'clean'; cleanPct = 0; dmg = 0; setMeters();
+    buildDust(); measureInitial();
+    $('tools').style.visibility = 'visible'; nextBtn.style.display = ''; nextBtn.disabled = true; nextBtn.textContent = 'Sang bước ghép mảnh';
+    label.textContent = 'Bước 1/3 · Làm sạch';
+    hint.innerHTML = 'Giữ chuột và chà lên bình để lau bụi. <b>Chổi mềm</b> chậm nhưng an toàn; <b>bàn chải cứng</b> nhanh nhưng làm xước men nếu chà lên chỗ đã sạch. Cần sạch ≥ 90%.';
+  }
+  function startRepair() {
+    stage = 'repair'; $('tools').style.visibility = 'hidden'; nextBtn.disabled = true; nextBtn.textContent = 'Sang bước hoàn thiện';
+    label.textContent = 'Bước 2/3 · Ghép mảnh';
+    hint.innerHTML = 'Kéo từng mảnh về đúng vị trí. Khi đủ gần, mảnh sẽ tự khớp.';
+    pieces = [
+      { p: 0, ox: -250, oy: -20, locked: false },
+      { p: 1, ox: 260, oy: 40, locked: false },
+      { p: 2, ox: -220, oy: 120, locked: false },
+    ];
+  }
+  const customers = [
+    { name: 'Cụ Ba (nhà sưu tầm)', likes: 'keep', line: 'Cụ thích giữ lại dấu vết của thời gian.' },
+    { name: 'Chị Lan (chủ quán trà)', likes: 'new', line: 'Chị muốn bình đẹp như mới để trưng bày.' },
+  ];
+  function startFinish() {
+    stage = 'finish'; nextBtn.style.display = 'none';
+    customer = customers[Math.random() < .5 ? 0 : 1];
+    label.textContent = 'Bước 3/3 · Hoàn thiện';
+    hint.innerHTML = `Khách: <b>${customer.name}</b>. ${customer.line} Chọn cách hoàn thiện:`;
+    showCard(`<h2>Quyết định của thợ</h2>
+      <p>Mỗi cách có giá trị khác nhau. Bạn chọn cách nào?</p>
+      <div class="row">
+        <button id="optKeep">Giữ vết nứt, nối bằng vàng</button>
+        <button id="optNew">Trám liền như mới</button>
+      </div>`);
+    $('optKeep').onclick = () => finish(true);
+    $('optNew').onclick = () => finish(false);
+  }
+  function finish(keep) {
+    keepCracks = keep; stage = 'result';
+    const match = (customer.likes === 'keep') === keep;
+    const dmgScore = 40 * (1 - Math.min(100, dmg) / 100);
+    const score = Math.round(cleanPct * 0.4 + dmgScore + (match ? 20 : 5));
+    const stars = score >= 80 ? 3 : score >= 55 ? 2 : 1;
+    const story = keep
+      ? 'Dưới đáy bình, bạn tìm thấy dòng chữ khắc mờ: <i>"Tặng Tư, mùa thu Giáp Thìn."</i> Vết nứt vàng làm dòng chữ càng nổi bật.'
+      : 'Bình sáng bóng như mới, nhưng dòng chữ khắc dưới đáy đã mờ đi khi bạn đánh bóng: <i>"...ặng Tư, ...u Giáp Thìn."</i>';
+    label.textContent = 'Kết quả'; hint.textContent = '';
+    showCard(`<h2>Hoàn thành</h2>
+      <div class="stars">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</div>
+      <p>Điểm: <b>${score}</b>/100 · Độ sạch ${Math.round(cleanPct)}% · Hư hại ${Math.round(Math.min(100, dmg))}%</p>
+      <p>${match ? 'Khách rất hài lòng với lựa chọn của bạn.' : 'Khách hơi tiếc vì lựa chọn không hợp sở thích của họ.'}</p>
+      <p>${story}</p>
+      <div class="row"><button id="again" class="active">Chơi lại</button></div>`);
+    $('again').onclick = startIntro;
+  }
+
+  // ---------- Input ----------
+  $('toolSoft').onclick = () => { tool = 'soft'; $('toolSoft').classList.add('active'); $('toolHard').classList.remove('active'); };
+  $('toolHard').onclick = () => { tool = 'hard'; $('toolHard').classList.add('active'); $('toolSoft').classList.remove('active'); };
+  nextBtn.onclick = () => { if (stage === 'clean') startRepair(); else if (stage === 'repair') startFinish(); };
+
+  function pos(e) {
+    const r = canvas.getBoundingClientRect();
+    return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height];
+  }
+  const tmpCtx = document.createElement('canvas').getContext('2d');
+  function inPath(path, x, y, ox, oy) { return tmpCtx.isPointInPath(path, (x - CX - ox) / S, (y - CY - oy) / S); }
+
+  function scrub(x0, y0, x1, y1) {
+    const dist = Math.hypot(x1 - x0, y1 - y0);
+    const soft = tool === 'soft';
+    // damage check on already-clean area (hard brush only)
+    if (!soft && dist > 0) {
+      const px = Math.max(0, Math.min(W - 1, x1 | 0)), py = Math.max(0, Math.min(H - 1, y1 | 0));
+      if (inPath(vasePath, px, py, 0, 0)) {
+        const a = dctx.getImageData(px, py, 1, 1).data[3];
+        if (a < 40) {
+          dmg += dist * 0.025;
+          sctx.save(); sctx.translate(CX, CY); sctx.scale(S, S); sctx.clip(vasePath); sctx.setTransform(1, 0, 0, 1, 0, 0);
+          sctx.strokeStyle = 'rgba(70,50,30,.55)'; sctx.lineWidth = 1.2;
+          sctx.beginPath(); sctx.moveTo(x0 + (Math.random() - .5) * 14, y0 + (Math.random() - .5) * 14); sctx.lineTo(x1 + (Math.random() - .5) * 14, y1 + (Math.random() - .5) * 14); sctx.stroke();
+          sctx.restore();
+        }
+      }
+    }
+    dctx.save();
+    dctx.globalCompositeOperation = 'destination-out';
+    dctx.lineCap = 'round'; dctx.lineJoin = 'round';
+    dctx.lineWidth = soft ? 34 : 44;
+    dctx.globalAlpha = soft ? 0.22 : 0.7;
+    dctx.beginPath(); dctx.moveTo(x0, y0); dctx.lineTo(x1, y1); dctx.stroke();
+    dctx.restore();
+  }
+
+  canvas.addEventListener('pointerdown', e => {
+    canvas.setPointerCapture(e.pointerId);
+    const [x, y] = pos(e); pointerDown = true; last = [x, y];
+    if (stage === 'clean') scrub(x, y, x + .01, y + .01);
+    if (stage === 'repair') {
+      for (let i = pieces.length - 1; i >= 0; i--) {
+        const pc = pieces[i];
+        if (pc.locked) continue;
+        const local = [(x - CX - pc.ox) / S, (y - CY - pc.oy) / S];
+        if (tmpCtx.isPointInPath(piecePaths[pc.p], local[0], local[1]) && tmpCtx.isPointInPath(vasePath, local[0], local[1])) {
+          dragging = pc; dragOff = [x - pc.ox, y - pc.oy];
+          pieces.splice(i, 1); pieces.push(pc); break;
+        }
+      }
+    }
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (!pointerDown) return;
+    const [x, y] = pos(e);
+    if (stage === 'clean') scrub(last[0], last[1], x, y);
+    if (stage === 'repair' && dragging) { dragging.ox = x - dragOff[0]; dragging.oy = y - dragOff[1]; }
+    last = [x, y];
+  });
+  const up = () => {
+    pointerDown = false;
+    if (stage === 'repair' && dragging) {
+      if (Math.hypot(dragging.ox, dragging.oy) < 26) { dragging.ox = 0; dragging.oy = 0; dragging.locked = true; beep(); }
+      dragging = null;
+      if (pieces.every(p => p.locked)) { nextBtn.disabled = false; hint.innerHTML = 'Đã ghép xong! Nhấn <b>Sang bước hoàn thiện</b>.'; }
+    }
+  };
+  canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
+
+  let ac = null;
+  function beep() {
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.frequency.value = 660; o.type = 'triangle'; g.gain.value = .08;
+      o.connect(g); g.connect(ac.destination); o.start();
+      g.gain.exponentialRampToValueAtTime(.0001, ac.currentTime + .18); o.stop(ac.currentTime + .2);
+    } catch (_) {}
+  }
+
+  // ---------- Loop ----------
+  let tick = 0;
+  function frame() {
+    drawBackground();
+    if (stage === 'intro') {
+      drawVase(ctx);
+      ctx.save(); ctx.globalAlpha = .55; ctx.drawImage(dust, 0, 0); ctx.restore();
+    } else if (stage === 'clean') {
+      drawVase(ctx);
+      ctx.save(); ctx.translate(CX, CY); ctx.scale(S, S); ctx.clip(vasePath); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(scr, 0, 0); ctx.restore();
+      ctx.drawImage(dust, 0, 0);
+      if (++tick % 8 === 0) {
+        cleanPct = Math.max(0, Math.min(100, 100 * (1 - dustRemaining() / initialDust)));
+        setMeters();
+        nextBtn.disabled = cleanPct < 90;
+        if (cleanPct >= 90 && !nextBtn.disabled) hint.innerHTML = 'Đã đủ sạch! Có thể chà tiếp hoặc <b>Sang bước ghép mảnh</b>.';
+      }
+    } else if (stage === 'repair') {
+      // ghost outline
+      ctx.save(); ctx.translate(CX, CY); ctx.scale(S, S); ctx.setLineDash([6, 6]); ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1.5; ctx.stroke(vasePath); ctx.restore();
+      pieces.forEach(pc => drawPiece(ctx, pc.p, pc.ox, pc.oy, pc === dragging));
+    } else {
+      drawVase(ctx);
+      if (stage === 'result' && keepCracks) drawGoldCracks(ctx);
+      if (stage === 'finish') { ctx.save(); ctx.translate(CX, CY); ctx.scale(S, S); ctx.clip(vasePath); ctx.strokeStyle = 'rgba(30,20,10,.45)'; ctx.lineWidth = 1.5;
+        [0, 1].forEach(k => { ctx.beginPath(); cutPoints(k).forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke(); }); ctx.restore(); }
+    }
+    requestAnimationFrame(frame);
+  }
+  buildDust(); measureInitial();
+  startIntro();
+  frame();
+})();
+</script>
+</body>
+</html>
