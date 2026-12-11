@@ -68,7 +68,7 @@
     c.fillStyle = '#fffaf0'; A.rr(c, W.x + 44, W.y - 12, 100, 20, 5); c.fill(); c.fillStyle = '#3b2a1e'; c.font = `800 10px ${G.FONT}`; c.textAlign = 'center'; c.fillText(cs.length ? `THIỆP CẢM ƠN · ${(s.cards || []).length}` : 'THIỆP CẢM ƠN', W.x + 94, W.y + 2);
     // level 1: rug
     if (l >= 1) {
-      c.save(); c.translate(330, 640); c.scale(1, 0.28);
+      c.save(); c.translate(150, 590); c.scale(0.75, 0.2);
       c.fillStyle = '#8e3b32'; A.circle(c, 0, 0, 150); c.fill(); c.strokeStyle = '#e8c06a'; c.lineWidth = 9; A.circle(c, 0, 0, 128); c.stroke(); c.strokeStyle = '#3d5a7a'; c.lineWidth = 12; A.circle(c, 0, 0, 92); c.stroke(); c.fillStyle = '#e8c06a'; A.circle(c, 0, 0, 30); c.fill();
       c.restore();
     }
@@ -130,10 +130,10 @@
     ds.orders.forEach(o => { if (o.status === 'new') o.status = 'declined'; });
     ds.sprites.forEach(sp => {
       const o = sp.order;
-      if (sp.state === 'counter' || sp.state === 'enter') { o.status = 'declined'; sp.state = 'leave'; sp.target = 35; sp.say = { text: 'Tiệm đóng cửa rồi à... thôi để hôm khác.', until: G.time + 3 }; }
+      if (sp.state === 'counter' || sp.state === 'enter') { o.status = 'declined'; G.Shop.leave(sp); sp.say = { text: 'Tiệm đóng cửa rồi à... thôi để hôm khác.', until: G.time + 3 }; }
       else if (sp.state === 'seated' && o.status === 'accepted') {
         o.status = 'carried'; G.carry.push({ o, kind: 'late', ids: [] }); late++;
-        sp.state = 'leave'; sp.target = 35; sp.seat = -1; sp.look.mood = 'sad'; sp.say = { text: 'Chưa xong à... mai mình quay lại lấy vậy.', until: G.time + 3 };
+        G.Shop.leave(sp); sp.seat = -1; sp.look.mood = 'sad'; sp.say = { text: 'Chưa xong à... mai mình quay lại lấy vậy.', until: G.time + 3 };
       }
     });
     if (late) { G.state.rep = Math.max(0, G.state.rep - 0.05 * late); G.hud.render(); }

@@ -124,8 +124,8 @@
   A.person = (ctx, x, foot, L, pose = 'stand', t = 0, sc = 1) => {
     ctx.save(); ctx.translate(x, foot); ctx.scale(sc, sc);
     const walk = pose === 'walk', sit = pose === 'sit';
-    // static pose: no bobbing, leg swing or breathing (characters just glide)
-    const step = 0, bob = 0, sw = 0;
+    // gentle idle life only: slow breathing, no leg swing or bouncing
+    const step = 0, sw = 0, bob = Math.sin(t * 1.7) * 1.1;
     const LW = 3.2, OL = c => G.shade(c, -0.42), ink = '#2b1d14';
     const hipY = sit ? -92 : -112;
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
@@ -202,6 +202,8 @@
     }
 
     // ---- head ----
+    // slight, slow head tilt around the neck
+    ctx.translate(0, top); ctx.rotate(Math.sin(t * 0.6 + x * 0.01) * 0.03); ctx.translate(0, -top);
     const hy = top - 64;
     const hs = L.hairStyle || 'short';
     // back hair
@@ -248,7 +250,7 @@
 
     // face
     const mood = L.mood || 'neutral';
-    const blink = false;
+    const blink = (t + (x % 7)) % 4.3 < 0.13; // blink about every 4 seconds
     const ey = hy + 10, ex = 18;
     // blush
     ctx.fillStyle = mood === 'angry' ? 'rgba(230,80,70,.45)' : 'rgba(240,120,110,.35)';

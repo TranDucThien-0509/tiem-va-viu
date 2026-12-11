@@ -2,7 +2,17 @@
 (() => {
   'use strict';
   const A = G.art;
-  const DOOR_X = 115, COUNTER_X = 668, FOOT = 560, SEATS = [262, 336, 410];
+  const DOOR_X = 115, FOOT = 560, SEATS = [262, 336, 410];
+  // where customers stand: the doorway (back wall), the front counter (close to the player), the waiting bench
+  const POS = { door: { x: DOOR_X, foot: 548, sc: 0.9 }, counter: { x: 660, foot: 800, sc: 1.3 } };
+  const seatPos = i => ({ x: SEATS[i], foot: FOOT + 6, sc: 0.92 });
+  // no walking: a customer fades out, then fades in at the new spot ('leave' = say goodbye, then fade out as the door opens)
+  const FADE = 3.2;
+  function go(sp, to, state) {
+    sp.state = state;
+    if (state === 'leave') { sp.lt = 0; return; }
+    sp.to = to; sp.moving = true;
+  }
 
   const CUSTOMERS = [
     { name: 'Nam', role: 'Sinh viên năm hai', look: { skin: '#f1c7a1', hair: '#2a1d15', hairStyle: 'short', shirt: '#e07a3c', pants: '#3b4a6b', shoes: '#2b2b2b' } },
@@ -101,8 +111,9 @@
   // ---------- sprites ----------
   function spawnCustomer(order) {
     order.status = 'arriving';
-    const sp = { order, x: DOOR_X - 60, foot: FOOT, state: 'enter', target: COUNTER_X, t: Math.random() * 10, seat: -1, look: { ...order.customer.look, carry: true } };
-    G.dayState.sprites.push(sp); G.sfx.bell(); Shop.doorT = 1.4;
+    const sp = { order, ...POS.counter, t: Math.random() * 10, seat: -1, wait: 0.75, alpha: 0, look: { ...order.customer.look, carry: true } };
+    go(sp, POS.counter, 'enter');
+    G.dayState.sprites.push(sp); G.sfx.bell(); Shop.doorT = 1.6;
     return sp;
   }
   const atCounter = () => G.dayState.sprites.find(s => ['enter', 'counter', 'toPickup', 'pickup'].includes(s.state));
@@ -234,36 +245,71 @@
     else { c.fillStyle = '#2b2f34'; A.circle(c, 0, -15, 14); c.fill(); c.fillStyle = col; A.circle(c, 0, -15, 10); c.fill(); c.fillStyle = '#4a5058'; A.circle(c, 0, -15, 3); c.fill(); }
     c.restore();
   }
+  // ---------- front counter (the player stands behind it, facing the customer) ----------
+  const CT = { x0: 150, x1: 1130, top: 578, S: 1.3 };
+  // place an old-layout prop (drawn around oldX on a surface at y=446) onto the front counter at newX
+  const onCounter = (c, oldX, newX, fn) => { c.save(); c.translate(newX - oldX * CT.S, CT.top - 446 * CT.S); c.scale(CT.S, CT.S); fn(); c.restore(); };
+  const mapRect = (r, oldX, newX) => ({ ...r, x: newX + (r.x - oldX) * CT.S, y: CT.top + (r.y - 446) * CT.S, w: r.w * CT.S, h: r.h * CT.S });
   function drawCounter(c) {
-    c.save(); c.shadowColor = 'rgba(0,0,0,.35)'; c.shadowBlur = 18; c.shadowOffsetY = 8; c.fillStyle = '#8a5634'; c.fillRect(470, 466, 400, 190); c.restore();
-    const g = c.createLinearGradient(0, 466, 0, 656); g.addColorStop(0, '#93603a'); g.addColorStop(1, '#6e4428'); c.fillStyle = g; c.fillRect(470, 466, 400, 190);
-    c.strokeStyle = 'rgba(50,25,10,.4)'; c.lineWidth = 2; for (let x = 486; x < 860; x += 96) { A.rr(c, x, 486, 80, 150, 6); c.stroke(); }
-    c.fillStyle = '#5e3a22'; A.rr(c, 458, 446, 424, 26, 5); c.fill(); c.fillStyle = '#7a4c2c'; c.fillRect(458, 446, 424, 6);
-    // register
-    c.save(); c.shadowColor = 'rgba(0,0,0,.3)'; c.shadowBlur = 8; c.shadowOffsetY = 3;
-    c.fillStyle = '#2f7d72'; A.rr(c, 772, 396, 84, 52, 8); c.fill(); c.restore();
-    c.fillStyle = '#245f57'; A.rr(c, 784, 370, 60, 30, 6); c.fill(); c.fillStyle = '#9ff0d4'; c.fillRect(792, 377, 44, 14);
-    c.fillStyle = '#e9e2d4'; for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) c.fillRect(782 + j * 17, 408 + i * 12, 12, 8);
-    // bell + plant
-    c.fillStyle = '#d9b45a'; c.beginPath(); c.arc(540, 446, 13, Math.PI, 0); c.fill(); c.fillStyle = '#8a6a2a'; c.fillRect(525, 444, 30, 4); c.fillStyle = '#d9b45a'; A.circle(c, 540, 431, 3); c.fill();
-    c.save(); c.translate(492, 440); c.rotate(-0.08); c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(-24, -6, 50, 12); c.fillStyle = '#7a3b2a'; A.rr(c, -26, -12, 50, 14, 3); c.fill(); c.fillStyle = '#f4ead6'; c.fillRect(-24, -2, 46, 3); c.fillStyle = '#d9b45a'; c.fillRect(-4, -12, 3, 14); c.fillStyle = '#c9473a'; c.fillRect(14, -2, 5, 12); c.restore();
+    const { x0, x1, top } = CT, H = G.H || 720;
+    // body
+    c.save(); c.shadowColor = 'rgba(0,0,0,.4)'; c.shadowBlur = 24; c.shadowOffsetY = -6; c.fillStyle = '#8a5634'; c.fillRect(x0, top + 14, x1 - x0, H - top); c.restore();
+    let g = c.createLinearGradient(0, top + 14, 0, H); g.addColorStop(0, '#9a6640'); g.addColorStop(1, '#6a4126'); c.fillStyle = g; c.fillRect(x0, top + 14, x1 - x0, H - top);
+    c.strokeStyle = 'rgba(50,25,10,.45)'; c.lineWidth = 3;
+    for (let x = x0 + 22; x + 110 <= x1; x += 124) { A.rr(c, x, top + 50, 104, H - top - 30, 10); c.stroke(); }
+    // painted stripe + shop name on the front
+    c.fillStyle = '#2f7d72'; c.fillRect(x0, top + 22, x1 - x0, 16); c.fillStyle = '#f2c14e'; c.fillRect(x0, top + 38, x1 - x0, 4);
+    // counter top slab
+    g = c.createLinearGradient(0, top - 8, 0, top + 22); g.addColorStop(0, '#a06c42'); g.addColorStop(1, '#5e3a22');
+    c.fillStyle = g; A.rr(c, x0 - 18, top - 8, x1 - x0 + 36, 30, 8); c.fill();
+    c.fillStyle = 'rgba(255,235,200,.25)'; c.fillRect(x0 - 10, top - 6, x1 - x0 + 20, 3);
+    // journal (red book) + pencil
+    onCounter(c, 492, 232, () => { c.save(); c.translate(492, 440); c.rotate(-0.08); c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(-24, -6, 50, 12); c.fillStyle = '#7a3b2a'; A.rr(c, -26, -12, 50, 14, 3); c.fill(); c.fillStyle = '#f4ead6'; c.fillRect(-24, -2, 46, 3); c.fillStyle = '#d9b45a'; c.fillRect(-4, -12, 3, 14); c.fillStyle = '#c9473a'; c.fillRect(14, -2, 5, 12); c.restore(); });
     // laptop (Tìm Nhanh)
-    c.save(); c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(562, 444, 52, 5);
-    c.fillStyle = '#3a3f45'; c.beginPath(); c.moveTo(568, 446); c.lineTo(608, 446); c.lineTo(614, 450); c.lineTo(562, 450); c.closePath(); c.fill();
-    c.fillStyle = '#2b2f34'; A.rr(c, 570, 412, 36, 34, 3); c.fill();
-    const sg = c.createLinearGradient(0, 415, 0, 443); sg.addColorStop(0, '#dff1ff'); sg.addColorStop(1, '#b9dcf5'); c.fillStyle = sg; c.fillRect(573, 415, 30, 28);
-    [['#3b82c4', 578], ['#e0503a', 584], ['#e8b93c', 590], ['#3f9a5b', 596]].forEach(([col, x]) => { c.fillStyle = col; c.fillRect(x, 424, 4, 4); });
-    c.fillStyle = '#fff'; c.fillRect(577, 431, 22, 4); c.restore();
-    c.fillStyle = '#b8653c'; c.beginPath(); c.moveTo(455, 394); c.lineTo(481, 394); c.lineTo(477, 376); c.lineTo(459, 376); c.closePath(); c.fill();
-    c.fillStyle = '#4f8a4a'; for (const [dx, dy, a] of [[-10, -12, -0.6], [8, -14, 0.5], [0, -22, 0], [-14, -2, -1.1], [14, -2, 1.1]]) { c.save(); c.translate(468 + dx * 0.8, 376 + dy * 0.8); c.rotate(a); c.beginPath(); c.ellipse(0, 0, 6, 14, 0, 0, 7); c.fill(); c.restore(); }
+    onCounter(c, 588, 346, () => {
+      c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(562, 444, 52, 5);
+      c.fillStyle = '#3a3f45'; c.beginPath(); c.moveTo(568, 446); c.lineTo(608, 446); c.lineTo(614, 450); c.lineTo(562, 450); c.closePath(); c.fill();
+      c.fillStyle = '#2b2f34'; A.rr(c, 570, 412, 36, 34, 3); c.fill();
+      const sg = c.createLinearGradient(0, 415, 0, 443); sg.addColorStop(0, '#dff1ff'); sg.addColorStop(1, '#b9dcf5'); c.fillStyle = sg; c.fillRect(573, 415, 30, 28);
+      [['#3b82c4', 578], ['#e0503a', 584], ['#e8b93c', 590], ['#3f9a5b', 596]].forEach(([col, x]) => { c.fillStyle = col; c.fillRect(x, 424, 4, 4); });
+      c.fillStyle = '#fff'; c.fillRect(577, 431, 22, 4);
+    });
+    // service bell
+    onCounter(c, 540, 470, () => { c.fillStyle = '#d9b45a'; c.beginPath(); c.arc(540, 446, 13, Math.PI, 0); c.fill(); c.fillStyle = '#8a6a2a'; c.fillRect(525, 444, 30, 4); c.fillStyle = '#d9b45a'; A.circle(c, 540, 431, 3); c.fill(); c.fillStyle = 'rgba(255,255,255,.5)'; c.beginPath(); c.ellipse(535, 438, 3, 5, -0.4, 0, 7); c.fill(); });
+    // cash register
+    onCounter(c, 814, 968, () => {
+      c.save(); c.shadowColor = 'rgba(0,0,0,.3)'; c.shadowBlur = 8; c.shadowOffsetY = 3; c.fillStyle = '#2f7d72'; A.rr(c, 772, 396, 84, 52, 8); c.fill(); c.restore();
+      c.fillStyle = '#245f57'; A.rr(c, 784, 370, 60, 30, 6); c.fill(); c.fillStyle = '#9ff0d4'; c.fillRect(792, 377, 44, 14);
+      c.fillStyle = '#e9e2d4'; for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) c.fillRect(782 + j * 17, 408 + i * 12, 12, 8);
+    });
+    // thread jar + pin cushion
+    c.save(); c.translate(1076, top);
+    c.fillStyle = 'rgba(210,235,245,.55)'; A.rr(c, -26, -58, 52, 58, 10); c.fill(); c.strokeStyle = 'rgba(255,255,255,.8)'; c.lineWidth = 2; c.stroke();
+    [['#c9573f', -12, -16], ['#2f62b8', 10, -18], ['#e8b93c', -2, -36], ['#3f9a5b', 12, -40]].forEach(([col, dx, dy]) => { c.fillStyle = col; A.rr(c, dx - 9, dy - 9, 18, 18, 4); c.fill(); c.fillStyle = 'rgba(255,255,255,.3)'; c.fillRect(dx - 7, dy - 3, 14, 2); });
+    c.fillStyle = '#8a5a36'; A.rr(c, -30, -66, 60, 10, 4); c.fill();
+    c.restore();
+    c.save(); c.translate(160 + 30, top);
+    c.fillStyle = '#c9473a'; c.beginPath(); c.ellipse(0, -14, 26, 16, 0, Math.PI, 0); c.fill(); c.fillStyle = '#e8b93c'; c.fillRect(-26, -16, 52, 14);
+    [[-10, -26, '#2f62b8'], [4, -30, '#f2f0ea'], [14, -22, '#3f9a5b']].forEach(([dx, dy, col]) => { c.strokeStyle = '#b9bec4'; c.lineWidth = 1.5; A.line(c, dx, dy, dx * 0.8, -14); c.fillStyle = col; A.circle(c, dx, dy, 3.5); c.fill(); });
+    c.restore();
+  }
+  // the item a new customer puts on the counter
+  function drawBagOnCounter(c, x) {
+    c.save(); c.translate(x, CT.top + 2);
+    c.fillStyle = 'rgba(0,0,0,.22)'; c.beginPath(); c.ellipse(4, 0, 36, 6, 0, 0, 7); c.fill();
+    c.strokeStyle = '#7a5434'; c.lineWidth = 4; c.beginPath(); c.arc(0, -62, 14, Math.PI, 0); c.stroke();
+    c.fillStyle = '#d4a571'; A.rr(c, -30, -62, 60, 62, 6); c.fill(); c.strokeStyle = '#8a6440'; c.lineWidth = 3; c.stroke();
+    c.fillStyle = 'rgba(0,0,0,.1)'; c.fillRect(-27, -59, 54, 8);
+    c.fillStyle = '#e46b5a'; c.beginPath(); c.moveTo(0, -30); c.bezierCurveTo(-14, -42, -12, -18, 0, -12); c.bezierCurveTo(12, -18, 14, -42, 0, -30); c.fill();
+    c.restore();
   }
 
   const HOT = {
     bench: { x: 884, y: 120, w: 256, h: 420, label: 'Bàn làm việc' },
     shelf: { x: 1142, y: 90, w: 136, h: 456, label: 'Kệ vật tư' },
     board: { x: 466, y: 174, w: 158, h: 148, label: 'Bảng đơn hàng' },
-    journal: { x: 460, y: 418, w: 64, h: 40, label: 'Nhật ký thợ' },
-    laptop: { x: 562, y: 406, w: 54, h: 48, label: 'Tra cứu trên Tìm Nhanh' },
+    journal: mapRect({ x: 460, y: 418, w: 64, h: 40, label: 'Nhật ký thợ' }, 492, 232),
+    laptop: mapRect({ x: 562, y: 406, w: 54, h: 48, label: 'Tra cứu trên Tìm Nhanh' }, 588, 346),
     wall: { x: 636, y: 168, w: 188, h: 176, label: 'Tường thiệp cảm ơn' },
   };
 
@@ -358,7 +404,7 @@
     const ids = [...new Set(res.filter(x => !x.ok).map(x => x.w.zoneId).concat(o.inst.zones.filter(z => z.quality < 70).map(z => z.id)))];
     G.dialog.open({ name: c.name, role: c.role, look: { ...c.look, mood: 'neutral' }, pitch: PITCH[c.name], text: 'Ừm... vậy cũng được. Mai mình ghé lấy nha, nhớ làm cho đúng ý mình đó.', options: [{ id: 'pBye', label: 'Hẹn bạn ngày mai!', cls: 'primary', fn: () => {
       G.dialog.close(); o.status = 'carried'; G.carry.push({ o, kind: 'redo', ids });
-      sp.state = 'leave'; sp.target = DOOR_X - 80; sp.say = { text: 'Mai gặp lại nhé!', until: G.time + 2.5 };
+      go(sp, POS.door, 'leave'); sp.say = { text: 'Mai gặp lại nhé!', until: G.time + 2.5 };
       G.log('redoOffer', { order: o.id, zones: ids.join('|') }); Shop.panel();
     } }] });
   }
@@ -374,7 +420,7 @@
   }
   function accept(sp) {
     const o = sp.order; G.dialog.close();
-    o.status = 'accepted'; sp.look.carry = false; sp.seat = freeSeat(); sp.state = 'toSeat'; sp.target = SEATS[sp.seat];
+    o.status = 'accepted'; sp.look.carry = false; sp.seat = freeSeat(); go(sp, seatPos(sp.seat), 'toSeat');
     if (o.req === 'rush') o.deadline = G.dayState.elapsed + 240;
     o.wishes.forEach(w => G.journal.note(o.customer.name, w.id));
     sp.say = { text: 'Cảm ơn nha! Mình ngồi đợi bên kia.', until: G.time + 2.5 };
@@ -384,7 +430,7 @@
   }
   function decline(sp) {
     const o = sp.order; G.dialog.close();
-    o.status = 'declined'; sp.state = 'leave'; sp.target = DOOR_X - 80; sp.look.mood = 'sad';
+    o.status = 'declined'; go(sp, POS.door, 'leave'); sp.look.mood = 'sad';
     sp.say = { text: 'Tiếc ghê... thôi mình đi tiệm khác vậy.', until: G.time + 2.5 };
     G.state.rep = Math.max(0, G.state.rep - 0.05); G.hud.render();
   }
@@ -432,7 +478,7 @@
     s.money += pay + tip; s.rep = G.clamp(s.rep + rep, 0, 5); s.stats.jobs++; s.stats.totalQ += q; s.stats.earned += pay + tip;
     ds.earned += pay + tip; ds.served++; ds.qsum += q; ds.clock = Math.min(18, ds.clock + 0.15);
     m.visits++; m.lastQ = q; m.lastItem = o.inst.name; m.lastMet = failCount === 0; G.journal.addStory(o);
-    o.status = 'done'; o.pay = pay + tip; sp.state = 'leave'; sp.target = DOOR_X - 80;
+    o.status = 'done'; o.pay = pay + tip; go(sp, POS.door, 'leave');
     G.career.onPickup(o, q, failCount);
     if (!o.returnKind && (q < 55 || failCount >= 2) && Math.random() < 0.6) { const ids = [...new Set(wishResults(o).filter(x => !x.ok).map(x => x.w.zoneId).concat(o.inst.zones.filter(z => z.quality < 70).map(z => z.id)))]; if (ids.length) { G.carry.push({ o, kind: 'complaint', ids }); G.log('complaint', { order: o.id }); } }
     sp.say = { text: sp.look.mood === 'happy' ? 'Hẹn gặp lại tiệm nha!' : sp.look.mood === 'neutral' ? 'Cảm ơn, chào nhé.' : 'Thôi, chào...', until: G.time + 2.5 };
@@ -487,6 +533,7 @@
 
   // ---------- scene ----------
   const Shop = (G.Shop = {
+    leave: sp => go(sp, POS.door, 'leave'),
     doorT: 0, hover: null, motes: [],
     enter() {
       if (!G.dayState) G.startDay();
@@ -513,20 +560,25 @@
       // one customer in the shop at a time
       if (ds.spawnT <= 0 && ds.next < ds.orders.length && !ds.sprites.length) { spawnCustomer(ds.orders[ds.next++]); ds.spawnT = 6; this.panel(); }
       // ready customer walks to counter
-      if (!atCounter()) { const r = ds.sprites.find(s => s.state === 'seated' && s.order.status === 'ready'); if (r) { r.state = 'toPickup'; r.target = COUNTER_X; r.seat = -1; } }
+      if (!atCounter()) { const r = ds.sprites.find(s => s.state === 'seated' && s.order.status === 'ready'); if (r) { go(r, POS.counter, 'toPickup'); r.seat = -1; } }
       for (let i = ds.sprites.length - 1; i >= 0; i--) {
         const s = ds.sprites[i]; s.t += dt;
-        const dx = s.target - s.x;
-        if (['enter', 'toSeat', 'toPickup', 'leave'].includes(s.state)) {
-          const step = 150 * dt;
-          if (Math.abs(dx) <= step) {
-            s.x = s.target;
+        if (s.state === 'leave') {
+          s.lt += dt;
+          if (s.lt > 1.1) { if (!s.doorDone) { s.doorDone = true; this.doorT = 1.2; G.sfx.bell(); } s.alpha = Math.max(0, s.alpha - dt * FADE * 0.8); }
+          if (s.lt > 1.1 && s.alpha <= 0) { ds.sprites.splice(i, 1); if (!ds.sprites.length) ds.spawnT = Math.max(ds.spawnT, 2); this.panel(); }
+          continue;
+        }
+        if (s.to) {
+          if (s.wait > 0) { s.wait -= dt; continue; }
+          if (s.moving) { s.alpha = Math.max(0, s.alpha - dt * FADE); if (s.alpha > 0) continue; s.moving = false; s.x = s.to.x; s.foot = s.to.foot; s.sc = s.to.sc; }
+          s.alpha = Math.min(1, s.alpha + dt * FADE); if (s.alpha < 1) continue;
+          {
+            s.to = null;
             if (s.state === 'enter') { s.state = 'counter'; G.tutorial('first', 'Khách đang chờ ở quầy. <b>Bấm vào khách</b> để xem yêu cầu sửa chữa.'); }
             else if (s.state === 'toSeat') s.state = 'seated';
             else if (s.state === 'toPickup') s.state = 'pickup';
-            else if (s.state === 'leave') { ds.sprites.splice(i, 1); if (!ds.sprites.length) ds.spawnT = Math.max(ds.spawnT, 2); this.panel(); continue; }
-          } else { s.x += Math.sign(dx) * step; if (Math.floor(s.t * 4.5) !== Math.floor((s.t - dt) * 4.5)) G.sfx.step(); }
-          if (s.state === 'leave' && s.x < DOOR_X + 40) this.doorT = Math.max(this.doorT, 0.8);
+          }
         }
       }
       if (!ds.ended && ds.next >= ds.orders.length && !ds.sprites.length && ds.orders.every(o => ['done', 'declined', 'carried'].includes(o.status)) && !G.ui.modalOpen && !G.dialog.isOpen) endDay();
@@ -535,9 +587,9 @@
     hit(x, y) {
       const ds = G.dayState;
       for (const s of ds.sprites) {
-        if (!['counter', 'pickup', 'seated'].includes(s.state)) continue;
-        const top = s.state === 'seated' ? s.foot - 300 : s.foot - 340;
-        if (x > s.x - 55 && x < s.x + 55 && y > top && y < s.foot - (s.state === 'seated' ? 0 : 100)) return { kind: 'cust', s };
+        if (s.alpha < 0.6 || !['counter', 'pickup', 'seated'].includes(s.state)) continue;
+        const seated = s.state === 'seated', top = s.foot - (seated ? 326 : 360) * s.sc, bot = Math.min(seated ? s.foot : s.foot - 100 * s.sc, CT.top + 20);
+        if (Math.abs(x - s.x) < 58 * s.sc && y > top && y < bot) return { kind: 'cust', s };
       }
       for (const [k, h] of Object.entries(HOT)) if (x > h.x && x < h.x + h.w && y > h.y && y < h.y + h.h) return { kind: k };
       return null;
@@ -560,23 +612,33 @@
     draw(c) {
       const ds = G.dayState;
       drawRoom(c, ds);
-      const sprites = ds ? ds.sprites : [];
+      const sprites = ds ? ds.sprites.filter(s => s.alpha > 0) : [];
+      // fading customers are drawn on their own layer first, so overlapping shapes don't show through each other
+      const person = (s, pose) => {
+        const draw = cx => A.person(cx, s.x, s.foot + (1 - s.alpha) * 26 * s.sc, s.look, pose, s.t, s.sc * (0.97 + 0.03 * s.alpha));
+        if (s.alpha >= 1) return draw(c);
+        const W = c.canvas.width, H = c.canvas.height;
+        if (!Shop.layer || Shop.layer.width !== W || Shop.layer.height !== H) Shop.layer = A.makeCanvas(W, H);
+        const lx = Shop.layer.getContext('2d'); lx.setTransform(1, 0, 0, 1, 0, 0); lx.clearRect(0, 0, W, H); lx.setTransform(c.getTransform()); draw(lx);
+        c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = s.alpha; c.drawImage(Shop.layer, 0, 0); c.restore();
+      };
       // seated (behind bench seat front)
-      sprites.filter(s => s.state === 'seated').forEach(s => A.person(c, s.x, FOOT + 6, s.look, 'sit', s.t, 0.92));
+      sprites.filter(s => s.state === 'seated').forEach(s => person(s, 'sit'));
       c.fillStyle = '#7a4a2a'; A.rr(c, 206, 488, 248, 16, 4); c.fill(); c.fillStyle = '#5c3a22'; c.fillRect(214, 504, 10, 66); c.fillRect(436, 504, 10, 66);
       // walkers / at counter
-      sprites.filter(s => s.state !== 'seated').forEach(s => A.person(c, s.x, s.foot, s.look, ['enter', 'toSeat', 'toPickup', 'leave'].includes(s.state) && s.x !== s.target ? 'walk' : 'stand', s.t, 1));
+      sprites.filter(s => s.state !== 'seated').sort((a, b) => a.foot - b.foot).forEach(s => person(s, 'stand'));
       drawCounter(c);
+      sprites.filter(s => s.state === 'counter' && s.look.carry).forEach(s => { c.save(); c.globalAlpha = s.alpha; drawBagOnCounter(c, s.x + 150); c.restore(); });
       // dust motes in the light
       c.fillStyle = 'rgba(255,240,200,.5)'; this.motes.forEach(m => { A.circle(c, m.x, m.y, 1.2); c.fill(); });
       // badges & bubbles
       sprites.forEach(s => {
-        const top = s.state === 'seated' ? s.foot - 300 : s.foot - 372;
+        const top = s.foot - (s.state === 'seated' ? 326 : 372) * s.sc, bx = s.x + 40 * s.sc;
         if (s.say && G.time < s.say.until) { A.bubble(c, s.x, top, s.say.text, { w: 210, size: 13 }); return; }
         if (G.dialog.isOpen) return;
-        if (s.state === 'counter') { A.badge(c, s.x + 40, s.foot - 350, 'new', G.time); if (s.t % 8 < 4) A.bubble(c, s.x, s.foot - 372, 'Chào tiệm, sửa giúp mình món này nhé!', { w: 200, size: 13 }); }
-        else if (s.state === 'pickup') { A.badge(c, s.x + 40, s.foot - 350, 'ready', G.time); A.bubble(c, s.x, s.foot - 372, 'Đồ của mình xong chưa ạ?', { w: 200, size: 13 }); }
-        else if (s.state === 'seated') A.badge(c, s.x, s.foot - 318, s.order.status === 'ready' ? 'ready' : 'wait', G.time);
+        if (s.state === 'counter') { A.badge(c, bx + 30, top + 30, 'new', G.time); if (s.t % 8 < 4) A.bubble(c, s.x, top, 'Chào tiệm, sửa giúp mình món này nhé!', { w: 220, size: 14 }); }
+        else if (s.state === 'pickup') { A.badge(c, bx + 30, top + 30, 'ready', G.time); A.bubble(c, s.x, top, 'Đồ của mình xong chưa ạ?', { w: 220, size: 14 }); }
+        else if (s.state === 'seated') A.badge(c, s.x, s.foot - 318 * s.sc, s.order.status === 'ready' ? 'ready' : 'wait', G.time);
       });
       // hover highlight
       if (this.hover && this.hover.kind !== 'cust') {
