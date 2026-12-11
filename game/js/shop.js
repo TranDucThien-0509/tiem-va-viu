@@ -6,8 +6,8 @@
   // where customers stand: the doorway (back wall), the front counter (close to the player), the waiting bench
   const POS = { door: { x: DOOR_X, foot: 548, sc: 0.9 }, counter: { x: 660, foot: 800, sc: 1.3 } };
   const seatPos = i => ({ x: SEATS[i], foot: FOOT + 6, sc: 0.92 });
-  // no walking: a customer fades out, then fades in at the new spot ('leave' = say goodbye, then fade out as the door opens)
-  const FADE = 3.2;
+  // no walking: a customer pops out and pops in at the new spot ('leave' = say goodbye, then vanish as the door opens)
+  const FADE = 1000; // per second: effectively instant
   function go(sp, to, state) {
     sp.state = state;
     if (state === 'leave') { sp.lt = 0; return; }
@@ -623,8 +623,9 @@
         c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = s.alpha; c.drawImage(Shop.layer, 0, 0); c.restore();
       };
       // seated (behind bench seat front)
-      sprites.filter(s => s.state === 'seated').forEach(s => person(s, 'sit'));
+      // bench seat first, then the seated customer on top of it (front view: knees come toward the viewer)
       c.fillStyle = '#7a4a2a'; A.rr(c, 206, 488, 248, 16, 4); c.fill(); c.fillStyle = '#5c3a22'; c.fillRect(214, 504, 10, 66); c.fillRect(436, 504, 10, 66);
+      sprites.filter(s => s.state === 'seated').forEach(s => person(s, 'sit'));
       // walkers / at counter
       sprites.filter(s => s.state !== 'seated').sort((a, b) => a.foot - b.foot).forEach(s => person(s, 'stand'));
       drawCounter(c);
@@ -638,7 +639,7 @@
         if (G.dialog.isOpen) return;
         if (s.state === 'counter') { A.badge(c, bx + 30, top + 30, 'new', G.time); if (s.t % 8 < 4) A.bubble(c, s.x, top, 'Chào tiệm, sửa giúp mình món này nhé!', { w: 220, size: 14 }); }
         else if (s.state === 'pickup') { A.badge(c, bx + 30, top + 30, 'ready', G.time); A.bubble(c, s.x, top, 'Đồ của mình xong chưa ạ?', { w: 220, size: 14 }); }
-        else if (s.state === 'seated') A.badge(c, s.x, s.foot - 318 * s.sc, s.order.status === 'ready' ? 'ready' : 'wait', G.time);
+        else if (s.state === 'seated') A.badge(c, s.x, s.foot - 352 * s.sc, s.order.status === 'ready' ? 'ready' : 'wait', G.time);
       });
       // hover highlight
       if (this.hover && this.hover.kind !== 'cust') {
