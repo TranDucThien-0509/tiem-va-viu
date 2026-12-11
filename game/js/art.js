@@ -124,9 +124,8 @@
   A.person = (ctx, x, foot, L, pose = 'stand', t = 0, sc = 1) => {
     ctx.save(); ctx.translate(x, foot); ctx.scale(sc, sc);
     const walk = pose === 'walk', sit = pose === 'sit';
-    const step = walk ? Math.abs(Math.sin(t * 9)) : 0;
-    const bob = walk ? -step * 5 : Math.sin(t * 2) * 1.4;
-    const sw = walk ? Math.sin(t * 9) * 0.38 : 0;
+    // static pose: no bobbing, leg swing or breathing (characters just glide)
+    const step = 0, bob = 0, sw = 0;
     const LW = 3.2, OL = c => G.shade(c, -0.42), ink = '#2b1d14';
     const hipY = sit ? -92 : -112;
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
@@ -249,7 +248,7 @@
 
     // face
     const mood = L.mood || 'neutral';
-    const blink = Math.sin(t * 1.3 + x) > 0.985;
+    const blink = false;
     const ey = hy + 10, ex = 18;
     // blush
     ctx.fillStyle = mood === 'angry' ? 'rgba(230,80,70,.45)' : 'rgba(240,120,110,.35)';
@@ -282,7 +281,7 @@
     } else if (mood === 'sad') { ctx.beginPath(); ctx.arc(0, hy + 35, 7, Math.PI * 1.2, Math.PI * 1.8); ctx.stroke(); }
     else if (mood === 'angry') { ctx.beginPath(); ctx.moveTo(-7, hy + 30); ctx.quadraticCurveTo(0, hy + 26, 7, hy + 30); ctx.stroke(); }
     else { ctx.beginPath(); ctx.arc(0, hy + 23, 7, Math.PI * 0.2, Math.PI * 0.8); ctx.stroke(); }
-    if (mood === 'sad' && Math.sin(t * 2) > 0) { ctx.fillStyle = 'rgba(120,180,240,.85)'; ctx.beginPath(); ctx.ellipse(-ex - 4, ey + 12 + (t * 20) % 12, 2.6, 3.8, 0, 0, 7); ctx.fill(); }
+    if (mood === 'sad') { ctx.fillStyle = 'rgba(120,180,240,.85)'; ctx.beginPath(); ctx.ellipse(-ex - 4, ey + 16, 2.6, 3.8, 0, 0, 7); ctx.fill(); }
     if (L.glasses) {
       ctx.strokeStyle = '#2b2b2b'; ctx.lineWidth = 2.6;
       for (const s of [-1, 1]) { A.circle(ctx, s * ex, ey, 13); ctx.stroke(); }

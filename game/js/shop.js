@@ -510,7 +510,8 @@
       this.panelT = (this.panelT || 0) + dt; if (this.panelT > 1 && ds.orders.some(o => o.req === 'rush' && o.status === 'accepted')) { this.panelT = 0; this.panel(); }
       ds.clock = Math.min(18, ds.clock + dt / 108);
       ds.spawnT -= dt;
-      if (ds.spawnT <= 0 && ds.next < ds.orders.length && !atCounter() && freeSeat() >= 0) { spawnCustomer(ds.orders[ds.next++]); ds.spawnT = 6; this.panel(); }
+      // one customer in the shop at a time
+      if (ds.spawnT <= 0 && ds.next < ds.orders.length && !ds.sprites.length) { spawnCustomer(ds.orders[ds.next++]); ds.spawnT = 6; this.panel(); }
       // ready customer walks to counter
       if (!atCounter()) { const r = ds.sprites.find(s => s.state === 'seated' && s.order.status === 'ready'); if (r) { r.state = 'toPickup'; r.target = COUNTER_X; r.seat = -1; } }
       for (let i = ds.sprites.length - 1; i >= 0; i--) {
@@ -523,7 +524,7 @@
             if (s.state === 'enter') { s.state = 'counter'; G.tutorial('first', 'Khách đang chờ ở quầy. <b>Bấm vào khách</b> để xem yêu cầu sửa chữa.'); }
             else if (s.state === 'toSeat') s.state = 'seated';
             else if (s.state === 'toPickup') s.state = 'pickup';
-            else if (s.state === 'leave') { ds.sprites.splice(i, 1); this.panel(); continue; }
+            else if (s.state === 'leave') { ds.sprites.splice(i, 1); if (!ds.sprites.length) ds.spawnT = Math.max(ds.spawnT, 2); this.panel(); continue; }
           } else { s.x += Math.sign(dx) * step; if (Math.floor(s.t * 4.5) !== Math.floor((s.t - dt) * 4.5)) G.sfx.step(); }
           if (s.state === 'leave' && s.x < DOOR_X + 40) this.doorT = Math.max(this.doorT, 0.8);
         }
