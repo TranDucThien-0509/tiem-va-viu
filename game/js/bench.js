@@ -101,8 +101,8 @@
       G.hud.show(true);
       this.moveCam(ST.overview, 1.0);
       this.sheet();
-      if (this.inst.inspected === undefined) { this.inst.inspected = !!order.returnKind; this.inst.zones.forEach(z => (z.found = !!order.returnKind)); }
-      if (!this.inst.inspected) this.startInspect();
+      // the customer already told us what's wrong: every damage is listed right away (no magnifier/flashlight hunt)
+      if (!this.inst.inspected) { this.inst.inspected = true; this.inst.zones.forEach(z => (z.found = true)); }
       G.tutorial('bench', 'Mỗi <b>ghim tròn</b> là một chỗ hư hỏng. Bấm vào ghim (hoặc dòng trong phiếu) để bắt đầu sửa.');
     },
     exit() { G.ui.clear(); },
@@ -124,7 +124,7 @@
       const it = this.inst, o = this.order, vis = z => z.found !== false, all = it.zones.filter(vis).every(z => z.done);
       const rows = it.zones.map((z, i) => !vis(z) ? '' : `<div class="zrow ${z.done ? 'done' : ''}" data-i="${i}"><span class="zi" style="--c:${G.TASK_COLOR[z.task]}">${G.TASK_SVG[z.task]}</span><div class="zt"><b>${z.label}</b><small>${z.done ? 'Xong · chất lượng ' + z.quality + '%' : G.TASK_NAME[z.task]}</small></div>${z.done ? `<button class="sm redo" data-r="${i}" title="Tháo ra làm lại (tốn thêm vật tư và thời gian)">Làm lại</button>` : '<span class="zs">›</span>'}</div>`).join('');
       const retHtml = o.returnKind ? `<div class="req sm"><b>${(G.career && G.career.RETURN_NAME[o.returnKind]) || 'Khách quay lại'}</b><span>Cần làm lại: ${(o.resetLabels || []).join(', ')}</span></div>` : '';
-      const reqHtml = (G.ITEMS[it.type].dress || G.ITEMS[it.type].suede ? '<p class="procnote">Giày da cần làm <b>đúng thứ tự</b>. Danh sách dưới đây không xếp theo thứ tự: bạn tự quyết, làm sai quy trình sẽ bị trừ điểm khi giao.</p>' : '') + retHtml + (o.req && G.REQS ? `<div class="req sm"><b>${G.REQS[o.req].name}</b><span>${G.REQS[o.req].desc}</span></div>` : '') + this.wishHtml();
+      const reqHtml = (G.ITEMS[it.type].steps ? '<p class="procnote">Làm lần lượt <b>3 bước</b>: tắm giày → lên màu → đánh gương.</p>' : G.ITEMS[it.type].suede ? '<p class="procnote">Giày da cần làm <b>đúng thứ tự</b>. Danh sách dưới đây không xếp theo thứ tự: bạn tự quyết, làm sai quy trình sẽ bị trừ điểm khi giao.</p>' : '') + retHtml + (o.req && G.REQS ? `<div class="req sm"><b>${G.REQS[o.req].name}</b><span>${G.REQS[o.req].desc}</span></div>` : '') + this.wishHtml();
       const el = G.ui.add(`<div class="panel sheet"><div class="sheet-h"><small>PHIẾU SỬA CHỮA · #${o.id}</small><h3>${it.name}</h3><p>Khách: <b>${o.customer.name}</b> · màu ${it.colorName}</p>${reqHtml}</div><div class="zlist">${rows}</div><button class="primary wide" id="bDone" ${all ? '' : 'disabled'}>Hoàn tất & gói hàng</button></div>`);
       el.querySelectorAll('.zrow').forEach(r => (r.onclick = () => { const z = it.zones[+r.dataset.i]; if (!z.done) this.startTask(z); }));
       el.querySelector('#bDone').onclick = () => this.complete();
@@ -138,6 +138,8 @@
     },
     startTask(z) {
       if (this.camTo) return;
+      const prev = z.step && this.inst.zones.find(q => q.step && q.step < z.step && !q.done);
+      if (prev) { G.ui.toast(`Làm <b>${prev.label}</b> trước đã.`); return; }
       G.ui.clear();
       if ((this.order.wishes || []).length) G.ui.add(`<div class="panel wishcard">${this.wishHtml()}</div>`);
       this.taskStart = performance.now();

@@ -126,44 +126,57 @@
   function drawOverlays(c, it) {
     const st = it.style, P = upperP(st);
     for (const z of it.zones) {
-      if (z.type === 'dust') { c.drawImage(z.canvas, BOX.x, BOX.y, BOX.w, BOX.h); c.drawImage(z.welt, BOX.x, BOX.y, BOX.w, BOX.h); }
-      else if (z.type === 'cond') {
+      if (z.type === 'wash') {
         c.save(); c.clip(P);
-        for (const cell of z.cells) { const a = 0.13 * (1 - Math.min(1, cell.m / cell.t)); if (a > 0.01) { c.fillStyle = `rgba(214,204,186,${a})`; c.fillRect(cell.x, cell.y, 12, 12); } }
-        c.restore();
-      } else if (z.type === 'fill') {
-        const cz = it.zones.find(q => q.id === 'cream'), covered = cz && cz.done && cz.creamOk && (cz.seq > z.seq);
-        for (const cr of z.cracks) {
-          const fl = cr.reduce((a, p) => a + Math.min(1, p.l), 0) / cr.length; c.strokeStyle = `rgba(10,6,4,${covered ? 0.1 + 0.15 * (1 - fl) : 0.85 - 0.45 * fl})`; c.lineWidth = 1.6; c.beginPath(); cr.forEach((p, i) => (i ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y))); c.stroke();
-          cr.forEach(p => {
-            if (p.l <= 0.05) return;
-            c.fillStyle = covered ? G.rgba(it.color, 0.9) : `rgba(203,184,154,${Math.min(1, p.l)})`; A.circle(c, p.x, p.y, 2.2 * Math.min(p.l, 1.4)); c.fill();
-            if (p.l > 1.2 && !covered) { c.fillStyle = 'rgba(255,255,255,.5)'; A.circle(c, p.x - 0.6, p.y - 0.8, 0.9); c.fill(); }
-          });
+        const salt = z.stainKind === 'salt';
+        for (const cl of z.cells) {
+          if (cl.d > 0.02) { c.fillStyle = `rgba(168,156,136,${Math.min(0.55, cl.d * 0.45)})`; c.fillRect(cl.x, cl.y, 12, 12); }
+          if (cl.s > 0.02) { c.fillStyle = salt ? `rgba(244,240,230,${Math.min(0.85, cl.s * 0.7)})` : `rgba(40,30,22,${Math.min(0.7, cl.s * 0.6)})`; c.fillRect(cl.x, cl.y, 12, 12); }
         }
-      } else if (z.type === 'cream') {
-        for (const s of z.scuffs) { const a = 0.75 * (1 - s.p); if (a < 0.02) continue; c.strokeStyle = `rgba(214,200,176,${a})`; c.lineWidth = 1.4; c.lineCap = 'round'; for (let k = -1; k <= 1; k++) A.line(c, s.x + k * 2, s.y + k * 3, s.x + Math.cos(s.a) * s.l + k * 2, s.y + Math.sin(s.a) * s.l + k * 3); }
-      } else if (z.type === 'shine') {
+        c.restore();
+        // welt dust line
+        const wd = z.cells.filter(q => q.y > 384).reduce((a, q) => a + q.d, 0) / Math.max(1, z.cells.filter(q => q.y > 384).length);
+        if (wd > 0.03) { c.fillStyle = `rgba(170,160,140,${Math.min(0.85, wd)})`; c.fillRect(94, 395, 644, 9); }
         c.save(); c.clip(P);
-        [['toe', z.layersToe], ['heel', z.layersHeel]].forEach(([k, n]) => {
-          if (!n) return; const e = REG[k], g2 = c.createRadialGradient(e.x - e.rx * 0.25, e.y - e.ry * 0.4, 2, e.x, e.y, e.rx);
-          const q = Math.min(1, n / 5);
-          g2.addColorStop(0, `rgba(0,0,0,${0.22 * q})`); g2.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g2; c.beginPath(); c.ellipse(e.x, e.y, e.rx, e.ry, 0, 0, 7); c.fill();
-          const hA = Math.min(0.85, 0.12 * n + z.buff * 0.25), hx = e.x - e.rx * 0.1, hy = e.y - e.ry * 0.42;
-          const hg = c.createRadialGradient(hx, hy, 0, hx, hy, e.rx * 0.7); hg.addColorStop(0, `rgba(255,255,255,${hA})`); hg.addColorStop(0.25, `rgba(255,255,255,${hA * 0.45})`); hg.addColorStop(1, 'rgba(255,255,255,0)');
-          c.fillStyle = hg; c.beginPath(); c.ellipse(hx, hy, e.rx * 0.7, e.ry * 0.32, k === 'toe' ? 0.28 : -1.2, 0, 7); c.fill();
-          c.fillStyle = `rgba(255,255,255,${hA})`; c.beginPath(); c.ellipse(hx, hy, e.rx * 0.18, 2.2, k === 'toe' ? 0.28 : -1.2, 0, 7); c.fill();
-          if (n >= 5) { c.strokeStyle = `rgba(255,255,255,${0.25 + z.buff * 0.3})`; c.lineWidth = 3; c.beginPath(); c.ellipse(e.x - 6, e.y - e.ry * 0.45, e.rx * 0.55, 4, -0.08, 0, 7); c.stroke(); }
-        });
-        if (z.flexWax > 0.05) { const e = REG.flex; c.fillStyle = `rgba(240,232,214,${Math.min(0.45, z.flexWax * 0.6)})`; c.beginPath(); c.ellipse(e.x, e.y, e.rx * 0.8, e.ry * 0.7, 0, 0, 7); c.fill();
-          if (z.cracked) { c.strokeStyle = 'rgba(250,245,235,.8)'; c.lineWidth = 0.9; for (let k = 0; k < 7; k++) A.line(c, e.x - 30 + k * 9, e.y - 14 + (k % 3) * 6, e.x - 24 + k * 9, e.y + 2 + (k % 2) * 8); } }
+        for (const cl of z.cells) {
+          if (cl.f < 0.05) continue; const r = 4 + Math.min(1, cl.f) * 6, ox = ((cl.x * 7) % 5) - 2, oy = ((cl.y * 3) % 5) - 2;
+          c.fillStyle = `rgba(255,255,255,${Math.min(0.92, cl.f * 0.8)})`; A.circle(c, cl.x + 6 + ox, cl.y + 6 + oy, r); c.fill();
+          c.strokeStyle = `rgba(200,220,235,${Math.min(0.5, cl.f * 0.4)})`; c.lineWidth = 0.8; c.stroke();
+          if (cl.f > 0.6) { c.fillStyle = 'rgba(255,255,255,.95)'; A.circle(c, cl.x + 4 + ox, cl.y + 3 + oy, 1.4); c.fill(); }
+        }
+        c.restore();
+      } else if (z.type === 'cream') {
+        c.save(); c.clip(P);
+        const bad = z.creamKey && !z.creamOk;
+        for (const cl of z.cells) {
+          const k = Math.min(1, cl.m / cl.t), a = 0.16 * (1 - k);
+          if (a > 0.01) { c.fillStyle = `rgba(214,204,186,${a})`; c.fillRect(cl.x, cl.y, 12, 12); }
+          if (bad && cl.m > 0.1) { c.fillStyle = G.rgba(z.creamHex, Math.min(0.45, cl.m * 0.3)); c.fillRect(cl.x, cl.y, 12, 12); }
+        }
+        c.restore();
+        for (const sc of z.scuffs) { const a = 0.75 * (1 - sc.p); if (a < 0.02) continue; c.strokeStyle = `rgba(214,200,176,${a})`; c.lineWidth = 1.4; c.lineCap = 'round'; for (let k = -1; k <= 1; k++) A.line(c, sc.x + k * 2, sc.y + k * 3, sc.x + Math.cos(sc.a) * sc.l + k * 2, sc.y + Math.sin(sc.a) * sc.l + k * 3); }
+      } else if (z.type === 'shine') {
+        const n = z.layersToe; if (!n && !(z.fog > 0.02)) continue;
+        c.save(); c.clip(P);
+        const e = REG.toe, q = Math.min(1, n / 5);
+        const g2 = c.createRadialGradient(e.x - e.rx * 0.25, e.y - e.ry * 0.4, 2, e.x, e.y, e.rx);
+        g2.addColorStop(0, `rgba(0,0,0,${0.25 * q})`); g2.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g2; c.beginPath(); c.ellipse(e.x, e.y, e.rx, e.ry, 0, 0, 7); c.fill();
+        const hA = Math.min(0.9, 0.14 * n + z.buff * 0.2), hx = e.x - e.rx * 0.1, hy = e.y - e.ry * 0.42;
+        const hg = c.createRadialGradient(hx, hy, 0, hx, hy, e.rx * 0.7); hg.addColorStop(0, `rgba(255,255,255,${hA})`); hg.addColorStop(0.25, `rgba(255,255,255,${hA * 0.45})`); hg.addColorStop(1, 'rgba(255,255,255,0)');
+        c.fillStyle = hg; c.beginPath(); c.ellipse(hx, hy, e.rx * 0.7, e.ry * 0.32, 0.28, 0, 7); c.fill();
+        c.fillStyle = `rgba(255,255,255,${hA})`; c.beginPath(); c.ellipse(hx, hy, e.rx * 0.18, 2.2, 0.28, 0, 7); c.fill();
+        if (n >= 5) { c.strokeStyle = `rgba(255,255,255,${0.35 + z.buff * 0.3})`; c.lineWidth = 3; c.beginPath(); c.ellipse(e.x - 6, e.y - e.ry * 0.45, e.rx * 0.55, 4, -0.08, 0, 7); c.stroke(); }
+        if (n >= 6) { // mirror: the workshop lamp reflected in the toe
+          c.save(); c.translate(e.x + 8, e.y - 6); c.rotate(0.28); c.fillStyle = 'rgba(255,236,190,.85)'; A.rr(c, -9, -5, 18, 7, 2); c.fill(); c.fillStyle = 'rgba(255,255,255,.9)'; A.rr(c, -6, -4, 12, 3, 1.5); c.fill(); c.strokeStyle = 'rgba(255,240,210,.6)'; c.lineWidth = 1.2; A.line(c, 0, 2, 0, 12); c.restore();
+        }
+        if (z.fog > 0.02) { c.fillStyle = `rgba(230,226,218,${z.fog * 0.55})`; c.beginPath(); c.ellipse(e.x, e.y, e.rx * 0.95, e.ry * 0.9, 0, 0, 7); c.fill(); }
         c.restore();
       }
     }
   }
   function restoration(it) {
-    const z = id => it.zones.find(q => q.id === id), dz = z('dust'), st = z('stain'), cz = z('condition'), kz = z('cream'), sz = z('shine');
-    const parts = [dz ? 1 - dz.remB : 1, st ? 1 - Math.min(1, st.remaining) : 1, cz ? cz.cells.filter(c => c.m >= c.t * 0.85).length / cz.cells.length : 1, kz ? kz.scuffs.reduce((a, s) => a + s.p, 0) / kz.scuffs.length : 1, sz ? Math.min(1, (sz.layersToe + sz.layersHeel) / 8) : 1];
+    const z = id => it.zones.find(q => q.id === id), wz = z('wash'), kz = z('cream'), sz = z('shine');
+    const parts = [wz ? D.washClean(wz) : 1, kz ? kz.cells.filter(c => c.m >= c.t * 0.85).length / kz.cells.length : 1, kz ? kz.scuffs.reduce((a, s) => a + s.p, 0) / kz.scuffs.length : 1, sz ? Math.min(1, sz.layersToe / 6) : 1];
     return parts.reduce((a, v) => a + v, 0) / parts.length;
   }
   function drawJuice(c, it) {
@@ -203,73 +216,43 @@
   // ---------- zones ----------
   function maskCanvas(fn) { const cv = A.makeCanvas(Math.ceil(BOX.w * R), Math.ceil(BOX.h * R)); const x = cv.getContext('2d', { willReadFrequently: true }); x.setTransform(R, 0, 0, R, -BOX.x * R, -BOX.y * R); fn(x); return cv; }
   function makeDress(style, o) {
-    const S = STYLES[style], r = o.rng, colr = G.pick(S.colors, r), P = upperP(style);
-    const it = { style, color: colr.hex, colorName: colr.name, eyelets: EYE[style], zones: [], seqCounter: 0 };
-    const pin = (x, y) => ({ x, y });
-    it.zones.push({ id: 'prep', type: 'prep', task: 'prep', label: 'Tháo dây & đặt cây giữ form', unlaced: 0, treeIn: false, relaced: false, bbox: { ...BOX }, pin: pin(300, 214), done: false, quality: 0 });
-    // dust
-    const rr = G.rng(Math.floor(r() * 1e6));
-    const dust = maskCanvas(x => { x.save(); x.clip(P); x.fillStyle = 'rgba(176,168,154,.26)'; x.fillRect(BOX.x, BOX.y, BOX.w, BOX.h); for (let k = 0; k < 500; k++) { x.fillStyle = `rgba(${150 + rr() * 60 | 0},${140 + rr() * 50 | 0},${120 + rr() * 40 | 0},${0.15 + rr() * 0.3})`; x.beginPath(); x.arc(BOX.x + rr() * BOX.w, BOX.y + rr() * BOX.h, 0.6 + rr() * 2.2, 0, 7); x.fill(); } x.restore(); });
-    const welt = maskCanvas(x => { x.fillStyle = 'rgba(170,160,140,.85)'; x.fillRect(94, 395, 644, 10); for (let k = 0; k < 200; k++) { x.fillStyle = 'rgba(120,110,92,.6)'; x.fillRect(96 + rr() * 640, 395 + rr() * 9, 2, 2); } });
-    it.zones.push({ id: 'dust', type: 'dust', task: 'brush', label: 'Bụi bám thân & đường may', canvas: dust, welt, initB: G.alphaSum(dust), initW: G.alphaSum(welt), remB: 1, remW: 1, bbox: { ...BOX }, pin: pin(300, 352), done: false, quality: 0 });
-    // old wax / salt
-    const sz = S.stain === 'oldwax' ? G.zStain(676, 372, 40, 'oldwax', Math.floor(r() * 1e6)) : G.zStain(430, 372, 44, 'salt', Math.floor(r() * 1e6));
-    sz.label = S.stain === 'oldwax' ? 'Xi cũ đóng mảng ở mũi' : 'Vết muối, ố nước mưa'; sz.cleanerSet = 'leather'; sz.pin = pin(sz.x, sz.y - 10);
-    it.zones.push(sz);
-    it.zones.push({ id: 'inside', type: 'inside', task: 'inside', label: 'Bên trong bẩn, có mùi', bbox: { x: 130, y: 226, w: 180, h: 80 }, pin: pin(206, 262), done: false, quality: 0 });
-    // cracks in the flex area
-    const cr = [[[482, 326], [498, 334], [514, 330], [530, 338]], [[488, 350], [505, 356], [522, 352], [538, 358]], [[478, 374], [496, 380], [514, 376], [532, 382]]].map(l => G.resample(l, 4).map(p => ({ x: p.x, y: p.y, l: 0 })));
-    it.zones.push({ id: 'fill', type: 'fill', task: 'fill', label: 'Nứt da ở nếp gấp', cracks: cr, bbox: { x: 462, y: 306, w: 104, h: 96 }, pin: pin(516, 318), done: false, quality: 0 });
-    // conditioning grid
-    const tmp = A.makeCanvas(1, 1).getContext('2d'), cells = [];
-    for (let y = 222; y < 404; y += 12) for (let x = 84; x < 748; x += 12) if (tmp.isPointInPath(P, x + 6, y + 6)) cells.push({ x, y, m: 0, t: inEll(REG.flex, x + 6, y + 6) ? 1.3 : 1 });
-    it.zones.push({ id: 'condition', type: 'cond', task: 'condition', label: 'Da khô, cứng', cells, bbox: { ...BOX }, pin: pin(420, 350), done: false, quality: 0 });
-    const scuffs = [[676, 360, -0.3], [704, 380, 0.4], [648, 384, -0.1], [106, 320, 1.2], [116, 360, 0.9]].map(([x, y, a]) => ({ x, y, a, l: 18 + r() * 10, p: 0 }));
-    it.zones.push({ id: 'cream', type: 'cream', task: 'cream', label: 'Trầy xước, mất màu', scuffs, creamKey: null, creamOk: false, bbox: { ...BOX }, pin: pin(660, 352), done: false, quality: 0 });
-    it.zones.push({ id: 'shine', type: 'shine', task: 'shine', label: 'Mất độ bóng', layersToe: 0, layersHeel: 0, flexWax: 0, buff: 0, cracked: false, bbox: { ...BOX }, pin: pin(722, 350), done: false, quality: 0 });
-    // shuffle listing order so the player has to decide the procedure
-    const order = G.shuffle(it.zones.map((_, i) => i), r);
-    it.zones = order.map(i => it.zones[i]);
+    const S = STYLES[style], r = o.rng, colr = G.pick(S.colors, r), P = upperP(style), rr = G.rng(Math.floor(r() * 1e6));
+    const it = { style, color: colr.hex, colorName: colr.name, eyelets: EYE[style], zones: [], seqCounter: 0, inspected: true };
+    const pin = (x, y) => ({ x, y }), tmp = A.makeCanvas(1, 1).getContext('2d'), grid = [];
+    for (let y = 222; y < 404; y += 12) for (let x = 84; x < 748; x += 12) if (tmp.isPointInPath(P, x + 6, y + 6)) grid.push({ x, y });
+    // step 1: dust everywhere (heavier on the welt), plus the style's stain: old wax caked on the toe, or white salt rings
+    const salt = S.stain === 'salt', SC = salt ? { x: 430, y: 368, r: 46 } : { x: 676, y: 370, r: 42 };
+    const wash = grid.map(({ x, y }) => {
+      const d0 = 0.45 + rr() * 0.4 + (y > 384 ? 0.6 : 0), dd = Math.hypot((x + 6 - SC.x) / SC.r, (y + 6 - SC.y) / (SC.r * 0.75));
+      const s0 = salt ? (dd < 1.1 ? Math.max(0, 1 - Math.abs(dd - 0.8) * 3.2) + (dd < 0.55 ? 0.25 : 0) : 0) : (dd < 1 ? 0.9 * (1 - dd * dd) + rr() * 0.3 : 0);
+      return { x, y, d: d0, s: s0, d0, s0, f: 0 };
+    });
+    it.zones.push({ id: 'wash', type: 'wash', task: 'wash', step: 1, stainKind: salt ? 'salt' : 'oldwax', label: salt ? '1 · Bụi bẩn, vết muối ố nước' : '1 · Bụi bẩn, xi cũ đóng mảng', cells: wash, bbox: { ...BOX }, pin: pin(salt ? 430 : 640, 330), done: false, quality: 0 });
+    // step 2: dry, faded leather + scuffs
+    const cells = grid.map(({ x, y }) => ({ x, y, m: 0, t: inEll(REG.flex, x + 6, y + 6) ? 1.3 : 1 }));
+    const scuffs = [[676, 360, -0.3], [704, 380, 0.4], [648, 384, -0.1], [106, 320, 1.2], [116, 360, 0.9], [520, 350, 0.2]].map(([x, y, a]) => ({ x, y, a, l: 18 + r() * 10, p: 0 }));
+    it.zones.push({ id: 'cream', type: 'cream', task: 'cream', step: 2, label: '2 · Da khô xỉn, trầy xước', cells, scuffs, creamKey: null, creamOk: false, bbox: { ...BOX }, pin: pin(300, 300), done: false, quality: 0 });
+    // step 3: toe mirror shine
+    it.zones.push({ id: 'shine', type: 'shine', task: 'shine', step: 3, label: '3 · Mũi giày mất bóng', layersToe: 0, layersHeel: 0, flexWax: 0, buff: 0, fog: 0, bbox: { ...BOX }, pin: pin(722, 340), done: false, quality: 0 });
     return it;
   }
 
-  // ---------- procedure rules ----------
-  function checkProcedure(it) {
-    // rules only apply to the steps this shoe actually needs
-    const z = id => it.zones.find(q => q.id === id), has = (...ids) => ids.every(id => z(id) && z(id).found !== false), s = id => (z(id) && z(id).seq) || 99, out = [];
-    const pen = (id, amt, cap) => { const q = z(id); if (q) q.quality = Math.max(0, Math.min(cap == null ? 100 : cap, q.quality - amt)); };
-    const add = (ok, text) => out.push({ ok, text });
-    const prepFirst = it.zones.every(q => q.id === 'prep' || q.found === false || s(q.id) > s('prep'));
-    add(prepFirst, prepFirst ? 'Tháo dây, đặt cây giữ form trước tiên' : 'Xử lý khi chưa đặt cây giữ form: da bị nhăn');
-    if (!prepFirst) it.zones.forEach(q => { if (q.id !== 'prep' && s(q.id) < s('prep')) pen(q.id, 10); });
-    if (has('dust', 'stain')) { const r = s('dust') < s('stain'); add(r, r ? 'Chải bụi trước khi tẩy' : 'Tẩy khi còn bụi: bụi bị chà vào thớ da'); if (!r) pen('stain', 15); }
-    if (has('stain') && (has('cream') || has('shine'))) { const r = (!has('cream') || s('stain') < s('cream')) && (!has('shine') || s('stain') < s('shine')); add(r, r ? 'Tẩy xi cũ trước khi lên xi mới' : 'Xi mới đánh đè lên lớp cũ: không bám, kém bóng'); if (s('cream') < s('stain')) pen('cream', 0, 60); if (s('shine') < s('stain')) pen('shine', 0, 60); }
-    if (has('fill', 'cream')) { const r = s('fill') < s('cream'); add(r, r ? 'Trám nứt trước khi lên màu' : 'Lên màu trước khi trám: vết trám lộ màu khác'); if (!r) { pen('fill', 25); pen('cream', 15); } }
-    if (has('condition', 'stain')) { const strong = (z('stain').used || []).some(c => c === 'alcohol' || c === 'vinegar'); const r = s('condition') > s('stain'); add(r, r ? 'Dưỡng da sau khi làm sạch' : (strong ? 'Dùng cồn/giấm mà không dưỡng lại: da nứt' : 'Dưỡng da trước khi làm sạch: kem dưỡng bị tẩy mất')); if (!r) pen('condition', strong ? 35 : 20); }
-    if (has('condition', 'cream')) { const r = s('condition') < s('cream'); add(r, r ? 'Dưỡng da trước khi lên màu' : 'Lên màu trên da khô: màu loang'); if (!r) pen('cream', 10); }
-    if (has('shine', 'cream')) { const r = s('shine') > s('cream'); add(r, r ? 'Đánh bóng là bước cuối' : 'Đánh bóng trước xi kem: lớp bóng bị phủ mờ'); if (!r) pen('shine', 0, 60); }
-    if (has('shine')) { const sz = z('shine'), r = sz.flexWax < 0.3; add(r, r ? 'Không đánh sáp vào vùng gập' : 'Sáp ở vùng gập sẽ nứt khi đi'); if (!r) { pen('shine', 25); sz.cracked = true; } }
-    if (z('prep')) z('prep').relaced = true;
-    return out;
-  }
-
   // ---------- registry ----------
-  for (const [k, S] of Object.entries(STYLES)) G.ITEMS[k] = { name: S.name, base: S.base, dress: true, draw: drawDress, make: o => makeDress(k, o), checkProcedure };
+  for (const [k, S] of Object.entries(STYLES)) G.ITEMS[k] = { name: S.name, base: S.base, dress: true, steps: true, draw: drawDress, make: o => makeDress(k, o) };
   const baseReset = G.resetZone;
   G.resetZone = z => {
     baseReset(z);
     if (z.type === 'prep') { z.unlaced = 0; z.treeIn = false; }
-    else if (z.type === 'cond') z.cells.forEach(c => (c.m = 0));
-    else if (z.type === 'fill') z.cracks.forEach(cr => cr.forEach(p => (p.l = 0)));
-    else if (z.type === 'cream') { z.scuffs.forEach(s => (s.p = 0)); z.creamKey = null; z.creamOk = false; }
-    else if (z.type === 'shine') Object.assign(z, { layersToe: 0, layersHeel: 0, flexWax: 0, buff: 0, cracked: false });
-    else if (z.type === 'dust') { z.remB = Math.max(z.remB, 0.4); }
+    else if (z.type === 'wash') z.cells.forEach(c => { c.d = Math.max(c.d, c.d0 * 0.4); c.s = Math.max(c.s, c.s0 * 0.4); c.f = 0; });
+    else if (z.type === 'cream') { z.cells && z.cells.forEach(c => (c.m = 0)); z.scuffs.forEach(s => (s.p = 0)); z.creamKey = null; z.creamOk = false; }
+    else if (z.type === 'shine') Object.assign(z, { layersToe: 0, layersHeel: 0, flexWax: 0, buff: 0, fog: 0, cracked: false });
   };
-  Object.assign(G.REDO_TEXT, { prep: 'Đặt lại form', dust: 'Chải lại bụi', inside: 'Vệ sinh lại bên trong', fill: 'Cạo lớp trám cũ', cond: 'Dưỡng lại da', cream: 'Lau lớp xi kem cũ', shine: 'Lau lớp sáp cũ' });
+  Object.assign(G.REDO_TEXT, { wash: 'Tắm lại giày', prep: 'Đặt lại form', dust: 'Chải lại bụi', inside: 'Vệ sinh lại bên trong', fill: 'Cạo lớp trám cũ', cond: 'Dưỡng lại da', cream: 'Lau lớp xi kem cũ', shine: 'Lau lớp sáp cũ' });
   G.TASK_NAME.prep = 'Chuẩn bị'; G.TASK_NAME.brush = 'Chải bụi'; G.TASK_NAME.inside = 'Vệ sinh bên trong'; G.TASK_NAME.fill = 'Trám nứt';
-  G.TASK_NAME.condition = 'Dưỡng da'; G.TASK_NAME.cream = 'Lên màu xi kem'; G.TASK_NAME.shine = 'Đánh bóng, đánh gương';
-  Object.assign(G.TASK_COLOR, { prep: '#7a5a3a', brush: '#8a8070', inside: '#5a7a9a', fill: '#b08a5a', condition: '#c9963f', cream: '#6b3a26', shine: '#2f6f8f' });
+  G.TASK_NAME.condition = 'Dưỡng da'; G.TASK_NAME.cream = 'Lên màu xi kem'; G.TASK_NAME.shine = 'Đánh gương'; G.TASK_NAME.wash = 'Tắm giày bằng bọt xà phòng';
+  Object.assign(G.TASK_COLOR, { wash: '#4f9ac4', prep: '#7a5a3a', brush: '#8a8070', inside: '#5a7a9a', fill: '#b08a5a', condition: '#c9963f', cream: '#6b3a26', shine: '#2f6f8f' });
   Object.assign(G.TASK_SVG, {
+    wash: '<svg viewBox="-12 -12 24 24"><circle cx="-4" cy="2" r="5" fill="none" stroke-width="2.2"/><circle cx="5" cy="-3" r="3.5" fill="none" stroke-width="2.2"/><circle cx="4" cy="6" r="2"/></svg>',
     prep: '<svg viewBox="-12 -12 24 24"><path d="M-8 6H8M-6 6V-2Q0-9 6-2V6" fill="none" stroke-width="2.4"/></svg>',
     brush: '<svg viewBox="-12 -12 24 24"><rect x="-8" y="-3" width="16" height="6" rx="2"/><path d="M-7 3V9M-3 3V9M1 3V9M5 3V9" stroke-width="1.6"/></svg>',
     inside: '<svg viewBox="-12 -12 24 24"><ellipse cx="0" cy="2" rx="9" ry="6" fill="none" stroke-width="2.4"/><circle cx="-3" cy="-6" r="1.5"/><circle cx="2" cy="-8" r="1.5"/><circle cx="4" cy="-4" r="1.5"/></svg>',
@@ -281,9 +264,10 @@
   // canvas icons for pins
   const baseIcon = A.icon;
   A.icon = (ctx, kind, x, y, s = 1, col = '#3b2a1e') => {
-    if (!['prep', 'brush', 'inside', 'fill', 'condition', 'cream', 'shine'].includes(kind)) return baseIcon(ctx, kind, x, y, s, col);
+    if (!['wash', 'prep', 'brush', 'inside', 'fill', 'condition', 'cream', 'shine'].includes(kind)) return baseIcon(ctx, kind, x, y, s, col);
     ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 2.2; ctx.lineCap = 'round';
-    if (kind === 'prep') { ctx.beginPath(); ctx.moveTo(-8, 6); ctx.lineTo(8, 6); ctx.moveTo(-6, 6); ctx.lineTo(-6, -2); ctx.quadraticCurveTo(0, -9, 6, -2); ctx.lineTo(6, 6); ctx.stroke(); }
+    if (kind === 'wash') { ctx.lineWidth = 2.2; A.circle(ctx, -4, 2, 5); ctx.stroke(); A.circle(ctx, 5, -3, 3.5); ctx.stroke(); A.circle(ctx, 4, 6, 2); ctx.fill(); }
+    else if (kind === 'prep') { ctx.beginPath(); ctx.moveTo(-8, 6); ctx.lineTo(8, 6); ctx.moveTo(-6, 6); ctx.lineTo(-6, -2); ctx.quadraticCurveTo(0, -9, 6, -2); ctx.lineTo(6, 6); ctx.stroke(); }
     else if (kind === 'brush') { A.rr(ctx, -8, -4, 16, 6, 2); ctx.fill(); for (let i = -7; i <= 5; i += 4) A.line(ctx, i, 2, i, 8); }
     else if (kind === 'inside') { ctx.beginPath(); ctx.ellipse(0, 2, 9, 6, 0, 0, 7); ctx.stroke(); [[-3, -6], [2, -8], [4, -4]].forEach(([a, b]) => { A.circle(ctx, a, b, 1.5); ctx.fill(); }); }
     else if (kind === 'fill') { ctx.beginPath(); ctx.moveTo(-9, 8); ctx.lineTo(4, -5); ctx.lineTo(8, -1); ctx.lineTo(-5, 12); ctx.closePath(); ctx.fill(); }
@@ -335,66 +319,156 @@
   const roundTag = e => `<span class="tlabel">Độ tròn tay: <b style="color:${e > 0.7 ? '#3f9a5b' : e > 0.4 ? '#d9932f' : '#c9473a'}">${e > 0.7 ? 'đều, tròn' : e > 0.4 ? 'hơi méo' : 'đang chà thẳng'}</b></span>`;
   const wholeView = (b, r = 0) => b.focusRect(b.inst.ox + 70, b.inst.oy + 210, 700, 240, { min: 1.15, max: 1.5, r });
 
-  // ===== 0. PREP: unlace + shoe tree =====
-  T.prep = (b, z) => {
-    const it = b.inst, E = it.eyelets, home = { x: it.ox - 120, y: it.oy + 300 };
-    const t = { phase: 'unlace', i: E.length - 1 - z.unlaced, drag: false, miss: 0, tx: home.x, ty: home.y };
-    return {
-      z,
-      begin() { z.treeIn = false; b.focusRect(it.ox + 290, it.oy + 200, 160, 110, { max: 3 }); b.hint('<b>Tháo dây</b><br>Nhấp lần lượt vào các lỗ xỏ dây đang sáng để rút dây ra.'); b.toolbar('<div class="tgroup"><span class="tlabel">Tháo dây → đặt cây giữ form vào giày</span></div>'); if (t.i < 0) this.toTree(); },
-      toTree() { t.phase = 'tree'; b.focusRect(it.ox - 180, it.oy + 180, 440, 250, { min: 1.2, max: 2 }); b.hint('<b>Đặt cây giữ form</b><br>Kéo cây giữ form bằng gỗ vào miệng giày. Form giúp da không nhăn khi chà, đánh.'); },
-      down(w) {
-        const L = b.L(w);
-        if (t.phase === 'unlace') { const e = E[t.i]; if (Math.hypot(L.x - e[0], L.y - e[1]) < 9) { z.unlaced++; t.i--; G.sfx.pop(); if (t.i < 0) this.toTree(); } else { t.miss++; G.sfx.fail(); } }
-        else if (Math.hypot(w.x - t.tx, w.y - t.ty) < 50) t.drag = true;
-      },
-      move(w) { if (t.drag) { t.tx = w.x; t.ty = w.y; } },
-      up() {
-        if (!t.drag) return; t.drag = false;
-        if (Math.hypot(t.tx - it.ox - 200, t.ty - it.oy - 260) < 55) { z.treeIn = true; G.sfx.clack(); b.finishTask(100 - t.miss * 5, 'Đã tháo dây và đặt cây giữ form.'); }
-        else { t.tx = home.x; t.ty = home.y; G.ui.toast('Thả cây giữ form vào <b>miệng giày</b> (vòng tròn nét đứt).'); }
-      },
-      drawWorld(c) {
-        if (t.phase === 'unlace' && t.i >= 0) { const e = E[t.i], p = 1 + Math.sin(G.time * 6) * 0.15; c.strokeStyle = '#ffd36b'; c.lineWidth = 1; A.circle(c, it.ox + e[0], it.oy + e[1], 6 * p); c.stroke(); }
-        if (t.phase === 'tree') {
-          c.save(); c.setLineDash([6, 5]); c.strokeStyle = 'rgba(255,215,120,.9)'; c.lineWidth = 2; A.circle(c, it.ox + 200, it.oy + 260, 34); c.stroke(); c.restore();
-          c.save(); c.translate(t.tx, t.ty); c.rotate(-0.15);
-          c.fillStyle = '#c08a58'; c.beginPath(); c.ellipse(60, 0, 70, 24, 0, 0, 7); c.fill(); c.fillStyle = '#a8743f'; A.rr(c, -70, -16, 60, 32, 12); c.fill();
-          c.strokeStyle = '#8a9096'; c.lineWidth = 4; A.line(c, -12, 0, -2, 0); c.fillStyle = '#8a5a34'; A.circle(c, -74, 0, 10); c.fill();
-          c.fillStyle = 'rgba(255,255,255,.2)'; c.beginPath(); c.ellipse(60, -8, 50, 6, 0, 0, 7); c.fill(); c.restore();
-        }
-      },
-    };
-  };
-
-  // ===== 1. BRUSH: horsehair + welt brush (picked from the tray) =====
   const TA = G.TOOLART;
-  T.brush = (b, z) => {
-    const TOOLS = { horse: { r: 34, b: 0.6, w: 0.05 }, welt: { r: 11, b: 0.2, w: 0.95 } };
-    const t = { last: null, mT: 0, sfxT: 0, fin: false };
-    const cB = z.canvas.getContext('2d', { willReadFrequently: true }), cW = z.welt.getContext('2d', { willReadFrequently: true });
-    function finish() { if (t.fin) return; t.fin = true; measure(); b.finishTask((1 - z.remB) * 70 + (1 - z.remW) * 30, `Thân sạch ${Math.round((1 - z.remB) * 100)}%, đường may ${Math.round((1 - z.remW) * 100)}%.`); }
+  // ===== STEP 1. WASH: saddle-soap foam, then wipe it off with a damp cloth =====
+  const washClean = z => { let a = 0, b0 = 0; z.cells.forEach(c => { a += c.d + c.s; b0 += c.d0 + c.s0; }); return 1 - a / Math.max(0.001, b0); };
+  const foamLeft = z => z.cells.filter(c => c.f > 0.15).length / z.cells.length;
+  D.washClean = washClean;
+  T.wash = (b, z) => {
+    const t = { last: null, sfxT: 0, used: false, fin: false, mT: 0, spT: 0 };
+    function finish() {
+      if (t.fin) return; t.fin = true;
+      const cl = washClean(z), fl = foamLeft(z);
+      b.finishTask(cl * 100 - fl * 30, `Sạch ${Math.round(cl * 100)}%${fl > 0.03 ? `, còn bọt ${Math.round(fl * 100)}%` : ''}.`);
+    }
     const tr = G.mkTray(b, () => [
-      { k: 'horse', name: 'Bàn chải lông ngựa', sub: 'thân giày', art: TA.horse },
-      { k: 'welt', name: 'Bàn chải nhỏ', sub: 'đường may đế', art: TA.welt },
-    ], { right: () => '<button class="primary" id="tDone">Xong</button>', after: el => (el.querySelector('#tDone').onclick = finish) });
-    function measure() { const old = z.remB + z.remW; z.remB = G.clamp(G.alphaSum(z.canvas) / z.initB, 0, 1); z.remW = G.clamp(G.alphaSum(z.welt) / z.initW, 0, 1); if (old - (z.remB + z.remW) > 0.02 && b.ptrDown) { stars(b, b.ptr.x, b.ptr.y, 3, 50); if (G.time - (t.spT || 0) > 0.7) { t.spT = G.time; SND.sparkle(); } } }
-    function stroke(a, w) {
-      const T00 = TOOLS[tr.held], up = G.has('brush2') ? 1.3 : 1, T0 = { r: T00.r * up, b: T00.b * up, w: T00.w * up }, L = b.L(a), M = b.L(w), d = Math.hypot(w.x - a.x, w.y - a.y);
-      [[cB, T0.b], [cW, T0.w]].forEach(([cx, s]) => { cx.save(); cx.globalCompositeOperation = 'destination-out'; cx.lineCap = 'round'; cx.lineWidth = T0.r * 2; cx.strokeStyle = `rgba(0,0,0,${Math.min(1, s * (0.4 + Math.min(d, 30) / 30))})`; cx.beginPath(); cx.moveTo(L.x, L.y); cx.lineTo(M.x + 0.01, M.y); cx.stroke(); cx.restore(); });
-      for (let k = 0; k < 3; k++) b.spawn({ x: w.x + (Math.random() - 0.5) * 24, y: w.y + (Math.random() - 0.5) * 10, vx: (Math.random() - 0.5) * 50, vy: -25 - Math.random() * 35, life: 0.9, r: 4 + Math.random() * 5, kind: 'puff', col: '#cfc4b0' });
-      if (G.time - t.sfxT > 0.06) { t.sfxT = G.time; SND.bristle(Math.min(1, d / 20)); }
-      const dir = Math.sign(w.x - a.x); if (dir && t.dir && dir !== t.dir) SND.flick(); if (dir) t.dir = dir;
+      { k: 'soap', name: 'Xà phòng yên ngựa', sub: t.used ? 'chà ra bọt' : `còn ${sup('saddle')}`, icon: c => TA.jar(c, '#e9dcc0'), art: TA.horse },
+      { k: 'cloth', name: 'Khăn ẩm', sub: 'lau sạch bọt', art: c => TA.cloth(c, '#e8e4da') },
+    ], { right: () => '<button class="primary" id="wDone">Xong</button>', after: el => (el.querySelector('#wDone').onclick = finish) });
+    function work(a, w) {
+      const L = b.L(w), d = Math.min(14, Math.hypot(w.x - a.x, w.y - a.y)) + 1;
+      if (tr.held === 'soap') {
+        z.cells.forEach(c => { const dd = Math.hypot(c.x + 6 - L.x, c.y + 6 - L.y); if (dd < 34) c.f = Math.min(1.6, c.f + 0.045 * d * (1 - dd / 40)); });
+        if (Math.random() < 0.5) b.spawn({ x: w.x + (Math.random() - 0.5) * 30, y: w.y + (Math.random() - 0.5) * 16, vx: (Math.random() - 0.5) * 20, vy: -20 - Math.random() * 20, life: 0.8, r: 2 + Math.random() * 3, kind: 'ring', col: '#ffffff' });
+        if (G.time - t.sfxT > 0.07) { t.sfxT = G.time; SND.bristle(0.5); }
+      } else {
+        let gained = 0;
+        z.cells.forEach(c => {
+          const dd = Math.hypot(c.x + 6 - L.x, c.y + 6 - L.y); if (dd > 38 || c.f <= 0.01) return;
+          const k = Math.min(c.f, 0.09 * d * (1 - dd / 44)); c.f -= k;
+          const before = c.d + c.s, fromD = Math.min(c.d, k * 1.2); c.d -= fromD; c.s = Math.max(0, c.s - (k * 1.2 - fromD) * 0.55);
+          gained += before - (c.d + c.s);
+        });
+        if (Math.random() < 0.4) b.spawn({ x: w.x + (Math.random() - 0.5) * 20, y: w.y, vx: 0, vy: 30 + Math.random() * 30, life: 0.5, r: 1.6, kind: 'dot', col: '#b8a890', g: 60 });
+        if (G.time - t.sfxT > 0.09) { t.sfxT = G.time; SND.cloth(0.8); }
+        if (gained > 0.25 && G.time - t.spT > 0.5) { t.spT = G.time; stars(b, w.x, w.y, 3, 40); SND.sparkle(); }
+      }
     }
     return {
       z, hideCursor: () => !!tr.held,
-      begin() { wholeView(b); b.hint('<b>Chải bụi</b><br>Cầm <b>bàn chải lông ngựa</b> trên khay để chải thân giày. Bụi kẹt ở <b>đường may viền đế</b> thì đổi sang bàn chải nhỏ.'); tr.render(); },
-      down(w) { if (!tr.need()) return; t.last = w; stroke(w, { x: w.x + 0.1, y: w.y }); },
-      move(w) { if (b.ptrDown && t.last && tr.held) { stroke(t.last, w); t.last = w; } },
+      begin() { wholeView(b); b.hint(`<b>Bước 1 · Tắm giày</b><br>Cầm <b>xà phòng yên ngựa</b>, chà cho <b>bọt phủ kín</b> thân giày. Rồi cầm <b>khăn ẩm</b> lau sạch bọt: bọt cuốn theo bụi và ${z.stainKind === 'salt' ? 'vết muối' : 'xi cũ'}. Chỗ bẩn nặng thì chà bọt thêm lần nữa.`); tr.render(); },
+      down(w) {
+        if (!tr.need()) return;
+        if (tr.held === 'soap' && !t.used) { if (!useSupply('saddle', 'xà phòng yên ngựa')) return; t.used = true; tr.render(); }
+        t.last = w; work(w, w);
+      },
+      move(w) { if (b.ptrDown && t.last && tr.held) { work(t.last, w); t.last = w; } },
       up() { t.last = null; },
-      update(dt) { t.mT += dt; if (t.mT > 0.3) { t.mT = 0; measure(); if (z.remB < 0.025 && z.remW < 0.03 && !b.ptrDown) { SND.sparkle(); finish(); } } },
-      drawWorld(c) { if (!tr.held) return; const w = b.ptr, r = TOOLS[tr.held].r * (G.has('brush2') ? 1.3 : 1); c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = 1.2 / b.cam.z; A.rr(c, w.x - r, w.y - r * 0.5, r * 2, r, 3); c.stroke(); },
-      drawScreen(c) { meter(c, 1036, 104, 220, 'Thân giày sạch bụi', 1 - z.remB, '#8a8070'); meter(c, 1036, 162, 220, 'Đường may viền đế', 1 - z.remW, '#6b5a48'); tr.cursor(c); },
+      update(dt) { t.mT += dt; if (t.mT > 0.3) { t.mT = 0; if (washClean(z) >= 0.97 && foamLeft(z) < 0.02 && !b.ptrDown) finish(); } },
+      drawWorld(c) { if (!tr.held) return; const w = b.ptr; c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = 1.2 / b.cam.z; A.circle(c, w.x, w.y, 36); c.stroke(); },
+      drawScreen(c) { meter(c, 1036, 104, 220, 'Sạch bụi & ' + (z.stainKind === 'salt' ? 'vết muối' : 'xi cũ'), washClean(z), '#5a8faf'); meter(c, 1036, 162, 220, 'Bọt còn trên giày', foamLeft(z), '#c9c2b4'); tr.cursor(c); },
+    };
+  };
+
+  // ===== STEP 2. COLOUR: pick a cream tin, rub circles: dry leather turns rich, scuffs vanish =====
+  const creamCov = z => z.cells.filter(c => c.m >= c.t * 0.85).length / z.cells.length;
+  const scuffCov = z => z.scuffs.reduce((a, s) => a + s.p, 0) / z.scuffs.length;
+  T.cream = (b, z) => {
+    const it = b.inst, t = { key: z.creamKey, eff: 0, lp: null, lh: null, turn: 0, mT: 0, fin: false, used: false };
+    const judge = k => { if (k === 'neutral') return { ok: true, power: 0.6 }; const dE = G.deltaE(G.CREAMS[k].hex, it.color), Lc = G.lab(G.CREAMS[k].hex)[0], Ls = G.lab(it.color)[0]; return { ok: dE < 25 && Lc >= Ls - 6, power: 1, darker: Lc < Ls - 6 }; };
+    function finish() {
+      if (t.fin || !t.key) return; t.fin = true; const j = judge(t.key), cv = creamCov(z), sc = scuffCov(z);
+      b.finishTask((j.ok ? 20 : j.darker ? 0 : 8) + cv * 55 + sc * 25, `${j.ok ? 'Màu xi hợp tông.' : j.darker ? 'Xi sậm hơn da: lem màu.' : 'Xi lệch màu.'} Phủ ${Math.round(cv * 100)}%, hết trầy ${Math.round(sc * 100)}%.`);
+    }
+    const tr = G.mkTray(b, () => { const own = G.state.creams || []; return Object.entries(G.CREAMS).map(([k, v]) => ({ k, name: v.name, sub: own.includes(k) ? (t.key === k ? 'đang dùng' : '') : 'chưa có', dis: !own.includes(k), icon: c => TA.tin(c, v.hex), art: c => TA.cloth(c, v.hex) })); }, {
+      right: () => `<span id="rnd"></span><button class="primary" id="kDone" ${t.key ? '' : 'disabled'}>Xong</button>`,
+      after: el => (el.querySelector('#kDone').onclick = finish),
+      onPick: k => {
+        if (t.key === k) return; t.key = k; const j = judge(k); z.creamKey = k; z.creamOk = j.ok; z.creamHex = G.CREAMS[k].hex;
+        G.ui.toast(j.ok ? `Xi kem <b>${G.CREAMS[k].name}</b> hợp với màu da.` : `Xi kem <b>${G.CREAMS[k].name}</b> ${j.darker ? 'sậm hơn màu da' : 'lệch màu da'}: xoa thử là thấy loang ngay.`, j.ok ? 'good' : 'warn');
+      },
+    });
+    return {
+      z, hideCursor: () => !!tr.held,
+      begin() { wholeView(b, 0.03); b.hint('<b>Bước 2 · Lên màu</b><br>Chọn <b>hộp xi kem</b> cùng tông với màu da (nhạt hơn một chút cũng được), rồi <b>xoa vòng tròn</b> khắp thân giày. Da xỉn khô sẽ đậm và bóng dầu lại, vết trầy biến mất.'); tr.render(); },
+      down() { t.lp = null; t.lh = null; tr.need(); },
+      move(w) {
+        if (!b.ptrDown || !tr.held) return; const e = circ(t, w); t.eff = t.eff * 0.9 + e * 0.1; const L = b.L(w), pw = judge(tr.held).power;
+        z.cells.forEach(c => { const d = Math.hypot(c.x + 6 - L.x, c.y + 6 - L.y); if (d < 40) c.m = Math.min(1.8, c.m + 0.2 * e * pw * (1 - d / 48)); });
+        z.scuffs.forEach(s => { const mx = s.x + Math.cos(s.a) * s.l / 2, my = s.y + Math.sin(s.a) * s.l / 2; if (Math.hypot(L.x - mx, L.y - my) < 32) s.p = Math.min(1, s.p + 0.08 * e * pw); });
+        if (Math.random() < 0.25) b.spawn({ x: w.x, y: w.y, vx: 0, vy: 0, life: 0.5, r: 3, kind: 'ring', col: z.creamHex || '#f3e2b8' });
+      },
+      update(dt) { t.mT += dt; if (t.mT > 0.25) { t.mT = 0; const r = document.getElementById('rnd'); if (r && t.key) r.innerHTML = roundTag(t.eff); if (t.key && creamCov(z) >= 0.97 && scuffCov(z) >= 0.97 && !b.ptrDown) { SND.sparkle(); finish(); } } },
+      drawWorld(c) { if (!tr.held) return; const w = b.ptr; c.strokeStyle = 'rgba(255,255,255,.3)'; c.lineWidth = 1.2 / b.cam.z; A.circle(c, w.x, w.y, 36); c.stroke(); },
+      drawScreen(c) { meter(c, 1036, 104, 220, 'Da được lên màu', creamCov(z), '#6b3a26'); meter(c, 1036, 162, 220, 'Hết vết trầy', scuffCov(z), '#8a5a34'); tr.cursor(c); },
+    };
+  };
+
+  // ===== STEP 3. MIRROR SHINE: slow steady circles on the toe, a drop of water between layers =====
+  T.shine = (b, z) => {
+    const it = b.inst, E = REG.toe, GOAL = 6;
+    const t = { used: false, prog: 0, wet: true, lp: null, lh: null, turn: 0, eff: 0, fogHits: 0, warnT: 0, done: false };
+    const onToe = L => ((L.x - E.x) / (E.rx * 1.35)) ** 2 + ((L.y - E.y) / (E.ry * 1.6)) ** 2 <= 1;
+    const matte = () => (b.order.wishes || []).some(w => w.id === 'matte');
+    function finish() {
+      if (t.done) return; t.done = true;
+      const n = z.layersToe, q = matte() ? (n >= 1 && n <= 2 ? 96 : n === 0 ? 30 : 55) : Math.min(n, GOAL) / GOAL * 88 + 12 - t.fogHits * 2;
+      z.buff = Math.min(1, n / GOAL);
+      b.finishTask(q, `Mũi giày ${n} lớp sáp${t.fogHits ? `, ${t.fogHits} lần bị mờ do xoay nhanh` : ''}.`);
+    }
+    const tr = G.mkTray(b, () => [{ k: 'wax', name: 'Xi sáp + khăn', sub: `còn ${sup('wax')}`, icon: c => TA.tin(c, '#1f1c1a', 'XI SÁP'), art: c => TA.cloth(c, '#2a2522') }],
+      { right: () => '<span id="rnd"></span><button class="primary" id="sDone">Xong</button>', after: el => (el.querySelector('#sDone').onclick = finish) });
+    return {
+      z, hideCursor: () => !!tr.held,
+      begin() {
+        Object.assign(z, { layersToe: 0, layersHeel: 0, flexWax: 0, buff: 0, fog: 0 });
+        b.focusRect(it.ox + 590, it.oy + 316, 190, 110, { max: 3 });
+        b.hint(`<b>Bước 3 · Đánh gương</b><br>Cầm <b>xi sáp</b>, giữ chuột và <b>xoay vòng tròn chậm, đều</b> trên mũi giày. Xong mỗi lớp, <b>nhấp một cái</b> lên mũi giày để nhỏ giọt nước rồi đánh lớp tiếp. ${matte() ? 'Khách thích <b>bóng mờ tự nhiên</b>: 1-2 lớp là đủ, bấm <b>Xong</b>.' : `Đủ <b>${GOAL} lớp</b> là bóng như gương.`} Xoay quá nhanh sáp sẽ bị mờ.`);
+        tr.render();
+      },
+      down(w) {
+        if (!tr.need()) return;
+        if (!t.used) { if (!useSupply('wax', 'xi sáp')) return; t.used = true; tr.render(); }
+        t.lp = null; t.lh = null;
+        if (!t.wet && onToe(b.L(w))) {
+          t.wet = true; G.sfx.drop();
+          for (let n = 0; n < 6; n++) b.spawn({ x: w.x + (Math.random() - 0.5) * 8, y: w.y - 4, vx: (Math.random() - 0.5) * 30, vy: 40 + Math.random() * 30, life: 0.45, r: 2, kind: 'dot', col: '#bfe3ff' });
+          b.spawn({ x: w.x, y: w.y, vx: 0, vy: 0, life: 0.6, r: 6, kind: 'ring', col: '#bfe3ff' });
+        }
+      },
+      move(w) {
+        if (!b.ptrDown || !t.used || t.done || z.layersToe >= GOAL) return;
+        const L = b.L(w); if (!onToe(L)) return;
+        if (!t.wet) { if (G.time - t.warnT > 2) { t.warnT = G.time; G.ui.toast('Mũi giày khô rồi, <b>nhấp một cái</b> để nhỏ giọt nước.'); } return; }
+        const e = circ(t, w); t.eff = t.eff * 0.9 + e * 0.1;
+        if ((b.ptrSpeed || 0) * b.cam.z > 1700) { // screen px per second
+          z.fog = Math.min(1, z.fog + 0.035); t.prog = Math.max(0, t.prog - 0.004);
+          if (G.time - t.warnT > 1.6) { t.warnT = G.time; t.fogHits++; G.ui.toast('Xoay nhanh quá, sáp bị <b>mờ</b>. Chậm lại!', 'warn'); }
+          return;
+        }
+        t.prog += 0.024 * e * (1 - z.fog * 0.5); z.fog = Math.max(0, z.fog - 0.012);
+        if (z.layersToe >= 1 && Math.random() < 0.12) SND.squeak(z.layersToe);
+        if (t.prog >= 1) {
+          t.prog = 0; z.layersToe++; t.wet = false; SND.ting(); stars(b, it.ox + E.x, it.oy + E.y, 4 + z.layersToe, E.rx * 1.4);
+          if (z.layersToe >= GOAL) { SND.sparkle(); G.ui.toast('<b>Mũi giày bóng như gương!</b>', 'good'); for (let k = 0; k < 3; k++) setTimeout(() => stars(b, it.ox + E.x, it.oy + E.y, 8, E.rx * 1.6), k * 200); setTimeout(finish, 900); }
+          else if (matte() && z.layersToe === 2) G.ui.toast('Đủ độ bóng mờ khách thích rồi, bấm <b>Xong</b>.', 'tip');
+        }
+      },
+      update(dt) { z.fog = Math.max(0, z.fog - dt * 0.08); const r = document.getElementById('rnd'); if (r && t.used) r.innerHTML = roundTag(t.eff); },
+      drawWorld(c) {
+        if (!tr.held || t.done) return;
+        c.save(); c.setLineDash([5, 4]); c.lineWidth = 1.2; c.strokeStyle = 'rgba(255,215,120,.8)'; c.beginPath(); c.ellipse(it.ox + E.x, it.oy + E.y, E.rx, E.ry, 0, 0, 7); c.stroke(); c.restore();
+        if (!t.wet) {
+          const u = 1 / b.cam.z, x = it.ox + E.x, y = it.oy + E.y - E.ry - 20 * u + Math.sin(G.time * 5) * 3 * u;
+          c.fillStyle = '#7cc4f0'; c.beginPath(); c.moveTo(x, y - 12 * u); c.quadraticCurveTo(x + 8 * u, y, x, y + 5 * u); c.quadraticCurveTo(x - 8 * u, y, x, y - 12 * u); c.fill();
+          c.fillStyle = '#fff'; c.font = `700 ${(13 * u).toFixed(2)}px ${G.FONT}`; c.textAlign = 'center'; c.fillText('Nhấp để nhỏ nước', x, y - 18 * u);
+        }
+      },
+      drawScreen(c) {
+        meter(c, 1036, 104, 220, `Độ bóng: lớp ${Math.min(z.layersToe, GOAL)}/${GOAL}`, Math.min(1, (z.layersToe + t.prog) / GOAL), '#2f6f8f');
+        meter(c, 1036, 162, 220, 'Sáp bị mờ', z.fog, '#c9473a');
+        tr.cursor(c);
+      },
     };
   };
 
@@ -468,170 +542,11 @@
     };
   };
 
-  // ===== 4. FILL cracks: spatula, let it dry, sandpaper =====
-  T.fill = (b, z) => {
-    const t = { used: false, last: null, dry: 0, sfxT: 0, wT: 0, dried: false };
-    const pts = () => z.cracks.flat();
-    const avg = () => pts().reduce((a, p) => a + p.l, 0) / pts().length;
-    const say = m => { if (G.time - t.wT > 1.6) { t.wT = G.time; G.ui.toast(m, 'warn'); } };
-    function finish() {
-      if (t.used && t.dry < 2) { say('Kem trám còn ướt, chờ khô đã.'); return; }
-      const P = pts(), err = P.reduce((a, p) => a + Math.abs(p.l - 1), 0) / P.length, lumps = P.filter(p => p.l > 1.2).length, holes = P.filter(p => p.l < 0.7).length;
-      b.finishTask(100 - err * 110 - lumps * 0.8 - holes * 0.8, `Độ phẳng ${Math.round((1 - err) * 100)}%, cộm ${lumps}, hở ${holes}.`);
-    }
-    const tr = G.mkTray(b, () => [
-      { k: 'spatula', name: 'Dao trám', sub: `kem còn ${sup('filler')}`, art: TA.spatula },
-      { k: 'sand', name: 'Giấy nhám', sub: 'mài chỗ cộm', art: TA.sand },
-    ], { right: () => '<button class="primary" id="fDone">Xong</button>', after: el => (el.querySelector('#fDone').onclick = finish) });
-    function work(a, w) {
-      const L = b.L(w), d = Math.hypot(w.x - a.x, w.y - a.y), sanding = tr.held === 'sand';
-      if (sanding && t.dry < 2) { say('Kem trám còn ướt, chà nhám bây giờ sẽ lem. Chờ khô đã.'); return; }
-      if (!sanding) { t.dry = 0; t.dried = false; }
-      pts().forEach(p => { const dd = Math.hypot(L.x - p.x, L.y - p.y); if (dd < (sanding ? 12 : 10)) { if (!sanding) p.l = Math.min(2, p.l + 0.09 * Math.min(d, 6)); else if (p.l > 0.97) p.l = Math.max(0.95, p.l - 0.08 * Math.min(d, 6)); } });
-      if (sanding) for (let k = 0; k < 2; k++) b.spawn({ x: w.x, y: w.y, vx: (Math.random() - 0.5) * 40, vy: -10 - Math.random() * 20, life: 0.4, r: 0.8, kind: 'dot', col: '#d8c8a8', g: 80 });
-      if (G.time - t.sfxT > 0.1) { t.sfxT = G.time; sanding ? SND.sand() : G.sfx.squeeze(); }
-    }
-    return {
-      z, hideCursor: () => !!tr.held,
-      begin() { b.focusZone(z, { max: 3.6, r: 0.05 }); b.hint('<b>Trám nứt</b><br>Cầm <b>dao trám</b>, gạt dọc các vết nứt cho <b>đầy vừa đủ</b>. Để kem tự khô, rồi dùng <b>giấy nhám</b> mài chỗ cộm.'); tr.render(); },
-      down(w) {
-        if (!tr.need()) return;
-        if (tr.held === 'spatula' && !t.used) { if (!useSupply('filler', 'kem trám da')) return; t.used = true; tr.render(); }
-        t.last = w; work(w, w);
-      },
-      move(w) { if (b.ptrDown && t.last && tr.held) { work(t.last, w); t.last = w; } },
-      up() { t.last = null; },
-      update(dt) {
-        if (t.used && avg() >= 0.9 && !(b.ptrDown && tr.held === 'spatula')) {
-          t.dry = Math.min(2, t.dry + dt);
-          if (t.dry >= 2 && !t.dried) { t.dried = true; G.sfx.pop(); b.hint('<b>Kem đã khô</b><br>Cầm <b>giấy nhám</b> mài những chỗ <b>cộm</b> cho phẳng với mặt da. Chỗ trám thiếu thì gạt thêm kem.'); }
-        }
-      },
-      drawScreen(c) { const P = pts(), lev = P.filter(p => p.l >= 0.85 && p.l <= 1.15).length / P.length; meter(c, 1036, 104, 220, 'Độ đầy vừa khít', lev, '#b08a5a'); if (t.used) meter(c, 1036, 162, 220, t.dry >= 2 ? 'Kem trám đã khô' : 'Kem trám đang khô', t.dry / 2, '#8a8070'); tr.cursor(c); },
-    };
-  };
-
-  // ===== 5. CONDITION: cloth + conditioner, circular rubbing =====
-  T.condition = (b, z) => {
-    const t = { used: false, eff: 0, lp: null, lh: null, turn: 0, mT: 0, fin: false };
-    const cov = () => z.cells.filter(c => c.m >= c.t * 0.85).length / z.cells.length;
-    const finish = () => { if (t.fin) return; t.fin = true; b.finishTask(cov() * 92 + 8 * Math.min(1, t.eff), `Phủ dưỡng ${Math.round(cov() * 100)}%.`); };
-    const tr = G.mkTray(b, () => [{ k: 'cond', name: 'Kem dưỡng da', sub: `còn ${sup('conditioner')}`, icon: c => TA.jar(c, '#f3e2b8'), art: c => TA.cloth(c, '#f3e2b8') }],
-      { right: () => '<span id="rnd"></span><button class="primary" id="cDone">Xong</button>', after: el => (el.querySelector('#cDone').onclick = finish) });
-    return {
-      z, hideCursor: () => !!tr.held,
-      begin() { wholeView(b, -0.04); b.hint('<b>Dưỡng da</b><br>Lấy <b>hũ kem dưỡng</b> trên khay, <b>xoa vòng tròn nhỏ</b> khắp thân giày. Vùng nếp gấp khô hơn, cần xoa kỹ hơn.'); tr.render(); },
-      down() { if (!tr.need()) return; if (!t.used) { if (!useSupply('conditioner', 'kem dưỡng da')) return; t.used = true; tr.render(); } t.lp = null; t.lh = null; },
-      move(w) {
-        if (!b.ptrDown || !t.used || !tr.held) return;
-        const e = circ(t, w); t.eff = t.eff * 0.9 + e * 0.1; const L = b.L(w);
-        z.cells.forEach(c => { const d = Math.hypot(c.x + 6 - L.x, c.y + 6 - L.y); if (d < 40) c.m = Math.min(1.8, c.m + 0.2 * e * (1 - d / 48)); });
-        if (Math.random() < 0.3) b.spawn({ x: w.x, y: w.y, vx: 0, vy: 0, life: 0.5, r: 3, kind: 'ring', col: '#f3e2b8' });
-      },
-      update(dt) { t.mT += dt; if (t.mT > 0.25) { t.mT = 0; const r = document.getElementById('rnd'); if (r && t.used) r.innerHTML = roundTag(t.eff); if (cov() >= 0.97 && !b.ptrDown) { SND.sparkle(); finish(); } } },
-      drawWorld(c) { if (!tr.held) return; const w = b.ptr; c.strokeStyle = 'rgba(255,255,255,.3)'; c.lineWidth = 1.2 / b.cam.z; A.circle(c, w.x, w.y, 36); c.stroke(); },
-      drawScreen(c) { meter(c, 1036, 104, 220, 'Da được dưỡng', cov(), '#c9963f'); tr.cursor(c); },
-    };
-  };
-
-  // ===== 6. CREAM polish colour: pick a tin =====
-  T.cream = (b, z) => {
-    const it = b.inst, t = { key: null, eff: 0, lp: null, lh: null, turn: 0, mT: 0, fin: false };
-    const cov = () => z.scuffs.reduce((a, s) => a + s.p, 0) / z.scuffs.length;
-    const judge = k => { if (k === 'neutral') return { ok: true, power: 0.55 }; const dE = G.deltaE(G.CREAMS[k].hex, it.color), Lc = G.lab(G.CREAMS[k].hex)[0], Ls = G.lab(it.color)[0]; return { ok: dE < 25 && Lc >= Ls - 6, power: 1, darker: Lc < Ls - 6 }; };
-    function finish() { if (t.fin || !t.key) return; t.fin = true; const j = judge(t.key); b.finishTask((j.ok ? 50 : j.darker ? 15 : 25) + cov() * 50, `${j.ok ? 'Màu xi hợp tông.' : j.darker ? 'Xi sậm hơn da: lem màu.' : 'Xi lệch màu.'} Phủ trầy ${Math.round(cov() * 100)}%.`); }
-    const tr = G.mkTray(b, () => { const own = G.state.creams || []; return Object.entries(G.CREAMS).map(([k, v]) => ({ k, name: v.name, sub: own.includes(k) ? (t.key === k ? 'đang dùng' : '') : 'chưa có', dis: !own.includes(k), icon: c => TA.tin(c, v.hex), art: c => TA.cloth(c, v.hex) })); }, {
-      right: () => `<span id="rnd"></span><button class="primary" id="kDone" ${t.key ? '' : 'disabled'}>Xong</button>`,
-      after: el => (el.querySelector('#kDone').onclick = finish),
-      onPick: k => { if (t.key === k) return; t.key = k; const j = judge(k); z.creamKey = k; z.creamOk = j.ok; G.ui.toast(`Xi kem <b>${G.CREAMS[k].name}</b>${j.darker ? ' — hơi sậm hơn màu da' : ''}`); },
-    });
-    return {
-      z, hideCursor: () => !!tr.held,
-      begin() { wholeView(b, 0.03); b.hint('<b>Lên màu bằng xi kem</b><br>Chọn <b>hộp xi</b> cùng tông hoặc nhạt hơn một chút so với màu da, rồi xoa vòng tròn lên các vết trầy.'); tr.render(); },
-      down() { t.lp = null; t.lh = null; tr.need(); },
-      move(w) {
-        if (!b.ptrDown || !tr.held) return; const e = circ(t, w); t.eff = t.eff * 0.9 + e * 0.1; const L = b.L(w), pw = judge(tr.held).power;
-        z.scuffs.forEach(s => { const mx = s.x + Math.cos(s.a) * s.l / 2, my = s.y + Math.sin(s.a) * s.l / 2; if (Math.hypot(L.x - mx, L.y - my) < 32) s.p = Math.min(1, s.p + 0.08 * e * pw); });
-      },
-      update(dt) { t.mT += dt; if (t.mT > 0.25) { t.mT = 0; const r = document.getElementById('rnd'); if (r && t.key) r.innerHTML = roundTag(t.eff); if (t.key && cov() >= 0.97 && !b.ptrDown) { SND.sparkle(); finish(); } } },
-      drawScreen(c) { meter(c, 1036, 104, 220, 'Phủ vết trầy', cov(), '#6b3a26'); tr.cursor(c); },
-    };
-  };
-
-  // ===== 7. SHINE: wax tin, dropper, horsehair brush =====
-  T.shine = (b, z) => {
-    const t = { used: false, prog: { toe: 0, heel: 0 }, wet: { toe: true, heel: true }, eff: 0, lp: null, lh: null, turn: 0, warned: false, mT: 0 };
-    const L2 = k => (k === 'toe' ? 'layersToe' : 'layersHeel');
-    const near = (k, L) => { const e = REG[k]; return ((L.x - e.x) / (e.rx * 1.4)) ** 2 + ((L.y - e.y) / (e.ry * 1.6)) ** 2 <= 1; };
-    function finish() {
-      const matte = (b.order.wishes || []).some(w => w.id === 'matte');
-      const q = (matte ? (z.layersToe >= 1 && z.layersToe <= 2 ? 45 : 15) : Math.min(z.layersToe, 7) / 6 * 45) + Math.min(z.layersHeel, 7) / 6 * 25 + z.buff * 20 + 10 - Math.min(1, z.flexWax) * 30;
-      b.finishTask(q, `Mũi ${z.layersToe} lớp, gót ${z.layersHeel} lớp, chải bóng ${Math.round(z.buff * 100)}%.`);
-    }
-    const tr = G.mkTray(b, () => [
-      { k: 'wax', name: 'Xi sáp', sub: `còn ${sup('wax')}`, icon: c => TA.tin(c, '#1f1c1a', 'XI SÁP'), art: c => TA.cloth(c, '#2a2522') },
-      { k: 'drop', name: 'Ống nhỏ giọt', sub: 'nhỏ nước', art: TA.dropper },
-      { k: 'horse', name: 'Bàn chải', sub: 'chải bóng', art: TA.horse },
-    ], { right: () => '<span id="rnd"></span><button class="primary" id="sDone">Xong</button>', after: el => (el.querySelector('#sDone').onclick = finish), onPick: k => { if (k === 'horse') b.hint('<b>Chải bóng</b><br>Giữ chuột và chải <b>thật nhanh</b> qua lại. Chải chậm không lên bóng.'); } });
-    return {
-      z, hideCursor: () => !!tr.held,
-      begin() { Object.assign(z, { layersToe: 0, layersHeel: 0, flexWax: 0, buff: 0 }); b.focusRect(b.inst.ox + 80, b.inst.oy + 300, 680, 130, { min: 1.2, max: 1.6 }); b.hint('<b>Đánh gương</b><br>Lấy <b>xi sáp</b>, xoa vòng tròn nhỏ ở mũi và gót (vòng nét vàng). Mỗi lớp xong, dùng <b>ống nhỏ giọt</b> nhỏ nước lên rồi xoa tiếp. Mục tiêu 6 lớp, cuối cùng cầm <b>bàn chải</b> chải nhanh. <b>Tránh vùng nếp gấp!</b>'); tr.render(); },
-      down(w) {
-        if (!tr.need()) return;
-        t.lp = null; t.lh = null;
-        if (tr.held === 'wax' && !t.used) { if (!useSupply('wax', 'xi sáp')) return; t.used = true; tr.render(); }
-        if (tr.held === 'drop') {
-          const L = b.L(w), k = ['toe', 'heel'].find(q => near(q, L));
-          if (!k) { G.ui.toast('Nhỏ nước lên <b>mũi</b> hoặc <b>gót</b> giày.'); return; }
-          t.wet[k] = true; G.sfx.drop();
-          for (let n = 0; n < 6; n++) b.spawn({ x: w.x + (Math.random() - 0.5) * 8, y: w.y - 4, vx: (Math.random() - 0.5) * 30, vy: 40 + Math.random() * 30, life: 0.45, r: 2, kind: 'dot', col: '#bfe3ff' });
-          b.spawn({ x: w.x, y: w.y, vx: 0, vy: 0, life: 0.6, r: 6, kind: 'ring', col: '#bfe3ff' });
-        }
-      },
-      move(w) {
-        if (!b.ptrDown) return;
-        const L = b.L(w);
-        if (tr.held === 'wax' && t.used) {
-          const e = circ(t, w); t.eff = t.eff * 0.9 + e * 0.1;
-          if (inEll(REG.flex, L.x, L.y)) { z.flexWax += 0.01; if (!t.warned && z.flexWax > 0.1) { t.warned = true; G.ui.toast('Đang đánh sáp vào <b>vùng nếp gấp</b>! Sáp ở đây sẽ nứt khi đi.', 'warn'); } return; }
-          for (const k of ['toe', 'heel']) {
-            if (!inEll(REG[k], L.x, L.y)) continue;
-            const slow = z[L2(k)] >= 2 && !t.wet[k] ? 0.25 : 1;
-            t.prog[k] += 0.03 * e * slow;
-            if (z[L2(k)] >= 2 && Math.random() < 0.14) SND.squeak(z[L2(k)]);
-            if (t.prog[k] >= 1) { t.prog[k] = 0; z[L2(k)]++; t.wet[k] = false; SND.ting(); stars(b, b.inst.ox + REG[k].x, b.inst.oy + REG[k].y, 5, REG[k].rx * 1.4); if (z[L2(k)] === 2) G.ui.toast('Từ lớp này, mỗi lớp xong hãy dùng <b>ống nhỏ giọt</b> nhỏ nước để lớp sau lên bóng nhanh.', 'tip'); if (z[L2(k)] === 6) G.ui.toast(`<b>${k === 'toe' ? 'Mũi' : 'Gót'} giày đã bóng như gương!</b>`, 'good'); }
-          }
-        } else if (tr.held === 'horse') {
-          if ((b.ptrSpeed || 0) > 380) { z.buff = Math.min(1, z.buff + 0.018); if (G.time - (t.bT || 0) > 0.07) { t.bT = G.time; SND.bristle(1); if (Math.random() < 0.3) { const e = Math.random() < 0.6 ? REG.toe : REG.heel; b.spawn({ x: b.inst.ox + e.x + (Math.random() - 0.5) * e.rx, y: b.inst.oy + e.y + (Math.random() - 0.5) * e.ry, vx: 0, vy: 0, life: 0.6, r: 3, kind: 'star' }); } } }
-        }
-      },
-      update(dt) { t.mT += dt; if (t.mT > 0.25) { t.mT = 0; const r = document.getElementById('rnd'); if (r && t.used) r.innerHTML = roundTag(t.eff); } },
-      drawWorld(c) {
-        const it = b.inst;
-        if (tr.held !== 'wax' && tr.held !== 'drop') return;
-        c.save(); c.setLineDash([5, 4]); c.lineWidth = 1.2;
-        c.strokeStyle = 'rgba(255,215,120,.8)'; [REG.toe, REG.heel].forEach(e => { c.beginPath(); c.ellipse(it.ox + e.x, it.oy + e.y, e.rx, e.ry, 0, 0, 7); c.stroke(); });
-        c.strokeStyle = 'rgba(230,80,60,.8)'; const f = REG.flex; c.beginPath(); c.ellipse(it.ox + f.x, it.oy + f.y, f.rx, f.ry, 0, 0, 7); c.stroke(); c.restore();
-        c.fillStyle = 'rgba(230,80,60,.9)'; c.font = `700 9px ${G.FONT}`; c.textAlign = 'center'; c.fillText('VÙNG GẬP', it.ox + f.x, it.oy + f.y - f.ry - 4);
-        ['toe', 'heel'].forEach(k => { if (!t.wet[k] || z[L2(k)] < 2) return; const e = REG[k], x = it.ox + e.x + e.rx * 0.6, y = it.oy + e.y - e.ry - 6; c.fillStyle = '#7cc4f0'; c.beginPath(); c.moveTo(x, y - 7); c.quadraticCurveTo(x + 5, y, x, y + 3); c.quadraticCurveTo(x - 5, y, x, y - 7); c.fill(); });
-      },
-      drawScreen(c) {
-        const lab = k => `${k === 'toe' ? 'Mũi' : 'Gót'}: lớp ${z[L2(k)]}/6${!t.wet[k] && z[L2(k)] >= 2 ? ' · cần nhỏ nước' : ''}`;
-        meter(c, 1036, 104, 220, lab('toe'), Math.min(1, (z.layersToe + t.prog.toe) / 6), '#2f6f8f');
-        meter(c, 1036, 162, 220, lab('heel'), Math.min(1, (z.layersHeel + t.prog.heel) / 6), '#2f6f8f');
-        meter(c, 1036, 220, 220, 'Chải bóng', z.buff, '#5a8faf');
-        tr.cursor(c);
-      },
-    };
-  };
-
   // ---------- shop integration ----------
   D.STORE = [
-    { key: 'saddle', name: 'Xà phòng yên ngựa', desc: 'Tẩy bẩn và lớp xi cũ trên da', price: 35000, qty: 3 },
+    { key: 'saddle', name: 'Xà phòng yên ngựa', desc: 'Tắm giày da: tẩy bụi, xi cũ, vết muối', price: 35000, qty: 3 },
     { key: 'vinegar', name: 'Nước pha giấm', desc: 'Tẩy vết muối, ố nước', price: 15000, qty: 3 },
     { key: 'powder', name: 'Bột vệ sinh khử mùi', desc: 'Rắc bên trong giày', price: 20000, qty: 3 },
-    { key: 'filler', name: 'Kem trám da', desc: 'Lấp vết nứt, lỗ nhỏ', price: 40000, qty: 2 },
-    { key: 'conditioner', name: 'Kem dưỡng da', desc: 'Làm mềm, nuôi da', price: 40000, qty: 3 },
     { key: 'wax', name: 'Xi sáp', desc: 'Đánh bóng, đánh gương', price: 45000, qty: 3 },
   ];
   D.storeHtml = s => D.STORE.map(it => `<div class="srow"><div><b>${it.name}</b><small>${it.desc} · đang có ${s.supplies[it.key] || 0}</small></div><span class="price">${G.money(it.price)}<small> / ${it.qty} lần</small></span><button class="primary sm" data-dbuy="${it.key}" ${s.money < it.price ? 'disabled' : ''}>Mua</button></div>`).join('')
@@ -641,7 +556,7 @@
   D.unlock = s => {
     if (s.dressUnlocked) return false;
     s.dressUnlocked = true; s.creams = ['black', 'darkbrown'];
-    ['saddle', 'vinegar', 'powder', 'filler', 'conditioner', 'wax'].forEach(k => (s.supplies[k] = (s.supplies[k] || 0) + (k === 'filler' ? 1 : 2)));
+    ['saddle', 'vinegar', 'powder', 'wax'].forEach(k => (s.supplies[k] = (s.supplies[k] || 0) + 2));
     return true;
   };
   D.addToDay = (s, types, r) => {
@@ -677,12 +592,11 @@
     G.ARC['Anh Quân'] = ['Tháng sau mình cưới, muốn đôi giày này thật chỉn chu.', { good: 'Đám cưới ai cũng khen giày bóng như gương! Vợ mình còn hỏi đánh ở đâu.', bad: 'Hôm cưới giày hơi xỉn, chụp ảnh thấy rõ luôn...' }];
     G.ARC['Thầy Phúc'] = ['Đôi này thầy đi dạy mỗi ngày, đi bộ cũng nhiều.', { good: 'Học trò khen giày thầy mới, thầy vui lắm.', bad: 'Đi được ít hôm da lại khô cứng...' }];
     G.PITCH['Anh Quân'] = 0.95; G.PITCH['Thầy Phúc'] = 0.8;
-    G.addWish('shine', { id: 'mirror', text: 'Mũi giày phải bóng như gương, soi được mặt luôn nhé.', clarify: 'Đánh xi sáp nhiều lớp mỏng ở mũi (từ 6 lớp), nhớ nhỏ nước.', fail: 'Mũi giày chưa bóng như gương mình mong...', check: z => z.layersToe >= 6 });
-    G.addWish('shine', { id: 'matte', text: 'Đừng đánh bóng loáng quá, mình thích kiểu mờ tự nhiên.', clarify: 'Chỉ cần vài lớp sáp mỏng (tối đa 2 lớp), đừng đánh gương.', fail: 'Bóng loáng quá, không đúng kiểu mình thích...', check: z => z.layersToe <= 2 });
+    G.addWish('shine', { id: 'mirror', text: 'Mũi giày phải bóng như gương, soi được mặt luôn nhé.', clarify: 'Đánh đủ 6 lớp sáp ở mũi giày, xoay chậm và nhỏ nước giữa các lớp.', fail: 'Mũi giày chưa bóng như gương mình mong...', check: z => z.layersToe >= 6 });
+    G.addWish('shine', { id: 'matte', text: 'Đừng đánh bóng loáng quá, mình thích kiểu mờ tự nhiên.', clarify: 'Chỉ đánh 1-2 lớp sáp rồi dừng, đừng đánh gương.', fail: 'Bóng loáng quá, không đúng kiểu mình thích...', check: z => z.layersToe <= 2 });
     G.addWish('cream', { id: 'keepcolor', text: 'Giữ đúng màu da cũ nhé, đừng làm sậm đi.', clarify: 'Chọn xi kem cùng tông hoặc nhạt hơn một chút.', fail: 'Màu giày bị sậm đi rồi...', check: z => z.creamOk });
-    G.addWish('cond', { id: 'soft', text: 'Da cứng quá, làm sao cho nó mềm lại giúp mình.', clarify: 'Dưỡng da thật kỹ, nhất là chỗ nếp gấp.', fail: 'Da vẫn còn cứng...', check: z => z.quality >= 80 });
     G.addWish('inside', { id: 'fresh', text: 'Bên trong hơi... có mùi, xử lý giúp mình với.', clarify: 'Rắc bột khử mùi rồi lắc sạch ra.', fail: 'Bên trong vẫn còn mùi...', check: z => z.quality >= 75 });
-    G.search.add({ id: 'proc', site: 'thomayviet.vn · Diễn đàn Thợ May Việt', title: 'Quy trình phục hồi giày da của thợ lâu năm', keys: ['quy trinh', 'phuc hoi giay', 'giay da', 'giay tay', 'giay au', 'thu tu'], snippet: 'Tháo dây, đặt form → chải bụi → tẩy xi cũ → vệ sinh trong → trám → dưỡng → xi kem → đánh bóng...', body: ['Thứ tự chuẩn: <b>1.</b> Tháo dây, đặt cây giữ form. <b>2.</b> Chải bụi (cả đường may viền đế). <b>3.</b> Tẩy xi cũ / vết muối. <b>4.</b> Vệ sinh bên trong (có thể làm sau bước 1). <b>5.</b> Trám vết nứt. <b>6.</b> Dưỡng da. <b>7.</b> Lên màu xi kem. <b>8.</b> Đánh bóng, đánh gương.', 'Sai thứ tự sẽ phản tác dụng: đánh xi đè lên xi cũ thì không bám, lên màu trước khi trám thì vết trám lộ màu, dùng cồn hay giấm mà không dưỡng lại thì da nứt.'], learn: { proc: true } });
+    G.search.add({ id: 'proc', site: 'thomayviet.vn · Diễn đàn Thợ May Việt', title: 'Phục hồi giày da trong 3 bước', keys: ['quy trinh', 'phuc hoi giay', 'giay da', 'giay tay', 'giay au', 'thu tu'], snippet: 'Tắm giày bằng bọt xà phòng yên ngựa → lên màu xi kem → đánh gương mũi giày...', body: ['<b>1. Tắm giày:</b> chà xà phòng yên ngựa cho nổi bọt, rồi lau khăn ẩm. Bọt cuốn theo bụi, xi cũ và vết muối.', '<b>2. Lên màu:</b> chọn xi kem cùng tông hoặc nhạt hơn màu da một chút, xoa vòng tròn khắp giày.', '<b>3. Đánh gương:</b> xoay chậm, đều trên mũi giày; mỗi lớp xong nhỏ một giọt nước. Khoảng 6 lớp là soi được mặt.'], learn: {} });
     G.search.add({ id: 'oldwax', site: 'meonha.vn · Góc Mẹo Nhà', title: 'Tẩy lớp xi cũ đóng mảng trên giày da', keys: ['xi cu', 'dong mang', 'tay xi', 'lop xi'], snippet: 'Xà phòng yên ngựa (saddle soap) làm mềm và lấy đi lớp xi cũ...', body: ['Lớp xi cũ tẩy tốt nhất bằng <b>xà phòng yên ngựa</b>. Cồn cũng tẩy được nhưng làm da khô, phải dưỡng lại kỹ.', 'Nước lã gần như vô tác dụng với sáp.'], learn: { stain: ['oldwax', { saddle: 'good', alcohol: 'ok', water: 'bad' }] } });
     G.search.add({ id: 'salt', site: 'meonha.vn · Góc Mẹo Nhà', title: 'Vết muối trắng trên giày da sau mùa mưa', keys: ['vet muoi', 'muoi trang', 'o nuoc', 'nuoc mua', 'giam'], snippet: 'Khăn ẩm pha giấm loãng hòa tan muối, sau đó bắt buộc dưỡng da...', body: ['Vết muối tan trong <b>nước pha giấm</b>. Xà phòng yên ngựa chỉ đỡ một phần.', 'Giấm làm da khô: luôn <b>dưỡng da</b> ngay sau đó.'], learn: { stain: ['salt', { vinegar: 'good', saddle: 'ok', alcohol: 'bad' }] } });
     G.search.add({ id: 'mirror', site: 'thoitrangtre.vn', title: 'Đánh giày bóng như gương: bí quyết nhiều lớp mỏng', keys: ['danh guong', 'bong nhu guong', 'mirror', 'xi sap', 'danh bong'], snippet: 'Khoảng 6-7 lớp sáp mỏng ở mũi và gót, nhỏ nước giữa các lớp...', body: ['Đánh gương chỉ ở <b>mũi và gót</b>, khoảng <b>6-7 lớp sáp mỏng</b>, nhỏ vài giọt nước giữa các lớp.', '<b>Tuyệt đối không</b> đánh sáp dày ở vùng nếp gấp: sáp sẽ nứt khi đi.', 'Cuối cùng chải thật nhanh bằng bàn chải lông ngựa.'], learn: {} });
