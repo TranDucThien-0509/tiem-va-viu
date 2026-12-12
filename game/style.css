@@ -329,3 +329,35 @@ button.wide { width: 100%; margin-top: 12px; }
 
 .sevchip { display: inline-block; font-size: 11px; font-weight: 800; padding: 1px 8px; border-radius: 10px; margin-left: 6px; vertical-align: 1px; }
 .sev-light { background: #dff3d8; color: #2f7a3f; } .sev-mid { background: #fff0c8; color: #8a6420; } .sev-heavy { background: #ffd9d0; color: #a83a2a; } .sev-beyond { background: #3b2a1e; color: #fff; }
+
+/* ---------- paper job sheet ---------- */
+.sheet.paper { background-color: #fffdf4; border-radius: 4px 4px 10px 4px; transform: rotate(-1.2deg); padding: 22px 16px 14px 34px;
+  background-image: linear-gradient(90deg, transparent 24px, rgba(214,80,70,.45) 24px, rgba(214,80,70,.45) 26px, transparent 26px),
+    repeating-linear-gradient(180deg, transparent 0 27px, rgba(70,120,180,.22) 27px 28px);
+  box-shadow: 0 12px 26px rgba(30,15,5,.38), inset 0 0 40px rgba(200,170,110,.12); overflow: visible; }
+.ptape { position: absolute; top: -10px; left: 50%; width: 92px; height: 24px; margin-left: -46px; transform: rotate(2deg); background: rgba(240,220,150,.78); box-shadow: 0 1px 3px rgba(0,0,0,.15); }
+.sheet.paper .sheet-h small { font-family: 'Patrick Hand', 'Be Vietnam Pro', cursive; font-size: 14px; letter-spacing: 1px; color: #b0412f; font-weight: 400; }
+.sheet.paper .sheet-h h3 { font-family: 'Patrick Hand', 'Be Vietnam Pro', cursive; font-size: 28px; font-weight: 400; color: #23324f; margin: 0; }
+.sheet.paper .sheet-h p { font-family: 'Patrick Hand', 'Be Vietnam Pro', cursive; font-size: 17px; color: #3a4a66; }
+.sheet.paper .sheet-h p b { font-weight: 400; }
+.sheet.paper .wishnote { background: none; border: none; padding: 2px 0 6px; margin: 2px 0 8px; }
+.sheet.paper .wishnote small { font-family: 'Patrick Hand', cursive; font-size: 16px; letter-spacing: 0; font-weight: 400; color: #b0412f; }
+.sheet.paper .wishnote p { font-family: 'Patrick Hand', 'Be Vietnam Pro', cursive; font-style: normal; font-size: 18px; line-height: 1.3; color: #23324f; }
+.sheet.paper .wishnote em { font-family: 'Patrick Hand', cursive; font-size: 15px; color: #5d6b84; }
+.sheet.paper .zlist { gap: 0; }
+.prow { position: relative; display: flex; align-items: center; gap: 10px; min-height: 28px; padding: 3px 4px; cursor: pointer; font-family: 'Patrick Hand', 'Be Vietnam Pro', cursive; font-size: 20px; color: #23324f; border-radius: 4px; }
+.prow:hover { background: rgba(255,214,120,.28); }
+.pbox { width: 18px; height: 18px; flex: none; border: 2px solid #23324f; border-radius: 3px; transform: rotate(-3deg); position: relative; }
+.pbox svg { position: absolute; left: -4px; top: -10px; width: 28px; height: 28px; fill: none; stroke: #c9362b; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
+.ptxt { position: relative; flex: 1; line-height: 1.15; }
+.pstrike { position: absolute; left: -2px; top: 50%; width: calc(100% + 4px); height: 10px; margin-top: -4px; fill: none; stroke: #c9362b; stroke-width: 2.4; stroke-linecap: round; display: none; }
+.prow.done .pstrike { display: block; }
+.prow.done .ptxt { color: rgba(35,50,79,.55); }
+.pq { font-size: 18px; color: #c9362b; transform: rotate(-6deg); }
+.prow.done:hover { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Cg transform='rotate(-35 16 16)'%3E%3Crect x='9' y='4' width='14' height='24' rx='3' fill='%23f2a0a8'/%3E%3Crect x='9' y='18' width='14' height='10' rx='3' fill='%23e9e4da'/%3E%3C/g%3E%3C/svg%3E") 6 26, pointer; }
+.prow.erasing .pbox svg, .prow.erasing .pstrike, .prow.erasing .pq { animation: perase .4s forwards; }
+@keyframes perase { 0% { opacity: 1; filter: blur(0); } 60% { opacity: .35; filter: blur(1px); } 100% { opacity: 0; filter: blur(2px); } }
+.sheet.paper .pstamp { font-family: 'Patrick Hand', 'Be Vietnam Pro', cursive; font-size: 20px; font-weight: 400; background: transparent; color: #2f7d4f; box-shadow: inset 0 0 0 2.5px #2f7d4f; border-radius: 8px; transform: rotate(-1.5deg); }
+.sheet.paper .pstamp:not(:disabled):hover { background: rgba(47,125,79,.1); }
+.sheet.paper .pstamp:disabled { color: rgba(35,50,79,.35); box-shadow: inset 0 0 0 2px rgba(35,50,79,.2); background: transparent; }
+.sheet.paper .req.sm { background: #fff3a8; transform: rotate(1deg); box-shadow: 0 2px 4px rgba(0,0,0,.12); border: none; }

@@ -122,18 +122,25 @@
     sheet() {
       G.ui.clear();
       const it = this.inst, o = this.order, vis = z => z.found !== false, all = it.zones.filter(vis).every(z => z.done);
-      const rows = it.zones.map((z, i) => !vis(z) ? '' : `<div class="zrow ${z.done ? 'done' : ''}" data-i="${i}"><span class="zi" style="--c:${G.TASK_COLOR[z.task]}">${G.TASK_SVG[z.task]}</span><div class="zt"><b>${z.label}</b><small>${z.done ? 'Xong · chất lượng ' + z.quality + '%' : G.TASK_NAME[z.task]}</small></div><span class="zs">›</span></div>`).join('');
+      // a paper job sheet: each damage is a handwritten line; done = ticked + crossed out in red pen; click a done line to rub it out and redo
+      const TICK = '<svg viewBox="0 0 24 24"><path d="M4 13c3 2 5 5 6 7c2-7 6-12 11-16"/></svg>', STRIKE = '<svg class="pstrike" viewBox="0 0 100 10" preserveAspectRatio="none"><path d="M1 6C20 3 35 8 55 5S85 4 99 6"/></svg>';
+      const rows = it.zones.map((z, i) => !vis(z) ? '' : `<div class="prow ${z.done ? 'done' : ''}" data-i="${i}" title="${z.done ? 'Bấm để tẩy và làm lại' : G.TASK_NAME[z.task]}"><span class="pbox">${z.done ? TICK : ''}</span><span class="ptxt">${z.label}${STRIKE}</span>${z.done ? `<span class="pq">${z.quality}%</span>` : ''}</div>`).join('');
       const retHtml = o.returnKind ? `<div class="req sm"><b>${(G.career && G.career.RETURN_NAME[o.returnKind]) || 'Khách quay lại'}</b><span>Cần làm lại: ${(o.resetLabels || []).join(', ')}</span></div>` : '';
-      const reqHtml = (G.ITEMS[it.type].steps ? '<p class="procnote">Thợ giỏi biết việc nào nên làm trước. Làm theo thứ tự hợp lý thì đồ đẹp hơn và khách trả nhiều hơn.</p>' : G.ITEMS[it.type].suede ? '<p class="procnote">Giày da cần làm <b>đúng thứ tự</b>. Danh sách dưới đây không xếp theo thứ tự: bạn tự quyết, làm sai quy trình sẽ bị trừ điểm khi giao.</p>' : '') + retHtml + (o.req && G.REQS ? `<div class="req sm"><b>${G.REQS[o.req].name}</b><span>${G.REQS[o.req].desc}</span></div>` : '') + this.wishHtml();
-      const el = G.ui.add(`<div class="panel sheet"><div class="sheet-h"><small>PHIẾU SỬA CHỮA · #${o.id}</small><h3>${it.name}</h3><p>Khách: <b>${o.customer.name}</b> · màu ${it.colorName}</p>${reqHtml}</div><div class="zlist">${rows}</div><button class="primary wide" id="bDone" ${all ? '' : 'disabled'}>Hoàn tất & gói hàng</button></div>`);
-      el.querySelectorAll('.zrow').forEach(r => (r.onclick = () => this.openZone(it.zones[+r.dataset.i])));
+      const reqHtml = retHtml + (o.req && G.REQS ? `<div class="req sm"><b>${G.REQS[o.req].name}</b><span>${G.REQS[o.req].desc}</span></div>` : '') + this.wishHtml();
+      const el = G.ui.add(`<div class="panel sheet paper"><span class="ptape"></span><div class="sheet-h"><small>PHIẾU SỬA CHỮA · #${o.id}</small><h3>${it.name}</h3><p>Khách: <b>${o.customer.name}</b> · màu ${it.colorName}</p>${reqHtml}</div><div class="zlist">${rows}</div><button class="primary wide pstamp" id="bDone" ${all ? '' : 'disabled'}>Hoàn tất & gói hàng</button></div>`);
+      el.querySelectorAll('.prow').forEach(r => (r.onclick = () => {
+        const z = it.zones[+r.dataset.i];
+        if (!z.done) return this.openZone(z);
+        if (this.camTo || r.classList.contains('erasing')) return;
+        r.classList.add('erasing'); G.sfx.snap(); setTimeout(() => this.openZone(z), 420); // rub out the tick and strike, then redo
+      }));
       el.querySelector('#bDone').onclick = () => this.complete();
       const back = G.ui.add('<button class="backbtn" id="bBack">← Về cửa hàng</button>');
       back.onclick = () => G.transition(() => G.setScene(G.Shop));
     },
     wishHtml() {
       const w = this.order.wishes || [];
-      return w.length ? `<div class="wishnote"><small>LỜI DẶN CỦA KHÁCH</small>${w.map(x => `<p>“${x.text}”</p>${this.order.asked && x.clarify ? `<em>${x.clarify}</em>` : ''}`).join('')}</div>` : '';
+      return w.length ? `<div class="wishnote"><small>Lời dặn của khách</small>${w.map(x => `<p>“${x.text}”</p>${this.order.asked && x.clarify ? `<em>${x.clarify}</em>` : ''}`).join('')}</div>` : '';
     },
     // click a finished job to redo it right away (no separate "Làm lại" button)
     openZone(z) {
