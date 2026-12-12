@@ -181,6 +181,7 @@
     c.fillStyle = '#2a2725'; for (let x = 90; x < 710; x += 16) c.fillRect(x, 440, 9, 8);
     c.restore();
   }
+  const toeCap = c => { c.beginPath(); c.moveTo(580, 276); c.quadraticCurveTo(700, 300, 724, 372); c.lineTo(724, 390); c.lineTo(640, 386); c.quadraticCurveTo(610, 330, 580, 276); c.closePath(); };
   function drawSneaker(c, it) {
     const col = it.color, pat = A.mesh(col), dk = G.shade(col, -0.3), lt = G.shade(col, 0.3);
     const sole = it.zones.find(z => z.type === 'sole'), ang = sole ? sole.open * 0.075 : 0, P = sole ? sole.pivot : [440, 370];
@@ -194,8 +195,7 @@
     c.beginPath(); c.moveTo(70, 370); c.lineTo(66, 262); c.quadraticCurveTo(66, 200, 100, 178); c.quadraticCurveTo(150, 250, 170, 372); c.closePath();
     c.fillStyle = dk; c.fill(); stitchLine(c, [[96, 186], [140, 260], [158, 368]], lt, 1.3);
     // toe cap
-    c.beginPath(); c.moveTo(580, 276); c.quadraticCurveTo(700, 300, 724, 372); c.lineTo(724, 390); c.lineTo(640, 386); c.quadraticCurveTo(610, 330, 580, 276); c.closePath();
-    c.fillStyle = 'rgba(255,255,255,.1)'; c.fill(); stitchLine(c, [[586, 284], [616, 334], [640, 380]], lt, 1.3);
+    toeCap(c); c.fillStyle = 'rgba(255,255,255,.1)'; c.fill(); stitchLine(c, [[586, 284], [616, 334], [640, 380]], lt, 1.3);
     // side stripe
     c.beginPath(); c.moveTo(170, 352); c.quadraticCurveTo(330, 330, 520, 250); c.lineTo(540, 268); c.quadraticCurveTo(360, 352, 190, 372); c.closePath();
     c.fillStyle = '#f4f1ea'; c.fill(); c.strokeStyle = 'rgba(0,0,0,.15)'; c.lineWidth = 1; c.stroke();
@@ -404,6 +404,7 @@
     x.fillStyle = A.mesh('rgba(0,0,0,0)'); x.fillRect(bb.x, bb.y, bb.w, bb.h);
     const ug = x.createLinearGradient(0, 110, 0, 390); ug.addColorStop(0, 'rgba(255,255,255,.12)'); ug.addColorStop(0.6, 'rgba(0,0,0,0)'); ug.addColorStop(1, 'rgba(0,0,0,.25)');
     x.fillStyle = ug; x.fillRect(bb.x, bb.y, bb.w, bb.h);
+    toeCap(x); x.fillStyle = 'rgba(255,255,255,.1)'; x.fill();
     x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'destination-in'; x.drawImage(pc, 0, 0);
     c.drawImage(z.meshTmp, bb.x, bb.y, bb.w, bb.h);
   }

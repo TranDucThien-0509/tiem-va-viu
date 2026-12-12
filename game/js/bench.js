@@ -3,6 +3,8 @@
   'use strict';
   const A = G.art, ST = G.ST;
   let woodCanvas = null;
+  // quality is shown as a word, never a number
+  G.grade = q => (q >= 90 ? 'Xuất sắc' : q >= 75 ? 'Tốt' : q >= 55 ? 'Tạm được' : 'Chưa đạt');
 
   // ---------- static bench world ----------
   function drawMat(c) {
@@ -124,7 +126,7 @@
       const it = this.inst, o = this.order, vis = z => z.found !== false, all = it.zones.filter(vis).every(z => z.done);
       // a paper job sheet: each damage is a handwritten line; done = ticked + crossed out in red pen; click a done line to rub it out and redo
       const TICK = '<svg viewBox="0 0 24 24"><path d="M4 13c3 2 5 5 6 7c2-7 6-12 11-16"/></svg>', STRIKE = '<svg class="pstrike" viewBox="0 0 100 10" preserveAspectRatio="none"><path d="M1 6C20 3 35 8 55 5S85 4 99 6"/></svg>';
-      const rows = it.zones.map((z, i) => !vis(z) ? '' : `<div class="prow ${z.done ? 'done' : ''}" data-i="${i}" title="${z.done ? 'Bấm để tẩy và làm lại' : G.TASK_NAME[z.task]}"><span class="pbox">${z.done ? TICK : ''}</span><span class="ptxt">${z.label}${STRIKE}</span>${z.done ? `<span class="pq">${z.quality}%</span>` : ''}</div>`).join('');
+      const rows = it.zones.map((z, i) => !vis(z) ? '' : `<div class="prow ${z.done ? 'done' : ''}" data-i="${i}" title="${z.done ? 'Bấm để tẩy và làm lại' : G.TASK_NAME[z.task]}"><span class="pbox">${z.done ? TICK : ''}</span><span class="ptxt">${z.label}${STRIKE}</span>${z.done ? `<span class="pq">${G.grade(z.quality)}</span>` : ''}</div>`).join('');
       const retHtml = o.returnKind ? `<div class="req sm"><b>${(G.career && G.career.RETURN_NAME[o.returnKind]) || 'Khách quay lại'}</b><span>Cần làm lại: ${(o.resetLabels || []).join(', ')}</span></div>` : '';
       const reqHtml = retHtml + (o.req && G.REQS ? `<div class="req sm"><b>${G.REQS[o.req].name}</b><span>${G.REQS[o.req].desc}</span></div>` : '') + this.wishHtml();
       const el = G.ui.add(`<div class="panel sheet paper"><span class="ptape"></span><div class="sheet-h"><small>PHIẾU SỬA CHỮA · #${o.id}</small><h3>${it.name}</h3><p>Khách: <b>${o.customer.name}</b> · màu ${it.colorName}</p>${reqHtml}</div><div class="zlist">${rows}</div><button class="primary wide pstamp" id="bDone" ${all ? '' : 'disabled'}>Hoàn tất & gói hàng</button></div>`);
@@ -145,7 +147,7 @@
     // click a finished job to redo it right away (no separate "Làm lại" button)
     openZone(z) {
       if (this.camTo || !z) return;
-      if (z.done) { const oldQ = z.quality; G.resetZone(z); G.sfx.snap(); G.ui.toast(`Làm lại <b>${z.label}</b> (lần trước ${oldQ}%)`); G.log('redo', { order: this.order.id, item: this.inst.type, zone: z.label, oldQ }); }
+      if (z.done) { const oldQ = z.quality; G.resetZone(z); G.sfx.snap(); G.ui.toast(`Làm lại <b>${z.label}</b>`); G.log('redo', { order: this.order.id, item: this.inst.type, zone: z.label, oldQ }); }
       this.startTask(z);
     },
     startTask(z) {
@@ -162,7 +164,9 @@
       const z = this.task.z; z.done = true; z.quality = Math.round(G.clamp(q, 0, 100)); z.seq = (this.inst.seqCounter = (this.inst.seqCounter || 0) + 1); this.task = null; G.cursor('default');
       G.log('task', { order: this.order.id, item: this.inst.type, task: z.task, zone: z.label, quality: z.quality, seconds: Math.round((performance.now() - this.taskStart) / 100) / 10, note: note || '' });
       G.sfx.success();
-      G.ui.toast(`<b>${z.label}</b> · chất lượng <b>${z.quality}%</b>${note ? `<br><small>${note}</small>` : ''}`, z.quality >= 80 ? 'good' : z.quality >= 55 ? '' : 'warn');
+      // no percentages on screen (only the colour match while mixing paint): drop the "... 87%" clauses from the note
+      const nt = (note || '').split(/(?<=[.,])\s*/).filter(s => !/\d\s*%/.test(s)).join(' ').replace(/,\s*$/, '.').trim();
+      G.ui.toast(`<b>${z.label}</b> · <b>${G.grade(z.quality)}</b>${nt ? `<br><small>${nt}</small>` : ''}`, z.quality >= 80 ? 'good' : z.quality >= 55 ? '' : 'warn');
       this.ptrDown = false;
       setTimeout(() => { this.moveCam(ST.overview, 0.9); this.sheet(); }, 450);
     },
@@ -177,14 +181,14 @@
         const st = fz.filter(z => z.step).sort((a, b) => a.seq - b.seq); let bad = 0;
         for (let i = 0; i < st.length; i++) for (let j = i + 1; j < st.length; j++) if (st[i].step > st[j].step) bad++;
         const bonus = bad ? -Math.min(12, bad * 3) : 8; q = G.clamp(q + bonus, 0, 100);
-        orderHtml = `<div class="proc"><div class="${bad ? 'pbad' : 'pok'}">${bad ? `✗ Thứ tự làm chưa hợp lý (${bad} chỗ): ${bonus}% chất lượng` : '✓ Làm theo thứ tự hợp lý: +8% chất lượng'}</div></div>`;
+        orderHtml = `<div class="proc"><div class="${bad ? 'pbad' : 'pok'}">${bad ? `✗ Thứ tự làm chưa hợp lý (${bad} chỗ), đồ kém đẹp hơn` : '✓ Làm theo thứ tự hợp lý, đồ đẹp hơn'}</div></div>`;
       }
       this.order.quality = q; this.order.status = 'ready';
       this.order.after = G.snapshot(it); if (G.dayState) this.order.doneAt = G.dayState.elapsed;
       G.log('complete', { order: this.order.id, item: it.type, quality: q });
       G.sfx.success();
       const ba = this.order.before ? `<div class="ba"><figure><img src="${this.order.before}"><figcaption>Trước</figcaption></figure><figure><img src="${this.order.after}"><figcaption>Sau</figcaption></figure></div>` : '';
-      const m = G.ui.modal(`<h2>Đã sửa xong ${it.name.toLowerCase()}</h2>${ba}<div class="qbig ${q >= 80 ? 'good' : q >= 55 ? 'mid' : 'bad'}">${q}%</div><ul class="qlist">${fz.map(z => `<li><span>${z.label}</span><b>${z.quality}%</b></li>`).join('')}</ul>${procHtml}${orderHtml}<p class="muted">Gói hàng xong. Khách <b>${this.order.customer.name}</b> sẽ ra quầy nhận đồ.</p><div class="row"><button class="primary" id="cOk">Về cửa hàng</button></div>`);
+      const m = G.ui.modal(`<h2>Đã sửa xong ${it.name.toLowerCase()}</h2>${ba}<div class="qbig ${q >= 80 ? 'good' : q >= 55 ? 'mid' : 'bad'}">${G.grade(q)}</div><ul class="qlist">${fz.map(z => `<li><span>${z.label}</span><b>${G.grade(z.quality)}</b></li>`).join('')}</ul>${procHtml}${orderHtml}<p class="muted">Gói hàng xong. Khách <b>${this.order.customer.name}</b> sẽ ra quầy nhận đồ.</p><div class="row"><button class="primary" id="cOk">Về cửa hàng</button></div>`);
       m.querySelector('#cOk').onclick = () => { G.ui.closeModal(); G.transition(() => G.setScene(G.Shop)); };
     },
     // ---------- 5. diagnosis: magnifier + flashlight ----------

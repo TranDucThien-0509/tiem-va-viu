@@ -66,7 +66,7 @@
     return `<div class="jgrid">${G.CUSTOMERS.map((c, i) => {
       const m = G.state.mem[c.name];
       if (!m || (!m.visits && !(m.told || []).length && !(m.notes || []).length)) return `<div class="jcust unknown"><div class="jpor q">?</div><div><b>???</b><small>Chưa phục vụ</small></div></div>`;
-      return `<div class="jcust"><div class="jpor" data-i="${i}"></div><div><b>${c.name}</b><small>${c.role} · ${m.visits ? `đã ghé ${m.visits} lần · lần gần nhất ${m.lastQ}%` : 'đang phục vụ lần đầu'}</small>
+      return `<div class="jcust"><div class="jpor" data-i="${i}"></div><div><b>${c.name}</b><small>${c.role} · ${m.visits ? `đã ghé ${m.visits} lần · lần gần nhất ${G.grade(m.lastQ).toLowerCase()}` : 'đang phục vụ lần đầu'}</small>
         <div class="jtags">${(m.notes || []).map(n => `<span class="jtag">${n}</span>`).join('') || '<span class="jtag dim">Chưa rõ sở thích</span>'}</div>
         ${(m.told || []).map(t => `<p class="jq">“${t}”</p>`).join('')}</div></div>`;
     }).join('')}</div>`;
@@ -92,7 +92,7 @@
   }
   function pageStories() {
     const j = S();
-    return j.stories.length ? `<div class="jstories">${j.stories.map(s => `<div class="jst">${s.img ? `<img src="${s.img}">` : ''}<div><b>${s.item}</b> <small>· ${s.cust} · ngày ${s.day} · ${s.q}%</small><p>${s.story}</p></div></div>`).join('')}</div>`
+    return j.stories.length ? `<div class="jstories">${j.stories.map(s => `<div class="jst">${s.img ? `<img src="${s.img}">` : ''}<div><b>${s.item}</b> <small>· ${s.cust} · ngày ${s.day} · ${G.grade(s.q)}</small><p>${s.story}</p></div></div>`).join('')}</div>`
       : empty('Chưa có câu chuyện nào.<br>Mỗi món đồ giao cho khách sẽ được lưu lại ở đây cùng kỷ niệm của nó.');
   }
   J.open = (tab = 0) => {

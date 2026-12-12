@@ -468,7 +468,7 @@
     if (!nf && q >= 75) text += ' ' + o.story;
     if (o.returnKind && !fails.length && q >= 75) text = 'Lần này thì ưng rồi! Cảm ơn tiệm đã chịu trách nhiệm tới nơi tới chốn.';
     sp.look.mood = mood;
-    const chips = `<div class="paygrid sm"><div><small>Tay nghề</small><b>${q}%</b></div><div><small>Đúng ý</small><b class="${fails.length ? 'down' : 'up'}">${res.length ? (res.length - fails.length) + "/" + res.length : "—"}</b></div><div><small>Tiền công</small><b>${G.money(pay)}</b></div><div><small>Tiền boa</small><b>${tip ? G.money(tip) : '—'}</b></div></div>${notes.length ? `<p class="reqnote">${notes.join(' · ')}</p>` : ''}`;
+    const chips = `<div class="paygrid sm"><div><small>Tay nghề</small><b>${G.grade(q)}</b></div><div><small>Đúng ý</small><b class="${fails.length ? 'down' : 'up'}">${res.length ? (res.length - fails.length) + "/" + res.length : "—"}</b></div><div><small>Tiền công</small><b>${G.money(pay)}</b></div><div><small>Tiền boa</small><b>${tip ? G.money(tip) : '—'}</b></div></div>${notes.length ? `<p class="reqnote">${notes.join(' · ')}</p>` : ''}`;
     G.dialog.open({ name: c.name, role: c.role, look: { ...c.look, mood }, pitch: PITCH[c.name], text, extra: chips, options: [{ id: 'pOk', label: o.returnKind === 'complaint' ? 'Xin lỗi vì đã để bạn phải quay lại' : 'Cảm ơn quý khách!', cls: 'primary', fn: () => pay2(sp, pay, tip, rep, q, nf) }].concat(!o.returnKind && (nf || q < 70) ? [{ id: 'pRedo', label: 'Để tiệm sửa lại miễn phí, mai bạn quay lại nhé', fn: () => offerRedo(sp, res) }] : []) });
     if (mood === 'happy') G.sfx.success(); else if (mood !== 'neutral') G.sfx.fail();
   }
@@ -507,7 +507,7 @@
   function openBoard() {
     const ds = G.dayState, list = ds.orders.filter(o => o.status !== 'new' && o.status !== 'arriving');
     const label = { accepted: 'Đang chờ sửa', ready: 'Đã xong, chờ khách', done: 'Đã giao', declined: 'Đã từ chối', carried: 'Hẹn sửa lại ngày mai' };
-    const m = G.ui.modal(`<h2>Bảng đơn hàng · ngày ${G.state.day}</h2>${list.length ? `<div class="slist">${list.map(o => `<div class="srow"><div><b>#${o.id} · ${o.inst.name}</b><small>${o.customer.name} · ${label[o.status] || ''}${o.quality ? ' · ' + o.quality + '%' : ''}</small></div>${o.status === 'accepted' ? `<button class="primary sm" data-go="${o.id}">Sửa</button>` : ''}</div>`).join('')}</div>` : '<p class="muted">Chưa nhận đơn nào hôm nay.</p>'}<div class="row"><button id="bClose">Đóng</button></div>`);
+    const m = G.ui.modal(`<h2>Bảng đơn hàng · ngày ${G.state.day}</h2>${list.length ? `<div class="slist">${list.map(o => `<div class="srow"><div><b>#${o.id} · ${o.inst.name}</b><small>${o.customer.name} · ${label[o.status] || ''}${o.quality ? ' · ' + G.grade(o.quality) : ''}</small></div>${o.status === 'accepted' ? `<button class="primary sm" data-go="${o.id}">Sửa</button>` : ''}</div>`).join('')}</div>` : '<p class="muted">Chưa nhận đơn nào hôm nay.</p>'}<div class="row"><button id="bClose">Đóng</button></div>`);
     m.querySelector('#bClose').onclick = () => G.ui.closeModal();
     m.querySelectorAll('[data-go]').forEach(b => (b.onclick = () => { const o = ds.orders.find(q => q.id === +b.dataset.go); G.ui.closeModal(); G.transition(() => G.setScene(G.Bench, { order: o })); }));
   }
@@ -525,7 +525,7 @@
     s.money -= rent;
     const net = ds.earned - ds.spent - rent;
     G.log('dayEnd', { served: ds.served, avgQ: avg, earned: ds.earned, spent: ds.spent, rent, net, money: s.money, rep: +s.rep.toFixed(2), playSeconds: Math.round(ds.elapsed) });
-    const m = G.ui.modal(`<h2>Đóng cửa · ngày ${s.day}</h2><div class="paygrid"><div><small>Đơn đã giao</small><b>${ds.served}</b></div><div><small>Chất lượng TB</small><b>${avg}%</b></div><div><small>Uy tín</small><b>${s.rep.toFixed(1)} ★</b></div><div><small>Thời gian</small><b>${Math.floor(ds.elapsed / 60)}:${String(Math.round(ds.elapsed % 60)).padStart(2, '0')}</b></div></div>
+    const m = G.ui.modal(`<h2>Đóng cửa · ngày ${s.day}</h2><div class="paygrid"><div><small>Đơn đã giao</small><b>${ds.served}</b></div><div><small>Chất lượng TB</small><b>${avg ? G.grade(avg) : '—'}</b></div><div><small>Uy tín</small><b>${s.rep.toFixed(1)} ★</b></div><div><small>Thời gian</small><b>${Math.floor(ds.elapsed / 60)}:${String(Math.round(ds.elapsed % 60)).padStart(2, '0')}</b></div></div>
       <table class="ledger"><tr><td>Tiền công & tiền boa</td><td class="up">+${G.money(ds.earned)}</td></tr><tr><td>Mua vật tư & nâng cấp</td><td class="down">-${G.money(ds.spent)}</td></tr><tr><td>Tiền thuê mặt bằng, điện nước</td><td class="down">-${G.money(rent)}</td></tr><tr class="tot"><td>Lãi trong ngày</td><td class="${net >= 0 ? 'up' : 'down'}">${net >= 0 ? '+' : ''}${G.money(net)}</td></tr><tr><td>Tiền trong két</td><td><b>${G.money(s.money)}</b></td></tr></table>
       ${G.carry.length ? `<p class="reqnote">Ngày mai có ${G.carry.length} khách quay lại để tiệm sửa lại đồ.</p>` : ''}<p class="muted">${s.money < 0 ? '<b>Tiệm đang âm tiền!</b> Hãy làm thật kỹ để được tiền boa, và cân nhắc trước khi mua vật tư.' : 'Ngày mai khách sẽ mang tới đồ khó hơn, có khách còn yêu cầu đặc biệt. Nhớ ghé <b>kệ vật tư</b> chuẩn bị trước.'}</p><div class="row"><button class="primary" id="dNext">Mở cửa ngày mới</button></div>`, 'wide');
     m.querySelector('#dNext').onclick = () => { G.ui.closeModal(); s.day++; G.save(); G.transition(() => { G.startDay(); G.setScene(Shop); }); };
@@ -548,7 +548,7 @@
       G.ui.clear();
       const ds = G.dayState, act = ds.orders.filter(o => ['accepted', 'ready'].includes(o.status));
       const timer = o => { if (o.req !== 'rush' || o.status !== 'accepted') return ''; const left = Math.max(0, Math.round(o.deadline - ds.elapsed)); return `<span class="rush ${left < 60 ? 'hot' : ''}">⏱ ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}</span>`; };
-      G.ui.add(`<div class="panel today"><small>VIỆC HÔM NAY · ${G.career ? G.career.fmtClock(ds.clock) + ' · đóng cửa 18:00' : 'tiền thuê ' + G.money(G.rent(G.state.day))}</small>${act.length ? act.map(o => `<div class="trow"><span class="dot ${o.status}"></span>${o.inst.name}${o.req ? `<span class="rtag">${REQS[o.req].name}</span>` : ''}${timer(o)}<em>${o.status === 'ready' ? 'xong ' + o.quality + '%' : o.inst.zones.filter(z => z.done).length + '/' + o.inst.zones.length}</em></div>`).join('') : '<div class="trow muted">Chưa có đơn</div>'}<div class="trow muted">Khách còn lại: ${ds.orders.length - ds.next}</div></div>`);
+      G.ui.add(`<div class="panel today"><small>VIỆC HÔM NAY · ${G.career ? G.career.fmtClock(ds.clock) + ' · đóng cửa 18:00' : 'tiền thuê ' + G.money(G.rent(G.state.day))}</small>${act.length ? act.map(o => `<div class="trow"><span class="dot ${o.status}"></span>${o.inst.name}${o.req ? `<span class="rtag">${REQS[o.req].name}</span>` : ''}${timer(o)}<em>${o.status === 'ready' ? 'xong · ' + G.grade(o.quality) : o.inst.zones.filter(z => z.done).length + '/' + o.inst.zones.length}</em></div>`).join('') : '<div class="trow muted">Chưa có đơn</div>'}<div class="trow muted">Khách còn lại: ${ds.orders.length - ds.next}</div></div>`);
     },
     update(dt) {
       const ds = G.dayState; if (!ds) return;

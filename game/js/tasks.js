@@ -19,7 +19,6 @@
   const meter = (c, x, y, w, label, v, col = '#3f9a5b') => {
     c.save(); c.fillStyle = 'rgba(251,244,230,.94)'; c.shadowColor = 'rgba(0,0,0,.3)'; c.shadowBlur = 10; A.rr(c, x, y, w, 50, 12); c.fill(); c.shadowColor = 'transparent';
     c.fillStyle = '#3b2a1e'; c.font = `600 13px ${G.FONT}`; c.textBaseline = 'top'; c.fillText(label, x + 14, y + 8);
-    c.textAlign = 'right'; c.fillText(Math.round(v * 100) + '%', x + w - 14, y + 8); c.textAlign = 'left';
     c.fillStyle = 'rgba(0,0,0,.12)'; A.rr(c, x + 14, y + 30, w - 28, 9, 5); c.fill();
     c.fillStyle = col; A.rr(c, x + 14, y + 30, Math.max(9, (w - 28) * G.clamp(v, 0, 1)), 9, 5); c.fill(); c.restore();
   };
