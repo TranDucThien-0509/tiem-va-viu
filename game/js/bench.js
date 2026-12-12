@@ -122,13 +122,12 @@
     sheet() {
       G.ui.clear();
       const it = this.inst, o = this.order, vis = z => z.found !== false, all = it.zones.filter(vis).every(z => z.done);
-      const rows = it.zones.map((z, i) => !vis(z) ? '' : `<div class="zrow ${z.done ? 'done' : ''}" data-i="${i}"><span class="zi" style="--c:${G.TASK_COLOR[z.task]}">${G.TASK_SVG[z.task]}</span><div class="zt"><b>${z.label}</b><small>${z.done ? 'Xong · chất lượng ' + z.quality + '%' : G.TASK_NAME[z.task]}</small></div>${z.done ? `<button class="sm redo" data-r="${i}" title="Tháo ra làm lại (tốn thêm vật tư và thời gian)">Làm lại</button>` : '<span class="zs">›</span>'}</div>`).join('');
+      const rows = it.zones.map((z, i) => !vis(z) ? '' : `<div class="zrow ${z.done ? 'done' : ''}" data-i="${i}"><span class="zi" style="--c:${G.TASK_COLOR[z.task]}">${G.TASK_SVG[z.task]}</span><div class="zt"><b>${z.label}</b><small>${z.done ? 'Xong · chất lượng ' + z.quality + '%' : G.TASK_NAME[z.task]}</small></div><span class="zs">›</span></div>`).join('');
       const retHtml = o.returnKind ? `<div class="req sm"><b>${(G.career && G.career.RETURN_NAME[o.returnKind]) || 'Khách quay lại'}</b><span>Cần làm lại: ${(o.resetLabels || []).join(', ')}</span></div>` : '';
-      const reqHtml = (G.ITEMS[it.type].steps ? '<p class="procnote">Làm lần lượt <b>theo số thứ tự</b> của từng bước.</p>' : G.ITEMS[it.type].suede ? '<p class="procnote">Giày da cần làm <b>đúng thứ tự</b>. Danh sách dưới đây không xếp theo thứ tự: bạn tự quyết, làm sai quy trình sẽ bị trừ điểm khi giao.</p>' : '') + retHtml + (o.req && G.REQS ? `<div class="req sm"><b>${G.REQS[o.req].name}</b><span>${G.REQS[o.req].desc}</span></div>` : '') + this.wishHtml();
+      const reqHtml = (G.ITEMS[it.type].steps ? '<p class="procnote">Làm bước nào trước cũng được. Làm <b>đúng số thứ tự</b> thì đồ đẹp hơn: <b>+8% chất lượng</b>, khách trả nhiều tiền hơn. Bấm vào bước đã xong để làm lại.</p>' : G.ITEMS[it.type].suede ? '<p class="procnote">Giày da cần làm <b>đúng thứ tự</b>. Danh sách dưới đây không xếp theo thứ tự: bạn tự quyết, làm sai quy trình sẽ bị trừ điểm khi giao.</p>' : '') + retHtml + (o.req && G.REQS ? `<div class="req sm"><b>${G.REQS[o.req].name}</b><span>${G.REQS[o.req].desc}</span></div>` : '') + this.wishHtml();
       const el = G.ui.add(`<div class="panel sheet"><div class="sheet-h"><small>PHIẾU SỬA CHỮA · #${o.id}</small><h3>${it.name}</h3><p>Khách: <b>${o.customer.name}</b> · màu ${it.colorName}</p>${reqHtml}</div><div class="zlist">${rows}</div><button class="primary wide" id="bDone" ${all ? '' : 'disabled'}>Hoàn tất & gói hàng</button></div>`);
-      el.querySelectorAll('.zrow').forEach(r => (r.onclick = () => { const z = it.zones[+r.dataset.i]; if (!z.done) this.startTask(z); }));
+      el.querySelectorAll('.zrow').forEach(r => (r.onclick = () => this.openZone(it.zones[+r.dataset.i])));
       el.querySelector('#bDone').onclick = () => this.complete();
-      el.querySelectorAll('[data-r]').forEach(btn => (btn.onclick = e => { e.stopPropagation(); const z = it.zones[+btn.dataset.r]; const oldQ = z.quality; G.resetZone(z); G.sfx.snap(); G.ui.toast(`<b>${G.REDO_TEXT[z.type]}</b> · ${z.label} (lần trước ${oldQ}%)`); G.log('redo', { order: o.id, item: it.type, zone: z.label, oldQ }); this.sheet(); }));
       const back = G.ui.add('<button class="backbtn" id="bBack">← Về cửa hàng</button>');
       back.onclick = () => G.transition(() => G.setScene(G.Shop));
     },
@@ -136,10 +135,14 @@
       const w = this.order.wishes || [];
       return w.length ? `<div class="wishnote"><small>LỜI DẶN CỦA KHÁCH</small>${w.map(x => `<p>“${x.text}”</p>${this.order.asked && x.clarify ? `<em>${x.clarify}</em>` : ''}`).join('')}</div>` : '';
     },
+    // click a finished job to redo it right away (no separate "Làm lại" button)
+    openZone(z) {
+      if (this.camTo || !z) return;
+      if (z.done) { const oldQ = z.quality; G.resetZone(z); G.sfx.snap(); G.ui.toast(`Làm lại <b>${z.label}</b> (lần trước ${oldQ}%)`); G.log('redo', { order: this.order.id, item: this.inst.type, zone: z.label, oldQ }); }
+      this.startTask(z);
+    },
     startTask(z) {
       if (this.camTo) return;
-      const prev = z.step && this.inst.zones.find(q => q.step && q.step < z.step && !q.done);
-      if (prev) { G.ui.toast(`Làm <b>${prev.label}</b> trước đã.`); return; }
       G.ui.clear();
       if ((this.order.wishes || []).length) G.ui.add(`<div class="panel wishcard">${this.wishHtml()}</div>`);
       this.taskStart = performance.now();
@@ -160,13 +163,21 @@
       const it = this.inst, proc = G.ITEMS[it.type].checkProcedure ? G.ITEMS[it.type].checkProcedure(it) : null;
       const procHtml = proc ? `<div class="proc"><h4>Kiểm tra quy trình</h4>${proc.map(p => `<div class="${p.ok ? 'pok' : 'pbad'}">${p.ok ? '✓' : '✗'} ${p.text}</div>`).join('')}</div>` : '';
       if (proc && G.journal) G.journal.learnProc(proc);
-      const fz = it.zones.filter(z => z.found !== false), q = Math.round(fz.reduce((a, z) => a + z.quality, 0) / Math.max(1, fz.length));
+      const fz = it.zones.filter(z => z.found !== false); let q = Math.round(fz.reduce((a, z) => a + z.quality, 0) / Math.max(1, fz.length));
+      // suggested order: doing the numbered steps in order gives a cleaner result
+      let orderHtml = '';
+      if (G.ITEMS[it.type].steps) {
+        const st = fz.filter(z => z.step).sort((a, b) => a.seq - b.seq); let bad = 0;
+        for (let i = 0; i < st.length; i++) for (let j = i + 1; j < st.length; j++) if (st[i].step > st[j].step) bad++;
+        const bonus = bad ? -Math.min(12, bad * 3) : 8; q = G.clamp(q + bonus, 0, 100);
+        orderHtml = `<div class="proc"><div class="${bad ? 'pbad' : 'pok'}">${bad ? `✗ Làm lệch thứ tự gợi ý ${bad} chỗ: ${bonus}% chất lượng` : '✓ Làm đúng thứ tự gợi ý: +8% chất lượng'}</div></div>`;
+      }
       this.order.quality = q; this.order.status = 'ready';
       this.order.after = G.snapshot(it); if (G.dayState) this.order.doneAt = G.dayState.elapsed;
       G.log('complete', { order: this.order.id, item: it.type, quality: q });
       G.sfx.success();
       const ba = this.order.before ? `<div class="ba"><figure><img src="${this.order.before}"><figcaption>Trước</figcaption></figure><figure><img src="${this.order.after}"><figcaption>Sau</figcaption></figure></div>` : '';
-      const m = G.ui.modal(`<h2>Đã sửa xong ${it.name.toLowerCase()}</h2>${ba}<div class="qbig ${q >= 80 ? 'good' : q >= 55 ? 'mid' : 'bad'}">${q}%</div><ul class="qlist">${fz.map(z => `<li><span>${z.label}</span><b>${z.quality}%</b></li>`).join('')}</ul>${procHtml}<p class="muted">Gói hàng xong. Khách <b>${this.order.customer.name}</b> sẽ ra quầy nhận đồ.</p><div class="row"><button class="primary" id="cOk">Về cửa hàng</button></div>`);
+      const m = G.ui.modal(`<h2>Đã sửa xong ${it.name.toLowerCase()}</h2>${ba}<div class="qbig ${q >= 80 ? 'good' : q >= 55 ? 'mid' : 'bad'}">${q}%</div><ul class="qlist">${fz.map(z => `<li><span>${z.label}</span><b>${z.quality}%</b></li>`).join('')}</ul>${procHtml}${orderHtml}<p class="muted">Gói hàng xong. Khách <b>${this.order.customer.name}</b> sẽ ra quầy nhận đồ.</p><div class="row"><button class="primary" id="cOk">Về cửa hàng</button></div>`);
       m.querySelector('#cOk').onclick = () => { G.ui.closeModal(); G.transition(() => G.setScene(G.Shop)); };
     },
     // ---------- 5. diagnosis: magnifier + flashlight ----------
@@ -280,7 +291,7 @@
       const w = this.toWorld(x, y); this.ptr = w; this.ptrDown = true; this.lastPtr = { x: w.x, y: w.y, t: performance.now() };
       if (this.camTo) return;
       if (this.task) { if (this.task.down) this.task.down(w); return; }
-      if (this.hover >= 0) this.startTask(this.inst.zones[this.hover]);
+      if (this.hover >= 0) this.openZone(this.inst.zones[this.hover]);
     },
     move(x, y) {
       const w = this.toWorld(x, y); this.ptr = w;
@@ -290,7 +301,7 @@
       if (this.camTo) return;
       if (this.task) { const tk = this.task; if (tk.move) tk.move(w); G.cursor(this.task && tk.hideCursor && tk.hideCursor() ? 'none' : this.task ? 'crosshair' : 'default'); return; }
       this.hover = -1;
-      this.inst.zones.forEach((z, i) => { if (z.done || z.found === false) return; const p = this.pinPos(z); if (Math.hypot(x - p.x, y - (p.y - 34)) < 24) this.hover = i; });
+      this.inst.zones.forEach((z, i) => { if (z.found === false) return; const p = this.pinPos(z); if (Math.hypot(x - p.x, y - (p.y - 34)) < 24) this.hover = i; });
       G.cursor(this.hover >= 0 ? 'pointer' : 'default');
     },
     up() { this.ptrDown = false; this.ptrSpeed = 0; if (this.task && this.task.up) this.task.up(this.ptr); },
@@ -354,12 +365,13 @@
           if (!z.done || hov) labels.push({ z, p: { x: p.x, y: p.y + bob * s - 34 * s }, hov });
         });
         c.font = `700 13px ${G.FONT}`;
+        const lab = (z, hov) => (z.done && hov ? 'Làm lại: ' + z.label : z.label);
         labels.forEach(({ z, p, hov }) => {
-          const w = c.measureText(z.label).width + 22, h = 26, tries = [[26, -13], [-26 - w, -13], [26, -42], [26, 16], [-26 - w, -42], [-26 - w, 16]];
+          const w = c.measureText(lab(z, hov)).width + 22, h = 26, tries = [[26, -13], [-26 - w, -13], [26, -42], [26, 16], [-26 - w, -42], [-26 - w, 16]];
           let r = null; for (const [dx, dy] of tries) { const q = { x: p.x + dx, y: p.y + dy, w, h }; if (!overlaps(q) || hov) { r = q; break; } }
           if (!r) return; placed.push(r);
           c.fillStyle = hov ? '#3b2a1e' : 'rgba(59,42,30,.9)'; A.rr(c, r.x, r.y, w, h, 13); c.fill();
-          c.fillStyle = '#fff'; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillText(z.label, r.x + 11, r.y + h / 2 + 0.5); c.textBaseline = 'alphabetic';
+          c.fillStyle = '#fff'; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillText(lab(z, hov), r.x + 11, r.y + h / 2 + 0.5); c.textBaseline = 'alphabetic';
         });
       }
       if (this.task && this.task.drawScreen) { G.base(); this.task.drawScreen(c); }

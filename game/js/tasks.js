@@ -325,7 +325,7 @@
     const GL = [{ id: 'glue_shoe', name: 'Keo dán giày', hex: '#efd98c' }, { id: 'glue_502', name: 'Keo 502', hex: '#f4f2ea' }];
     const S = G.resample(z.edge, 8), K = S.length;
     const t = { phase: 'pick', chosen: null, hit: new Array(K).fill(false), spill: 0, spillAcc: 0, pressure: 0, inBand: 0, ooze: 0, oozeT: 0, last: null, cov: 0, sfxT: 0 };
-    const NEED = 2.4, BAND = G.has('clamp') ? [0.48, 0.88] : [0.55, 0.82];
+    const NEED = 2.4, BAND = G.has('clamp') ? [0.4, 0.92] : [0.45, 0.88];
     const e0 = z.edge[0], e1 = z.edge[z.edge.length - 1], rot = -Math.atan2(e1[1] - e0[1], e1[0] - e0[0]) - 0.1;
     const TA = G.TOOLART;
     const tr = G.mkTray(b, () => [
@@ -353,7 +353,7 @@
     function toClamp() {
       t.phase = 'clamp'; tr.held = null;
       const c = b.cam; b.moveCam({ x: c.x, y: c.y - 10, z: c.z * 0.82, r: c.r * 0.5 }, 0.6);
-      b.hint('<b>Kẹp ép:</b> giữ chuột để siết kẹp, nhả để nới. Giữ kim đồng hồ trong <b>vùng xanh</b> cho tới khi keo bám chắc. Ép quá tay keo sẽ trào ra.');
+      b.hint('<b>Kẹp ép:</b> giữ chuột để siết kẹp, nhả để nới. Giữ kim đồng hồ trong <b>vùng xanh</b> cho tới khi keo bám chắc. Ép quá tay (vùng đỏ) keo sẽ trào ra.');
       b.toolbar('<div class="tgroup"><span class="tlabel">Giữ chuột trên bàn để tăng lực ép</span></div>');
     }
     function done() {
@@ -372,10 +372,12 @@
       up() { t.last = null; },
       update(dt) {
         if (t.phase !== 'clamp' || b.camBusy()) return;
-        if (b.ptrDown) t.pressure += dt * 0.55; else t.pressure -= dt * 0.5;
+        // pressure rises slower near the top, so a little too much is easy to correct
+        if (b.ptrDown) t.pressure += dt * (t.pressure < BAND[1] ? 0.45 : 0.18); else t.pressure -= dt * 0.5;
         t.pressure = G.clamp(t.pressure, 0, 1);
-        if (t.pressure >= BAND[0] && t.pressure <= BAND[1]) t.inBand += dt;
-        if (t.pressure > 0.9) { t.oozeT += dt; if (t.oozeT > 0.35) { t.oozeT = 0; t.ooze++; const p = S[Math.floor(Math.random() * K)]; z.oozeDots.push([p.x + (Math.random() - 0.5) * 6, p.y + 4]); G.sfx.squeeze(); } }
+        // a bit over the green band still bonds (only slower); only real over-pressure makes glue ooze
+        if (t.pressure >= BAND[0] && t.pressure <= BAND[1]) t.inBand += dt; else if (t.pressure > BAND[1]) t.inBand += dt * 0.6;
+        if (t.pressure > 0.96) { t.oozeT += dt; if (t.oozeT > 0.35) { t.oozeT = 0; t.ooze++; const p = S[Math.floor(Math.random() * K)]; z.oozeDots.push([p.x + (Math.random() - 0.5) * 6, p.y + 4]); G.sfx.squeeze(); } }
         z.open = Math.max(0, 1 - t.inBand / NEED);
         if (t.inBand >= NEED) { t.phase = 'done'; G.sfx.clack(); done(); }
       },
@@ -407,7 +409,7 @@
           c.fillStyle = '#3b2a1e'; c.font = `700 13px ${G.FONT}`; c.textAlign = 'center'; c.fillText('Lực ép', x + 25, y - 14);
           c.fillStyle = '#e9dcc6'; A.rr(c, x, y, 26, h, 8); c.fill();
           c.fillStyle = 'rgba(63,154,91,.55)'; c.fillRect(x, y + h * (1 - BAND[1]), 26, h * (BAND[1] - BAND[0]));
-          c.fillStyle = 'rgba(201,71,58,.45)'; c.fillRect(x, y, 26, h * 0.1);
+          c.fillStyle = 'rgba(201,71,58,.45)'; c.fillRect(x, y, 26, h * 0.04);
           const py = y + h * (1 - t.pressure); c.fillStyle = '#3b2a1e'; c.beginPath(); c.moveTo(x + 30, py); c.lineTo(x + 44, py - 8); c.lineTo(x + 44, py + 8); c.closePath(); c.fill();
           c.fillStyle = '#3b2a1e'; c.font = `600 12px ${G.FONT}`; c.fillText(`${Math.min(NEED, t.inBand).toFixed(1)} / ${NEED}s`, x + 25, y + h + 26);
           c.fillStyle = 'rgba(0,0,0,.12)'; A.rr(c, x - 14, y + h + 36, 78, 8, 4); c.fill(); c.fillStyle = '#3f9a5b'; A.rr(c, x - 14, y + h + 36, 78 * Math.min(1, t.inBand / NEED), 8, 4); c.fill();
