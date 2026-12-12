@@ -97,7 +97,7 @@
     enter({ order }) {
       this.order = order; this.inst = order.inst; this.task = null; this.parts = []; this.ptr = { x: 0, y: 0 }; this.ptrDown = false; this.ptrSpeed = 0;
       this.cam = { x: 1200, y: 560, z: 0.55, r: -0.08 }; this.camTo = null; this.hover = -1; this.printHead = null; this.tubeSqueeze = null; this.lastPtr = null;
-      if (!woodCanvas) woodCanvas = A.wood(2400, 1100, { plank: 160, base: '#7d5333', seed: 21 });
+      if (!woodCanvas) woodCanvas = A.wood(2800, 1100, { plank: 160, base: '#7d5333', seed: 21 });
       G.hud.show(true);
       this.moveCam(ST.overview, 1.0);
       this.sheet();

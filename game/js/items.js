@@ -394,6 +394,19 @@
       c.fillStyle = 'rgba(0,0,0,.45)'; pts.forEach(p => { A.circle(c, p[0], p[1], 1.4); c.fill(); });
     }
   }
+  // fresh paint on a mesh sneaker: put the knit dots and the upper's top-to-bottom shading back over the painted pixels, so it doesn't look like a flat patch
+  function drawMeshOnPaint(c, z) {
+    const pc = z.paintCanvas, R = z.RES, bb = z.bbox;
+    if (!z.meshTmp) z.meshTmp = A.makeCanvas(pc.width, pc.height);
+    const x = z.meshTmp.getContext('2d');
+    x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, pc.width, pc.height);
+    x.setTransform(R, 0, 0, R, -bb.x * R, -bb.y * R);
+    x.fillStyle = A.mesh('rgba(0,0,0,0)'); x.fillRect(bb.x, bb.y, bb.w, bb.h);
+    const ug = x.createLinearGradient(0, 110, 0, 390); ug.addColorStop(0, 'rgba(255,255,255,.12)'); ug.addColorStop(0.6, 'rgba(0,0,0,0)'); ug.addColorStop(1, 'rgba(0,0,0,.25)');
+    x.fillStyle = ug; x.fillRect(bb.x, bb.y, bb.w, bb.h);
+    x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'destination-in'; x.drawImage(pc, 0, 0);
+    c.drawImage(z.meshTmp, bb.x, bb.y, bb.w, bb.h);
+  }
   function drawFade(c, z) {
     c.save(); c.clip(z.path);
     c.fillStyle = z.faded; c.fillRect(z.bbox.x, z.bbox.y, z.bbox.w, z.bbox.h);
@@ -401,6 +414,7 @@
     c.strokeStyle = 'rgba(255,255,255,.4)'; c.lineWidth = 1.1; c.lineCap = 'round';
     z.scratches.forEach(s => A.line(c, s[0], s[1], s[2], s[3]));
     c.drawImage(z.paintCanvas, z.bbox.x, z.bbox.y, z.bbox.w, z.bbox.h);
+    if (z.tex === 'mesh') drawMeshOnPaint(c, z);
     c.globalCompositeOperation = 'multiply'; c.globalAlpha = 0.35; c.fillStyle = A.texture(z.tex, '#dcdcdc'); c.fillRect(z.bbox.x, z.bbox.y, z.bbox.w, z.bbox.h);
     c.restore();
   }
