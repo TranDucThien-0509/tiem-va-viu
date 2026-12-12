@@ -130,8 +130,8 @@
         c.save(); c.clip(P);
         const salt = z.stainKind === 'salt';
         for (const cl of z.cells) {
-          if (cl.d > 0.02) { c.fillStyle = `rgba(168,156,136,${Math.min(0.55, cl.d * 0.45)})`; c.fillRect(cl.x, cl.y, 12, 12); }
-          if (cl.s > 0.02) { c.fillStyle = salt ? `rgba(244,240,230,${Math.min(0.85, cl.s * 0.7)})` : `rgba(40,30,22,${Math.min(0.7, cl.s * 0.6)})`; c.fillRect(cl.x, cl.y, 12, 12); }
+          if (cl.d > 0.02) { c.fillStyle = `rgba(168,156,136,${Math.min(0.4, cl.d * 0.32)})`; A.circle(c, cl.x + 6, cl.y + 6, 9.5); c.fill(); }
+          if (cl.s > 0.02) { c.fillStyle = salt ? `rgba(244,240,230,${Math.min(0.7, cl.s * 0.55)})` : `rgba(40,30,22,${Math.min(0.55, cl.s * 0.45)})`; A.circle(c, cl.x + 6, cl.y + 6, 9.5); c.fill(); }
         }
         c.restore();
         // welt dust line
@@ -150,8 +150,8 @@
         const bad = z.creamKey && !z.creamOk;
         for (const cl of z.cells) {
           const k = Math.min(1, cl.m / cl.t), a = 0.16 * (1 - k);
-          if (a > 0.01) { c.fillStyle = `rgba(214,204,186,${a})`; c.fillRect(cl.x, cl.y, 12, 12); }
-          if (bad && cl.m > 0.1) { c.fillStyle = G.rgba(z.creamHex, Math.min(0.45, cl.m * 0.3)); c.fillRect(cl.x, cl.y, 12, 12); }
+          if (a > 0.01) { c.fillStyle = `rgba(214,204,186,${a * 0.75})`; A.circle(c, cl.x + 6, cl.y + 6, 9.5); c.fill(); }
+          if (bad && cl.m > 0.1) { c.fillStyle = G.rgba(z.creamHex, Math.min(0.35, cl.m * 0.24)); A.circle(c, cl.x + 6, cl.y + 6, 9.5); c.fill(); }
         }
         c.restore();
         for (const sc of z.scuffs) { const a = 0.75 * (1 - sc.p); if (a < 0.02) continue; c.strokeStyle = `rgba(214,200,176,${a})`; c.lineWidth = 1.4; c.lineCap = 'round'; for (let k = -1; k <= 1; k++) A.line(c, sc.x + k * 2, sc.y + k * 3, sc.x + Math.cos(sc.a) * sc.l + k * 2, sc.y + Math.sin(sc.a) * sc.l + k * 3); }
