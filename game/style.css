@@ -366,3 +366,6 @@ button.wide { width: 100%; margin-top: 12px; }
 .prow.done .ptxt { text-decoration: line-through; text-decoration-color: #c9362b; text-decoration-thickness: 2.2px; }
 .prow.erasing .ptxt { animation: perasetxt .4s forwards; }
 @keyframes perasetxt { to { text-decoration-color: rgba(201,54,43,0); color: #23324f; } }
+
+.prow.pnudge { animation: pnudge .7s; }
+@keyframes pnudge { 0%,100% { background: transparent; transform: none; } 20% { background: rgba(255,214,120,.55); transform: translateX(-3px); } 40% { transform: translateX(3px); } 60% { background: rgba(255,214,120,.4); transform: translateX(-2px); } }

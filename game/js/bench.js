@@ -302,7 +302,13 @@
       const w = this.toWorld(x, y); this.ptr = w; this.ptrDown = true; this.lastPtr = { x: w.x, y: w.y, t: performance.now() };
       if (this.camTo) return;
       if (this.task) { if (this.task.down) this.task.down(w); return; }
-      if (this.hover >= 0) this.openZone(this.inst.zones[this.hover]);
+      if (this.hover < 0) return;
+      const z = this.inst.zones[this.hover];
+      if (!z.done) return this.openZone(z);
+      // a finished job is never restarted by a stray click on the shoe: redo only by rubbing out its line on the paper
+      const row = document.querySelector(`.prow[data-i="${this.hover}"]`);
+      if (row) { row.classList.remove('pnudge'); void row.offsetWidth; row.classList.add('pnudge'); }
+      if (!this.nudgeT || G.time - this.nudgeT > 2.5) { this.nudgeT = G.time; G.ui.toast(`<b>${z.label}</b> đã xong.<br><small>Muốn làm lại thì bấm vào dòng đó trên phiếu để tẩy.</small>`); }
     },
     move(x, y) {
       const w = this.toWorld(x, y); this.ptr = w;
@@ -313,7 +319,7 @@
       if (this.task) { const tk = this.task; if (tk.move) tk.move(w); G.cursor(this.task && tk.hideCursor && tk.hideCursor() ? 'none' : this.task ? 'crosshair' : 'default'); return; }
       this.hover = -1;
       this.inst.zones.forEach((z, i) => { if (z.found === false) return; const p = this.pinPos(z); if (Math.hypot(x - p.x, y - (p.y - 34)) < 24) this.hover = i; });
-      G.cursor(this.hover >= 0 ? 'pointer' : 'default');
+      G.cursor(this.hover >= 0 && !this.inst.zones[this.hover].done ? 'pointer' : 'default');
     },
     up() { this.ptrDown = false; this.ptrSpeed = 0; if (this.task && this.task.up) this.task.up(this.ptr); },
     pinPos(z) { const it = this.inst; if (z.pin) return this.toScreen(it.ox + z.pin.x, it.oy + z.pin.y); return this.toScreen(it.ox + z.bbox.x + z.bbox.w / 2, it.oy + z.bbox.y + z.bbox.h / 2); },
@@ -376,7 +382,7 @@
           if (!z.done || hov) labels.push({ z, p: { x: p.x, y: p.y + bob * s - 34 * s }, hov });
         });
         c.font = `700 13px ${G.FONT}`;
-        const lab = (z, hov) => (z.done && hov ? 'Làm lại: ' + z.label : z.label);
+        const lab = (z, hov) => (z.done && hov ? 'Đã xong: ' + z.label : z.label);
         labels.forEach(({ z, p, hov }) => {
           const w = c.measureText(lab(z, hov)).width + 22, h = 26, tries = [[26, -13], [-26 - w, -13], [26, -42], [26, 16], [-26 - w, -42], [-26 - w, 16]];
           let r = null; for (const [dx, dy] of tries) { const q = { x: p.x + dx, y: p.y + dy, w, h }; if (!overlaps(q) || hov) { r = q; break; } }
