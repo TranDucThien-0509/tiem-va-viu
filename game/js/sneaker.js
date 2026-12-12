@@ -30,7 +30,7 @@
     for (const z of it.zones) {
       if (z.type === 'laces' && z.dirt > 0.02) {
         c.save(); c.lineCap = 'round';
-        for (let i = 0; i < EYES.length - 1; i++) { const [ex, ey] = EYES[i], [nx, ny] = EYES[i + 1]; c.strokeStyle = G.rgba(DIRTY, 0.75 * z.dirt); c.lineWidth = 5; A.line(c, ex + 2, ey - 6, nx - 2, ny - 10); }
+        for (let i = 0; i < EYES.length - 1; i++) { const [ex, ey] = EYES[i], [nx, ny] = EYES[i + 1]; c.strokeStyle = G.mixHex('#f6f3ec', '#a89c88', Math.min(1, z.dirt)); c.lineWidth = 5; A.line(c, ex + 2, ey - 6, nx - 2, ny - 10); c.strokeStyle = 'rgba(0,0,0,.18)'; c.lineWidth = 1; A.line(c, ex + 2, ey - 4, nx - 2, ny - 8); }
         c.restore();
       } else if (z.type === 'scrub') {
         const sole = it.zones.find(q => q.type === 'sole'), ang = sole ? sole.open * 0.075 : 0, P = sole ? sole.pivot : [440, 370];
