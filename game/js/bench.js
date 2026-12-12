@@ -124,7 +124,7 @@
       const it = this.inst, o = this.order, vis = z => z.found !== false, all = it.zones.filter(vis).every(z => z.done);
       const rows = it.zones.map((z, i) => !vis(z) ? '' : `<div class="zrow ${z.done ? 'done' : ''}" data-i="${i}"><span class="zi" style="--c:${G.TASK_COLOR[z.task]}">${G.TASK_SVG[z.task]}</span><div class="zt"><b>${z.label}</b><small>${z.done ? 'Xong · chất lượng ' + z.quality + '%' : G.TASK_NAME[z.task]}</small></div><span class="zs">›</span></div>`).join('');
       const retHtml = o.returnKind ? `<div class="req sm"><b>${(G.career && G.career.RETURN_NAME[o.returnKind]) || 'Khách quay lại'}</b><span>Cần làm lại: ${(o.resetLabels || []).join(', ')}</span></div>` : '';
-      const reqHtml = (G.ITEMS[it.type].steps ? '<p class="procnote">Làm bước nào trước cũng được. Làm <b>đúng số thứ tự</b> thì đồ đẹp hơn: <b>+8% chất lượng</b>, khách trả nhiều tiền hơn. Bấm vào bước đã xong để làm lại.</p>' : G.ITEMS[it.type].suede ? '<p class="procnote">Giày da cần làm <b>đúng thứ tự</b>. Danh sách dưới đây không xếp theo thứ tự: bạn tự quyết, làm sai quy trình sẽ bị trừ điểm khi giao.</p>' : '') + retHtml + (o.req && G.REQS ? `<div class="req sm"><b>${G.REQS[o.req].name}</b><span>${G.REQS[o.req].desc}</span></div>` : '') + this.wishHtml();
+      const reqHtml = (G.ITEMS[it.type].steps ? '<p class="procnote">Thợ giỏi biết việc nào nên làm trước. Làm theo thứ tự hợp lý thì đồ đẹp hơn và khách trả nhiều hơn.</p>' : G.ITEMS[it.type].suede ? '<p class="procnote">Giày da cần làm <b>đúng thứ tự</b>. Danh sách dưới đây không xếp theo thứ tự: bạn tự quyết, làm sai quy trình sẽ bị trừ điểm khi giao.</p>' : '') + retHtml + (o.req && G.REQS ? `<div class="req sm"><b>${G.REQS[o.req].name}</b><span>${G.REQS[o.req].desc}</span></div>` : '') + this.wishHtml();
       const el = G.ui.add(`<div class="panel sheet"><div class="sheet-h"><small>PHIẾU SỬA CHỮA · #${o.id}</small><h3>${it.name}</h3><p>Khách: <b>${o.customer.name}</b> · màu ${it.colorName}</p>${reqHtml}</div><div class="zlist">${rows}</div><button class="primary wide" id="bDone" ${all ? '' : 'disabled'}>Hoàn tất & gói hàng</button></div>`);
       el.querySelectorAll('.zrow').forEach(r => (r.onclick = () => this.openZone(it.zones[+r.dataset.i])));
       el.querySelector('#bDone').onclick = () => this.complete();
@@ -170,7 +170,7 @@
         const st = fz.filter(z => z.step).sort((a, b) => a.seq - b.seq); let bad = 0;
         for (let i = 0; i < st.length; i++) for (let j = i + 1; j < st.length; j++) if (st[i].step > st[j].step) bad++;
         const bonus = bad ? -Math.min(12, bad * 3) : 8; q = G.clamp(q + bonus, 0, 100);
-        orderHtml = `<div class="proc"><div class="${bad ? 'pbad' : 'pok'}">${bad ? `✗ Làm lệch thứ tự gợi ý ${bad} chỗ: ${bonus}% chất lượng` : '✓ Làm đúng thứ tự gợi ý: +8% chất lượng'}</div></div>`;
+        orderHtml = `<div class="proc"><div class="${bad ? 'pbad' : 'pok'}">${bad ? `✗ Thứ tự làm chưa hợp lý (${bad} chỗ): ${bonus}% chất lượng` : '✓ Làm theo thứ tự hợp lý: +8% chất lượng'}</div></div>`;
       }
       this.order.quality = q; this.order.status = 'ready';
       this.order.after = G.snapshot(it); if (G.dayState) this.order.doneAt = G.dayState.elapsed;

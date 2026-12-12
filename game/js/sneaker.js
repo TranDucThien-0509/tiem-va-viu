@@ -17,8 +17,8 @@
       cells.push({ x, y, y0: yl, m0: md, yl, md });
     }
     return [
-      { id: 'laces', type: 'laces', task: 'laces', step: 1, label: '1 · Dây giày bẩn xám', dirt: 1, bbox: { x: 320, y: 120, w: 250, h: 160 }, pin: { x: 440, y: 150 }, done: false, quality: 0 },
-      { id: 'scrub', type: 'scrub', task: 'scrub', step: 2, label: '2 · Đế ố vàng, dính bùn', cells, bbox: { x: 50, y: 350, w: 690, h: 80 }, pin: { x: mx, y: 360 }, done: false, quality: 0 },
+      { id: 'laces', type: 'laces', task: 'laces', step: 1, label: 'Dây giày bẩn xám', dirt: 1, bbox: { x: 320, y: 120, w: 250, h: 160 }, pin: { x: 440, y: 150 }, done: false, quality: 0 },
+      { id: 'scrub', type: 'scrub', task: 'scrub', step: 2, label: 'Đế ố vàng, dính bùn', cells, bbox: { x: 50, y: 350, w: 690, h: 80 }, pin: { x: mx, y: 360 }, done: false, quality: 0 },
     ];
   };
   const soleClean = z => { let a = 0, b = 0; z.cells.forEach(c => { a += c.yl + c.md; b += c.y0 + c.m0; }); return 1 - a / Math.max(0.001, b); };
@@ -62,7 +62,7 @@
     function finish() { if (t.fin) return; t.fin = true; G.sfx.success(); setTimeout(() => b.finishTask(100 - z.dirt * 100, 'Dây giày trắng lại, đã xỏ vào giày.'), 500); }
     return {
       z, hideCursor: () => true,
-      begin() { b.hint('<b>Bước 1 · Ngâm dây giày</b><br>Dây đã được tháo ra thả vào cốc nước xà phòng. <b>Giữ chuột và khuấy vòng tròn</b> trong cốc: dây trắng dần, nước đục dần.'); b.toolbar('<div class="tgroup"><span class="tlabel">Giữ chuột, khuấy vòng tròn trong cốc</span></div>'); },
+      begin() { b.hint('<b>Ngâm dây giày</b><br>Dây đã được tháo ra thả vào cốc nước xà phòng. <b>Giữ chuột và khuấy vòng tròn</b> trong cốc: dây trắng dần, nước đục dần.'); b.toolbar('<div class="tgroup"><span class="tlabel">Giữ chuột, khuấy vòng tròn trong cốc</span></div>'); },
       down(w) { const p = S0(w); t.ang = Math.atan2(p.y - C.y, p.x - C.x); },
       move(w) {
         if (!b.ptrDown || t.fin) return;
@@ -127,7 +127,7 @@
     }
     return {
       z, hideCursor: () => !!tr.held,
-      begin() { b.focusRect(b.inst.ox + 50, b.inst.oy + 330, 690, 110, { min: 1.3, max: 1.8 }); b.hint('<b>Bước 2 · Chà đế trắng</b><br>Cầm <b>bàn chải đánh răng cũ</b>, giữ chuột và <b>chà qua lại</b> dọc đế cao su. Chà đổi chiều liên tục thì sạch nhanh hơn. Bùn đi trước, rồi tới lớp ố vàng.'); tr.render(); },
+      begin() { b.focusRect(b.inst.ox + 50, b.inst.oy + 330, 690, 110, { min: 1.3, max: 1.8 }); b.hint('<b>Chà đế trắng</b><br>Cầm <b>bàn chải đánh răng cũ</b>, giữ chuột và <b>chà qua lại</b> dọc đế cao su. Chà đổi chiều liên tục thì sạch nhanh hơn. Bùn đi trước, rồi tới lớp ố vàng.'); tr.render(); },
       down(w) { if (!tr.need()) return; t.last = w; },
       move(w) { if (b.ptrDown && t.last && tr.held) { work(t.last, w); t.last = w; } },
       up() { t.last = null; },
@@ -143,7 +143,7 @@
     const it = baseMake(o), r = o.rng;
     it.zones = it.zones.filter(z => z.type !== 'stain'); // mud now lives on the sole (step 2)
     const sole = it.zones.find(z => z.type === 'sole'), fade = it.zones.find(z => z.type === 'fade');
-    sole.step = 3; sole.label = '3 · Bung đế giày'; fade.step = 4; fade.label = '4 · Mũi giày trầy, phai màu';
+    sole.step = 3; sole.label = 'Bung đế giày'; fade.step = 4; fade.label = 'Mũi giày trầy, phai màu';
     it.zones = [...S.zones(r, it), sole, fade];
     return it;
   };

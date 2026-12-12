@@ -9,7 +9,7 @@
     const cells = [];
     for (let y = CL.y; y < CL.y + CL.h; y += 4) for (let x = CL.x; x < CL.x + CL.w; x += 4) cells.push({ x, y, k: 0.6 + r() * 0.4, k0: 0 });
     cells.forEach(c => (c.k0 = c.k));
-    return { id: 'clasp', type: 'clasp', task: 'polish', step: 4, label: '4 · Khóa đồng xỉn đen', cells, bbox: { x: CL.x - 30, y: CL.y - 20, w: CL.w + 60, h: CL.h + 40 }, pin: { x: 380, y: 288 }, done: false, quality: 0 };
+    return { id: 'clasp', type: 'clasp', task: 'polish', step: 4, label: 'Khóa đồng xỉn đen', cells, bbox: { x: CL.x - 30, y: CL.y - 20, w: CL.w + 60, h: CL.h + 40 }, pin: { x: 380, y: 288 }, done: false, quality: 0 };
   };
   const shine = z => 1 - z.cells.reduce((a, c) => a + c.k, 0) / z.cells.reduce((a, c) => a + c.k0, 0);
   Bg.shine = shine;
@@ -46,7 +46,7 @@
     }
     return {
       z, hideCursor: () => !!tr.held,
-      begin() { b.focusRect(b.inst.ox + CL.x - 40, b.inst.oy + CL.y - 30, CL.w + 80, CL.h + 60, { max: 4.5 }); b.hint('<b>Bước 4 · Đánh bóng khóa đồng</b><br>Cầm <b>khăn có kem đánh đồng</b>, giữ chuột và <b>chà qua lại</b> trên khóa. Lớp xỉn đen bong ra, đồng vàng sáng lên.'); tr.render(); },
+      begin() { b.focusRect(b.inst.ox + CL.x - 40, b.inst.oy + CL.y - 30, CL.w + 80, CL.h + 60, { max: 4.5 }); b.hint('<b>Đánh bóng khóa đồng</b><br>Cầm <b>khăn có kem đánh đồng</b>, giữ chuột và <b>chà qua lại</b> trên khóa. Lớp xỉn đen bong ra, đồng vàng sáng lên.'); tr.render(); },
       down(w) { if (!tr.need()) return; t.last = w; },
       move(w) { if (b.ptrDown && t.last && tr.held) { rub(t.last, w); t.last = w; } },
       up() { t.last = null; },
@@ -61,7 +61,7 @@
   def.make = o => {
     const it = baseMake(o), r = o.rng, by = t => it.zones.find(z => z.type === t);
     const st = by('stain'), te = by('tear'), fa = by('fade');
-    st.step = 1; st.label = '1 · ' + st.label; te.step = 2; te.label = '2 · ' + te.label; fa.step = 3; fa.label = '3 · ' + fa.label;
+    st.step = 1; te.step = 2; fa.step = 3; 
     it.zones = [st, te, fa, Bg.zone(r)];
     return it;
   };

@@ -20,7 +20,7 @@
       const a = -1.2 + r() * 2.4, L = 22 + r() * 34;
       creases.push({ x, y, a, L, bend: (r() - 0.5) * 14, w: 0.7 + r() * 0.3 });
     }
-    return { id: 'iron', type: 'iron', task: 'iron', step: 4, label: '4 · Áo nhăn nhúm', creases, scorch: [], bbox: { x: 50, y: 60, w: 660, h: 440 }, pin: { x: 600, y: 300 }, done: false, quality: 0 };
+    return { id: 'iron', type: 'iron', task: 'iron', step: 4, label: 'Áo nhăn nhúm', creases, scorch: [], bbox: { x: 50, y: 60, w: 660, h: 440 }, pin: { x: 600, y: 300 }, done: false, quality: 0 };
   };
   const flat = z => 1 - z.creases.reduce((a, c) => a + c.w, 0) / z.creases.length;
   J.flat = flat;
@@ -60,7 +60,7 @@
     }
     return {
       z, hideCursor: () => !!tr.held,
-      begin() { b.focusRect(b.inst.ox + 40, b.inst.oy + 50, 680, 460, { min: 1, max: 1.3 }); b.hint('<b>Bước 4 · Là phẳng áo</b><br>Cầm <b>bàn là</b>, giữ chuột và <b>kéo trượt đều</b> khắp áo: nếp nhăn phẳng ra, hơi nước bốc lên. <b>Đừng giữ bàn là đứng yên một chỗ</b>, vải sẽ bị cháy sém!'); tr.render(); },
+      begin() { b.focusRect(b.inst.ox + 40, b.inst.oy + 50, 680, 460, { min: 1, max: 1.3 }); b.hint('<b>Là phẳng áo</b><br>Cầm <b>bàn là</b>, giữ chuột và <b>kéo trượt đều</b> khắp áo: nếp nhăn phẳng ra, hơi nước bốc lên. <b>Đừng giữ bàn là đứng yên một chỗ</b>, vải sẽ bị cháy sém!'); tr.render(); },
       down(w) { if (!tr.need()) return; t.last = w; t.still = 0; },
       move(w) { if (b.ptrDown && t.last && tr.held) { glide(t.last, w); t.last = w; } },
       up() { t.last = null; t.still = 0; },
@@ -95,7 +95,7 @@
   def.make = o => {
     const it = baseMake(o), r = o.rng, by = t => it.zones.find(z => z.type === t);
     const st = by('stain'), te = by('tear'), bt = by('button');
-    st.step = 1; st.label = '1 · ' + st.label; te.step = 2; te.label = '2 · ' + te.label; bt.step = 3; bt.label = '3 · ' + bt.label;
+    st.step = 1; te.step = 2; bt.step = 3; 
     it.zones = [st, te, bt, J.zone(r)];
     return it;
   };

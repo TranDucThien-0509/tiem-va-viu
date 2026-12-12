@@ -227,13 +227,13 @@
       const s0 = salt ? (dd < 1.1 ? Math.max(0, 1 - Math.abs(dd - 0.8) * 3.2) + (dd < 0.55 ? 0.25 : 0) : 0) : (dd < 1 ? 0.9 * (1 - dd * dd) + rr() * 0.3 : 0);
       return { x, y, d: d0, s: s0, d0, s0, f: 0 };
     });
-    it.zones.push({ id: 'wash', type: 'wash', task: 'wash', step: 1, stainKind: salt ? 'salt' : 'oldwax', label: salt ? '1 · Bụi bẩn, vết muối ố nước' : '1 · Bụi bẩn, xi cũ đóng mảng', cells: wash, bbox: { ...BOX }, pin: pin(salt ? 430 : 640, 330), done: false, quality: 0 });
+    it.zones.push({ id: 'wash', type: 'wash', task: 'wash', step: 1, stainKind: salt ? 'salt' : 'oldwax', label: salt ? 'Bụi bẩn, vết muối ố nước' : 'Bụi bẩn, xi cũ đóng mảng', cells: wash, bbox: { ...BOX }, pin: pin(salt ? 430 : 640, 330), done: false, quality: 0 });
     // step 2: dry, faded leather + scuffs
     const cells = grid.map(({ x, y }) => ({ x, y, m: 0, t: inEll(REG.flex, x + 6, y + 6) ? 1.3 : 1 }));
     const scuffs = [[676, 360, -0.3], [704, 380, 0.4], [648, 384, -0.1], [106, 320, 1.2], [116, 360, 0.9], [520, 350, 0.2]].map(([x, y, a]) => ({ x, y, a, l: 18 + r() * 10, p: 0 }));
-    it.zones.push({ id: 'cream', type: 'cream', task: 'cream', step: 2, label: '2 · Da khô xỉn, trầy xước', cells, scuffs, creamKey: null, creamOk: false, bbox: { ...BOX }, pin: pin(300, 300), done: false, quality: 0 });
+    it.zones.push({ id: 'cream', type: 'cream', task: 'cream', step: 2, label: 'Da khô xỉn, trầy xước', cells, scuffs, creamKey: null, creamOk: false, bbox: { ...BOX }, pin: pin(300, 300), done: false, quality: 0 });
     // step 3: toe mirror shine
-    it.zones.push({ id: 'shine', type: 'shine', task: 'shine', step: 3, label: '3 · Mũi giày mất bóng', layersToe: 0, layersHeel: 0, flexWax: 0, buff: 0, fog: 0, bbox: { ...BOX }, pin: pin(722, 340), done: false, quality: 0 });
+    it.zones.push({ id: 'shine', type: 'shine', task: 'shine', step: 3, label: 'Mũi giày mất bóng', layersToe: 0, layersHeel: 0, flexWax: 0, buff: 0, fog: 0, bbox: { ...BOX }, pin: pin(722, 340), done: false, quality: 0 });
     return it;
   }
 
@@ -356,7 +356,7 @@
     }
     return {
       z, hideCursor: () => !!tr.held,
-      begin() { wholeView(b); b.hint(`<b>Bước 1 · Tắm giày</b><br>Cầm <b>xà phòng yên ngựa</b>, chà cho <b>bọt phủ kín</b> thân giày. Rồi cầm <b>khăn ẩm</b> lau sạch bọt: bọt cuốn theo bụi và ${z.stainKind === 'salt' ? 'vết muối' : 'xi cũ'}. Chỗ bẩn nặng thì chà bọt thêm lần nữa.`); tr.render(); },
+      begin() { wholeView(b); b.hint(`<b>Tắm giày</b><br>Cầm <b>xà phòng yên ngựa</b>, chà cho <b>bọt phủ kín</b> thân giày. Rồi cầm <b>khăn ẩm</b> lau sạch bọt: bọt cuốn theo bụi và ${z.stainKind === 'salt' ? 'vết muối' : 'xi cũ'}. Chỗ bẩn nặng thì chà bọt thêm lần nữa.`); tr.render(); },
       down(w) {
         if (!tr.need()) return;
         if (tr.held === 'soap' && !t.used) { if (!useSupply('saddle', 'xà phòng yên ngựa')) return; t.used = true; tr.render(); }
@@ -390,7 +390,7 @@
     });
     return {
       z, hideCursor: () => !!tr.held,
-      begin() { wholeView(b, 0.03); b.hint('<b>Bước 2 · Lên màu</b><br>Chọn <b>hộp xi kem</b> cùng tông với màu da (nhạt hơn một chút cũng được), rồi <b>xoa vòng tròn</b> khắp thân giày. Da xỉn khô sẽ đậm và bóng dầu lại, vết trầy biến mất.'); tr.render(); },
+      begin() { wholeView(b, 0.03); b.hint('<b>Lên màu</b><br>Chọn <b>hộp xi kem</b> cùng tông với màu da (nhạt hơn một chút cũng được), rồi <b>xoa vòng tròn</b> khắp thân giày. Da xỉn khô sẽ đậm và bóng dầu lại, vết trầy biến mất.'); tr.render(); },
       down() { t.lp = null; t.lh = null; tr.need(); },
       move(w) {
         if (!b.ptrDown || !tr.held) return; const e = circ(t, w); t.eff = t.eff * 0.9 + e * 0.1; const L = b.L(w), pw = judge(tr.held).power;
@@ -423,7 +423,7 @@
       begin() {
         Object.assign(z, { layersToe: 0, layersHeel: 0, flexWax: 0, buff: 0, fog: 0 });
         b.focusRect(it.ox + 590, it.oy + 316, 190, 110, { max: 3 });
-        b.hint(`<b>Bước 3 · Đánh gương</b><br>Cầm <b>xi sáp</b>, giữ chuột và <b>xoay vòng tròn chậm, đều</b> trên mũi giày. Xong mỗi lớp, <b>nhấp một cái</b> lên mũi giày để nhỏ giọt nước rồi đánh lớp tiếp. ${matte() ? 'Khách thích <b>bóng mờ tự nhiên</b>: 1-2 lớp là đủ, bấm <b>Xong</b>.' : `Đủ <b>${GOAL} lớp</b> là bóng như gương.`} Xoay quá nhanh sáp sẽ bị mờ.`);
+        b.hint(`<b>Đánh gương</b><br>Cầm <b>xi sáp</b>, giữ chuột và <b>xoay vòng tròn chậm, đều</b> trên mũi giày. Xong mỗi lớp, <b>nhấp một cái</b> lên mũi giày để nhỏ giọt nước rồi đánh lớp tiếp. ${matte() ? 'Khách thích <b>bóng mờ tự nhiên</b>: 1-2 lớp là đủ, bấm <b>Xong</b>.' : `Đủ <b>${GOAL} lớp</b> là bóng như gương.`} Xoay quá nhanh sáp sẽ bị mờ.`);
         tr.render();
       },
       down(w) {

@@ -363,7 +363,7 @@
     else if (z.type === 'stain') { z.used = []; }
   };
   G.REDO_TEXT = { tear: 'Đã tháo đường khâu cũ', sole: 'Đã gỡ đế để dán lại', button: 'Đã cắt bỏ chi tiết cũ', fade: 'Đã cạo lớp sơn cũ', stain: 'Tẩy thêm cho sạch hơn' };
-  G.makeItem = (type, o) => { const def = G.ITEMS[type]; const it = def.make(o); it.type = type; it.name = def.name; it.ox = 820; it.oy = 300; return it; };
+  G.makeItem = (type, o) => { const def = G.ITEMS[type]; const it = def.make(o); if (def.steps && o.rng) it.zones = G.shuffle(it.zones, o.rng); /* don't give the order away */ it.type = type; it.name = def.name; it.ox = 820; it.oy = 300; return it; };
 
   // ---------- zone overlays ----------
   function tearOutline(z, w) {
