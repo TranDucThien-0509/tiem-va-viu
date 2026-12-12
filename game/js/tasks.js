@@ -392,12 +392,14 @@
           const mid = S[Math.floor(K / 2)], jaw = 18 + (1 - t.pressure) * 22;
           c.save(); c.translate(mid.x, mid.y);
           c.fillStyle = '#5c646d'; c.strokeStyle = '#2e3338'; c.lineWidth = 1.5;
-          A.rr(c, -10, -110, 20, 230, 6); c.fill(); c.stroke();
-          A.rr(c, -10, -110, 70, 18, 6); c.fill(); c.stroke();
-          A.rr(c, -10, 102, 70, 18, 6); c.fill(); c.stroke();
-          c.fillStyle = '#c9cfd6'; A.rr(c, 40, -92 + (40 - jaw), 18, 14, 3); c.fill();
-          c.fillStyle = '#9aa3ad'; c.fillRect(46, -110, 6, 24 + (40 - jaw));
-          c.fillStyle = '#d9932f'; A.rr(c, 30, -132, 38, 22, 6); c.fill();
+          // compact C-clamp that only grips the sole seam, so it never hides the laces
+          c.translate(30, 0);
+          A.rr(c, -10, -64, 16, 160, 6); c.fill(); c.stroke();
+          A.rr(c, -10, -64, 58, 14, 5); c.fill(); c.stroke();
+          A.rr(c, -10, 82, 58, 14, 5); c.fill(); c.stroke();
+          c.fillStyle = '#c9cfd6'; A.rr(c, 26, -50 + (40 - jaw) * 0.9, 18, 10, 3); c.fill();
+          c.fillStyle = '#9aa3ad'; c.fillRect(32, -64, 6, 14 + (40 - jaw) * 0.9);
+          c.fillStyle = '#d9932f'; A.rr(c, 18, -82, 34, 18, 6); c.fill();
           c.restore();
         }
         c.restore();

@@ -36,11 +36,11 @@
         const sole = it.zones.find(q => q.type === 'sole'), ang = sole ? sole.open * 0.075 : 0, P = sole ? sole.pivot : [440, 370];
         for (const front of [false, true]) {
           c.save();
-          if (front) { c.translate(P[0], P[1]); c.rotate(ang); c.translate(-P[0], -P[1]); }
+          if (front && ang >= 0.002) { c.translate(P[0], P[1]); c.rotate(ang); c.translate(-P[0], -P[1]); }
           midsole(c); c.clip();
           for (const q of z.cells) {
             if ((q.x >= 440) !== front) continue;
-            if (q.yl > 0.02) { c.fillStyle = G.rgba(YELLOW, Math.min(0.7, q.yl * 0.6)); c.fillRect(q.x, q.y, 9, 9); }
+            if (q.yl > 0.02) { c.fillStyle = G.rgba(YELLOW, Math.min(0.5, q.yl * 0.42)); A.circle(c, q.x + 4.5, q.y + 4.5, 7.5); c.fill(); }
             if (q.md > 0.02) { c.fillStyle = G.rgba(MUD, Math.min(0.7, q.md * 0.6)); A.circle(c, q.x + 4.5 + ((q.y * 7) % 5) - 2, q.y + 4.5 + ((q.x * 3) % 5) - 2, 6.5); c.fill(); }
             if (q.foam > 0.05) { c.fillStyle = `rgba(255,255,255,${Math.min(0.9, q.foam)})`; A.circle(c, q.x + 4.5, q.y + 4.5, 3 + q.foam * 3); c.fill(); }
           }

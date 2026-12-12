@@ -168,7 +168,8 @@
     c.quadraticCurveTo(706, 312, 724, 372); c.lineTo(724, 392); c.lineTo(70, 380); c.closePath();
   };
   function drawSolePart(c, front) {
-    c.save(); c.beginPath(); if (front) c.rect(440, 0, 400, 520); else c.rect(0, 0, 440, 520); c.clip();
+    // the two halves overlap by a few px so no hairline crack shows at the hinge (it looked like the sole was still open)
+    c.save(); c.beginPath(); if (front) c.rect(434, 0, 406, 520); else c.rect(0, 0, 446, 520); c.clip();
     // midsole
     c.beginPath(); c.moveTo(60, 364); c.lineTo(440, 372); c.lineTo(650, 378); c.quadraticCurveTo(716, 382, 732, 398); c.quadraticCurveTo(736, 414, 716, 418); c.lineTo(80, 418); c.quadraticCurveTo(56, 416, 54, 392); c.closePath();
     const g = c.createLinearGradient(0, 364, 0, 418); g.addColorStop(0, '#fbf9f3'); g.addColorStop(1, '#d9d4c8');
@@ -212,14 +213,14 @@
     // heel tab
     A.rr(c, 58, 196, 16, 50, 6); c.fillStyle = '#f4f1ea'; c.fill();
     // sole gap wedge (when separated)
-    if (ang > 0.001) {
+    if (ang >= 0.002) {
       const rot = (x, y) => { const dx = x - P[0], dy = y - P[1], cs = Math.cos(ang), sn = Math.sin(ang); return [P[0] + dx * cs - dy * sn, P[1] + dx * sn + dy * cs]; };
       const topE = [[440, 372], [560, 375], [650, 378], [716, 384], [732, 398]];
       c.beginPath(); topE.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); for (let i = topE.length - 1; i >= 0; i--) { const q = rot(topE[i][0], topE[i][1]); c.lineTo(q[0], q[1]); }
       c.closePath(); c.fillStyle = '#17110c'; c.fill();
     }
-    drawSolePart(c, false);
-    c.save(); c.translate(P[0], P[1]); c.rotate(ang); c.translate(-P[0], -P[1]); drawSolePart(c, true); c.restore();
+    if (ang < 0.002) { drawSolePart(c, false); drawSolePart(c, true); }
+    else { drawSolePart(c, false); c.save(); c.translate(P[0], P[1]); c.rotate(ang); c.translate(-P[0], -P[1]); drawSolePart(c, true); c.restore(); }
   }
 
   // ============ BAG ============
