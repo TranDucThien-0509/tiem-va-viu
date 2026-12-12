@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const A = G.art, ST = G.ST;
-  let woodCanvas = null;
+  let woodCanvas = null, worldCanvas = null;
   // quality is shown as a word, never a number
   G.grade = q => (q >= 90 ? 'Xuất sắc' : q >= 75 ? 'Tốt' : q >= 55 ? 'Tạm được' : 'Chưa đạt');
 
@@ -49,8 +49,18 @@
     // brush & rag
     c.save(); c.translate(620, 790); c.rotate(1.1); c.fillStyle = '#b5683a'; A.rr(c, -5, -90, 10, 120, 4); c.fill(); c.fillStyle = '#c0c6cc'; c.fillRect(-6, 30, 12, 16); c.fillStyle = '#3b2a1e'; c.beginPath(); c.moveTo(-6, 46); c.quadraticCurveTo(0, 70, 6, 46); c.fill(); c.restore();
   }
-  function drawPrinter(c, head) {
+  // part: 'static' = frame, bed and spool (baked once); 'dyn' = rail, moving head and filament (every frame)
+  function drawPrinter(c, head, part) {
     const hx = head ? head.x : 2080, hy = head ? head.y : 520;
+    if (part === 'dyn') {
+      c.fillStyle = '#6a7179'; c.fillRect(1934, hy - 8, 292, 14);
+      c.save(); c.shadowColor = 'rgba(0,0,0,.4)'; c.shadowBlur = 8; c.fillStyle = '#d9dde2'; A.rr(c, hx - 30, hy - 14, 60, 46, 8); c.fill(); c.restore();
+      c.fillStyle = '#2f343a'; A.circle(c, hx - 8, hy + 9, 12); c.fill(); c.strokeStyle = '#59606a'; c.lineWidth = 2; for (let k = 0; k < 4; k++) { const a = G.time * 20 + (k * Math.PI) / 2; A.line(c, hx - 8, hy + 9, hx - 8 + Math.cos(a) * 10, hy + 9 + Math.sin(a) * 10); }
+      c.fillStyle = '#c99a3a'; c.beginPath(); c.moveTo(hx + 8, hy + 32); c.lineTo(hx + 22, hy + 32); c.lineTo(hx + 15, hy + 52); c.closePath(); c.fill();
+      c.fillStyle = '#e04f3a'; A.circle(c, hx + 22, hy - 4, 3); c.fill();
+      c.strokeStyle = 'rgba(236,235,230,.8)'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(2110, 260); c.quadraticCurveTo(2160, 380, hx + 15, hy - 14); c.stroke();
+      return;
+    }
     c.save(); c.shadowColor = 'rgba(0,0,0,.45)'; c.shadowBlur = 22; c.shadowOffsetY = 10; c.fillStyle = '#353a40'; A.rr(c, 1880, 690, 400, 86, 14); c.fill(); c.restore();
     c.fillStyle = '#2a2e33'; A.rr(c, 1890, 700, 380, 66, 10); c.fill();
     c.fillStyle = '#0f2a2a'; A.rr(c, 2196, 716, 60, 34, 5); c.fill(); c.fillStyle = '#7fe3d0'; c.font = `700 10px ${G.FONT}`; c.textAlign = 'center'; c.fillText('READY', 2226, 737);
@@ -59,16 +69,10 @@
     const bg = c.createLinearGradient(0, 672, 0, 692); bg.addColorStop(0, '#6a717a'); bg.addColorStop(1, '#3a4047');
     c.fillStyle = bg; A.rr(c, 1950, 672, 260, 18, 4); c.fill();
     c.strokeStyle = 'rgba(255,255,255,.06)'; c.lineWidth = 1; for (let x = 1960; x < 2210; x += 12) A.line(c, x, 674, x, 688);
-    c.fillStyle = '#6a7179'; c.fillRect(1934, hy - 8, 292, 14);
-    c.save(); c.shadowColor = 'rgba(0,0,0,.4)'; c.shadowBlur = 8; c.fillStyle = '#d9dde2'; A.rr(c, hx - 30, hy - 14, 60, 46, 8); c.fill(); c.restore();
-    c.fillStyle = '#2f343a'; A.circle(c, hx - 8, hy + 9, 12); c.fill(); c.strokeStyle = '#59606a'; c.lineWidth = 2; for (let k = 0; k < 4; k++) { const a = G.time * 20 + (k * Math.PI) / 2; A.line(c, hx - 8, hy + 9, hx - 8 + Math.cos(a) * 10, hy + 9 + Math.sin(a) * 10); }
-    c.fillStyle = '#c99a3a'; c.beginPath(); c.moveTo(hx + 8, hy + 32); c.lineTo(hx + 22, hy + 32); c.lineTo(hx + 15, hy + 52); c.closePath(); c.fill();
-    c.fillStyle = '#e04f3a'; A.circle(c, hx + 22, hy - 4, 3); c.fill();
     // spool
     c.save(); c.translate(2080, 236); c.fillStyle = '#2b2f34'; A.circle(c, 0, 0, 52); c.fill(); c.fillStyle = '#ecebe6'; A.circle(c, 0, 0, 40); c.fill();
     c.strokeStyle = 'rgba(0,0,0,.08)'; for (let r = 18; r < 40; r += 4) { A.circle(c, 0, 0, r); c.stroke(); }
     c.fillStyle = '#4a5058'; A.circle(c, 0, 0, 12); c.fill(); c.restore();
-    c.strokeStyle = 'rgba(236,235,230,.8)'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(2110, 260); c.quadraticCurveTo(2160, 380, hx + 15, hy - 14); c.stroke();
     c.fillStyle = 'rgba(255,255,255,.5)'; c.font = `800 13px ${G.FONT}`; c.fillText('VÁ VÍU · IN 3D', 2080, 293);
   }
   function drawDecor(c) {
@@ -338,8 +342,11 @@
       c.fillStyle = '#1c130d'; c.fillRect(0, 0, G.W, G.H);
       const cam = this.cam;
       c.save(); c.translate(640, 360); c.scale(cam.z, cam.z); c.rotate(cam.r); c.translate(-cam.x, -cam.y);
-      c.drawImage(woodCanvas, 0, 0);
-      drawMat(c); drawPaletteStation(c, this.tubeSqueeze); drawPrinter(c, this.printHead); drawDecor(c);
+      // everything that never moves is baked once into one picture (shadows are costly to redraw every frame)
+      if (!worldCanvas) { worldCanvas = A.makeCanvas(woodCanvas.width, woodCanvas.height); const w = worldCanvas.getContext('2d'); w.drawImage(woodCanvas, 0, 0); drawMat(w); drawPaletteStation(w, null); drawPrinter(w, null, 'static'); drawDecor(w); }
+      c.drawImage(worldCanvas, 0, 0);
+      if (this.tubeSqueeze) drawPaletteStation(c, this.tubeSqueeze);
+      drawPrinter(c, this.printHead, 'dyn');
       const it = this.inst;
       c.save(); c.translate(it.ox, it.oy); G.ITEMS[it.type].draw(c, it); G.drawZones(c, it); c.restore();
       if (this.task && this.task.drawWorld) this.task.drawWorld(c);

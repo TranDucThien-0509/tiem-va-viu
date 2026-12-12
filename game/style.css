@@ -369,3 +369,40 @@ button.wide { width: 100%; margin-top: 12px; }
 
 .prow.pnudge { animation: pnudge .7s; }
 @keyframes pnudge { 0%,100% { background: transparent; transform: none; } 20% { background: rgba(255,214,120,.55); transform: translateX(-3px); } 40% { transform: translateX(3px); } 60% { background: rgba(255,214,120,.4); transform: translateX(-2px); } }
+
+/* ---------- storeroom ---------- */
+.kroom { background: linear-gradient(#6e4428, #5c3a22); border-radius: 14px; padding: 10px 14px 4px; max-height: 470px; overflow: auto; box-shadow: inset 0 0 30px rgba(0,0,0,.35); }
+.kshelf { position: relative; margin-bottom: 10px; }
+.kshelf h4 { margin: 4px 0 2px !important; color: #f6e7c8; font-size: 13px; letter-spacing: .5px; }
+.krow { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 4px 0; background: rgba(0,0,0,.18); border-radius: 8px 8px 0 0; }
+.kplank { height: 10px; background: linear-gradient(#9a6640, #6a4126); border-radius: 3px; box-shadow: 0 3px 6px rgba(0,0,0,.35); }
+.kitem { width: 92px; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 2px 2px 6px; color: #fbf4e6; }
+.kitem b { font-size: 11px; font-weight: 600; line-height: 1.15; min-height: 26px; }
+.kcount { margin-top: 3px; font-size: 11px; font-weight: 800; background: #fbf4e6; color: #2f7d4f; border-radius: 999px; padding: 1px 8px; }
+.kitem.low .kcount { color: #b4651e; } .kitem.out .kcount { color: #fff; background: #c9473a; } .kitem.out img { opacity: .3; filter: grayscale(1); }
+.supimg { display: block; }
+.kin { background: #e6f4ef; color: #23584f; border-radius: 12px; padding: 8px 12px; margin: 6px 0 10px; font-size: 13px; }
+.kin small { color: #4c7d74; }
+/* ---------- laptop desktop + online shop ---------- */
+.desk { height: 100%; display: flex; gap: 40px; align-items: center; justify-content: center; background: radial-gradient(circle at 30% 20%, #cfe8f2, #7fb3c9); margin: -18px -28px; }
+.dapp { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 190px; padding: 22px 10px; background: rgba(255,255,255,.85); border-radius: 18px; box-shadow: 0 10px 24px rgba(0,0,0,.18); }
+.dapp:hover { transform: translateY(-3px); background: #fff; }
+.dapp .dic { font-size: 42px; } .dapp b { font-size: 17px; } .dapp small { font-weight: 500; color: #5a6670; }
+.mart { margin: -18px -28px; min-height: 100%; background: #f6f7f9; }
+.mhead { display: flex; align-items: center; gap: 14px; padding: 10px 20px; background: #e0503a; color: #fff; }
+.mhead span { font-size: 13px; opacity: .9; } .mhead .wallet { margin-left: auto; color: #3b2a1e; opacity: 1; }
+.mlogo { font-size: 22px; letter-spacing: -.5px; } .mlogo i { font-style: normal; color: #ffd36b; }
+.mbody { display: flex; gap: 14px; padding: 10px 16px; }
+.mleft { flex: 1; min-width: 0; }
+.mlist { display: flex; flex-direction: column; gap: 6px; }
+.mrow { display: flex; align-items: center; gap: 10px; background: #fff; border-radius: 12px; padding: 6px 10px; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+.mi { flex: 1; display: flex; flex-direction: column; font-size: 14px; } .mi small { color: #6a7580; font-size: 11.5px; }
+.mp { font-weight: 800; color: #e0503a; white-space: nowrap; } .mp small { color: #8a96a0; font-weight: 500; }
+.step { display: flex; align-items: center; gap: 6px; } .step span { min-width: 16px; text-align: center; font-weight: 800; }
+.step button { padding: 4px 11px; background: #eef1f4; } .step button.on { background: #e6f4ef; color: #2f7d72; }
+.mcart { width: 250px; flex: none; background: #fff; border-radius: 14px; padding: 6px 14px 12px; align-self: flex-start; position: sticky; top: 0; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+.mcart h4 { margin: 8px 0 4px !important; }
+.cl { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; padding: 2px 0; } .cl.tot { border-top: 1px dashed #d8dde2; margin-top: 4px; padding-top: 5px; }
+.ship { display: flex; gap: 6px; align-items: flex-start; font-size: 13px; padding: 5px 6px; border-radius: 8px; cursor: pointer; }
+.ship.on { background: #fff3ea; } .ship small { display: block; color: #6a7580; font-size: 11.5px; }
+.mcart .primary.wide { width: 100%; margin-top: 8px; } .mcart .link { margin-top: 6px; }

@@ -7,7 +7,8 @@
   const POS = { door: { x: DOOR_X, foot: 548, sc: 0.9 }, counter: { x: 660, foot: 800, sc: 1.3 } };
   const seatPos = i => ({ x: SEATS[i], foot: FOOT + 6, sc: 0.92 });
   // no walking: a customer pops out and pops in at the new spot ('leave' = say goodbye, then vanish as the door opens)
-  const FADE = 1000; // per second: effectively instant
+  // they fade in while rising up, then bob down and settle (and fade out the same way)
+  const FADE = 2.4; // per second: about 0.4 s
   function go(sp, to, state) {
     sp.state = state;
     if (state === 'leave') { sp.lt = 0; return; }
@@ -228,11 +229,7 @@
     c.fillStyle = '#6e4428'; [96, 196, 296, 396, 496].forEach(y => c.fillRect(1146, y, 128, 10));
     c.fillStyle = 'rgba(0,0,0,.12)'; c.fillRect(1158, 106, 104, 390);
     if (G.state) {
-      const s = G.state.supplies, row = (y, items) => items.forEach((it, i) => it && drawSupply(c, 1172 + i * 22, y, it));
-      row(196, [s.soap > 0 && ['bottle', '#efe6c6'], s.soap > 1 && ['bottle', '#efe6c6'], s.degreaser > 0 && ['bottle', '#f0b44a'], s.alcohol > 0 && ['bottle', '#b8a6e8'], s.alcohol > 1 && ['bottle', '#b8a6e8']]);
-      row(296, [s.glue_shoe > 0 && ['tube', '#efd98c'], s.glue_shoe > 1 && ['tube', '#efd98c'], s.glue_502 > 0 && ['tube', '#f4f2ea'], s.glue_502 > 1 && ['tube', '#f4f2ea'], ['box', '#c99b66']]);
-      row(396, G.state.threads.slice(0, 5).map(k => ['spool', G.THREADS[k].hex]));
-      row(496, G.state.filaments.slice(0, 5).map(k => ['fil', G.FILAMENTS[k].hex]));
+      if (G.supply) G.supply.drawShelf(c);
     }
     c.fillStyle = '#fffaf0'; A.rr(c, 1170, 108, 82, 26, 5); c.fill(); c.fillStyle = '#3b2a1e'; c.font = `800 11px ${G.FONT}`; c.textAlign = 'center'; c.fillText('VẬT TƯ', 1211, 125);
     if (G.career) G.career.drawRoom(c, ds);
@@ -248,6 +245,7 @@
   }
   // ---------- front counter (the player stands behind it, facing the customer) ----------
   const CT = { x0: 150, x1: 1130, top: 578, S: 1.3 };
+  let counterCanvas = null, vignetteCanvas = null;
   // place an old-layout prop (drawn around oldX on a surface at y=446) onto the front counter at newX
   const onCounter = (c, oldX, newX, fn) => { c.save(); c.translate(newX - oldX * CT.S, CT.top - 446 * CT.S); c.scale(CT.S, CT.S); fn(); c.restore(); };
   const mapRect = (r, oldX, newX) => ({ ...r, x: newX + (r.x - oldX) * CT.S, y: CT.top + (r.y - 446) * CT.S, w: r.w * CT.S, h: r.h * CT.S });
@@ -307,10 +305,10 @@
 
   const HOT = {
     bench: { x: 884, y: 120, w: 256, h: 420, label: 'Bàn làm việc' },
-    shelf: { x: 1142, y: 90, w: 136, h: 456, label: 'Kệ vật tư' },
+    shelf: { x: 1142, y: 90, w: 136, h: 456, label: 'Kho vật tư' },
     board: { x: 466, y: 174, w: 158, h: 148, label: 'Bảng đơn hàng' },
     journal: mapRect({ x: 460, y: 418, w: 64, h: 40, label: 'Nhật ký thợ' }, 492, 232),
-    laptop: mapRect({ x: 562, y: 406, w: 54, h: 48, label: 'Tra cứu trên Tìm Nhanh' }, 588, 346),
+    laptop: mapRect({ x: 562, y: 406, w: 54, h: 48, label: 'Laptop: tra cứu & đặt vật tư' }, 588, 346),
     wall: { x: 636, y: 168, w: 188, h: 176, label: 'Tường thiệp cảm ơn' },
   };
 
@@ -528,7 +526,7 @@
     G.log('dayEnd', { served: ds.served, avgQ: avg, earned: ds.earned, spent: ds.spent, rent, net, money: s.money, rep: +s.rep.toFixed(2), playSeconds: Math.round(ds.elapsed) });
     const m = G.ui.modal(`<h2>Đóng cửa · ngày ${s.day}</h2><div class="paygrid"><div><small>Đơn đã giao</small><b>${ds.served}</b></div><div><small>Chất lượng TB</small><b>${avg ? G.grade(avg) : '—'}</b></div><div><small>Uy tín</small><b>${s.rep.toFixed(1)} ★</b></div><div><small>Thời gian</small><b>${Math.floor(ds.elapsed / 60)}:${String(Math.round(ds.elapsed % 60)).padStart(2, '0')}</b></div></div>
       <table class="ledger"><tr><td>Tiền công & tiền boa</td><td class="up">+${G.money(ds.earned)}</td></tr><tr><td>Mua vật tư & nâng cấp</td><td class="down">-${G.money(ds.spent)}</td></tr><tr><td>Tiền thuê mặt bằng, điện nước</td><td class="down">-${G.money(rent)}</td></tr><tr class="tot"><td>Lãi trong ngày</td><td class="${net >= 0 ? 'up' : 'down'}">${net >= 0 ? '+' : ''}${G.money(net)}</td></tr><tr><td>Tiền trong két</td><td><b>${G.money(s.money)}</b></td></tr></table>
-      ${G.carry.length ? `<p class="reqnote">Ngày mai có ${G.carry.length} khách quay lại để tiệm sửa lại đồ.</p>` : ''}<p class="muted">${s.money < 0 ? '<b>Tiệm đang âm tiền!</b> Hãy làm thật kỹ để được tiền boa, và cân nhắc trước khi mua vật tư.' : 'Ngày mai khách sẽ mang tới đồ khó hơn, có khách còn yêu cầu đặc biệt. Nhớ ghé <b>kệ vật tư</b> chuẩn bị trước.'}</p><div class="row"><button class="primary" id="dNext">Mở cửa ngày mới</button></div>`, 'wide');
+      ${G.carry.length ? `<p class="reqnote">Ngày mai có ${G.carry.length} khách quay lại để tiệm sửa lại đồ.</p>` : ''}<p class="muted">${s.money < 0 ? '<b>Tiệm đang âm tiền!</b> Hãy làm thật kỹ để được tiền boa, và cân nhắc trước khi mua vật tư.' : 'Ngày mai khách sẽ mang tới đồ khó hơn, có khách còn yêu cầu đặc biệt. Nhớ xem <b>kho vật tư</b> và đặt hàng trên laptop trước, hàng cần thời gian giao.'}</p><div class="row"><button class="primary" id="dNext">Mở cửa ngày mới</button></div>`, 'wide');
     m.querySelector('#dNext').onclick = () => { G.ui.closeModal(); s.day++; G.save(); G.transition(() => { G.startDay(); G.setScene(Shop); }); };
   }
 
@@ -543,7 +541,7 @@
       if (!this.motes.length) for (let i = 0; i < 26; i++) this.motes.push({ x: 260 + Math.random() * 300, y: 330 + Math.random() * 360, s: Math.random() * 6 });
       this.panel();
       G.tutorial('shop', 'Chào mừng tới <b>Tiệm Vá Víu</b>! Khách sắp vào. Bấm vào khách ở quầy để xem yêu cầu.');
-      if (G.state.dressUnlocked) G.tutorial('dress', '<b>Mở khóa Góc đánh giày!</b> Từ nay có khách mang giày âu tới. Nhà cung cấp tặng bộ đồ nghề khởi đầu, xem ở kệ vật tư, tab <b>Đồ đánh giày</b>.');
+      if (G.state.dressUnlocked) G.tutorial('dress', '<b>Mở khóa Góc đánh giày!</b> Từ nay có khách mang giày âu tới. Nhà cung cấp tặng bộ đồ nghề khởi đầu, xem ở <b>kho vật tư</b>, kệ Đồ đánh giày.');
     },
     panel() {
       G.ui.clear();
@@ -563,7 +561,7 @@
       // ready customer walks to counter
       if (!atCounter()) { const r = ds.sprites.find(s => s.state === 'seated' && s.order.status === 'ready'); if (r) { go(r, POS.counter, 'toPickup'); r.seat = -1; } }
       for (let i = ds.sprites.length - 1; i >= 0; i--) {
-        const s = ds.sprites[i]; s.t += dt;
+        const s = ds.sprites[i]; s.t += dt; if (s.bounce > 0) s.bounce = Math.max(0, s.bounce - dt);
         if (s.state === 'leave') {
           s.lt += dt;
           if (s.lt > 1.1) { if (!s.doorDone) { s.doorDone = true; this.doorT = 1.2; G.sfx.bell(); } s.alpha = Math.max(0, s.alpha - dt * FADE * 0.8); }
@@ -574,6 +572,7 @@
           if (s.wait > 0) { s.wait -= dt; continue; }
           if (s.moving) { s.alpha = Math.max(0, s.alpha - dt * FADE); if (s.alpha > 0) continue; s.moving = false; s.x = s.to.x; s.foot = s.to.foot; s.sc = s.to.sc; }
           s.alpha = Math.min(1, s.alpha + dt * FADE); if (s.alpha < 1) continue;
+          s.bounce = 0.55;
           {
             s.to = null;
             if (s.state === 'enter') { s.state = 'counter'; G.tutorial('first', 'Khách đang chờ ở quầy. <b>Bấm vào khách</b> để xem yêu cầu sửa chữa.'); }
@@ -604,10 +603,10 @@
         else if (h.s.state === 'pickup') openPickup(h.s);
         else if (h.s.order.status === 'accepted') G.ui.toast(`${h.s.order.customer.name} đang chờ bạn sửa ${h.s.order.inst.name.toLowerCase()}.`);
       } else if (h.kind === 'bench') goBench();
-      else if (h.kind === 'shelf') openStore();
+      else if (h.kind === 'shelf') G.supply.openStorage();
       else if (h.kind === 'board') openBoard();
       else if (h.kind === 'journal') G.journal.open(0);
-      else if (h.kind === 'laptop') G.search.open();
+      else if (h.kind === 'laptop') G.supply.openLaptop();
       else if (h.kind === 'wall') G.career.openWall();
     },
     draw(c) {
@@ -616,7 +615,9 @@
       const sprites = ds ? ds.sprites.filter(s => s.alpha > 0) : [];
       // fading customers are drawn on their own layer first, so overlapping shapes don't show through each other
       const person = (s, pose) => {
-        const draw = cx => A.person(cx, s.x, s.foot + (1 - s.alpha) * 26 * s.sc, s.look, pose, s.t, s.sc * (0.97 + 0.03 * s.alpha));
+        // rise in from below while fading in, then a small damped bob (down, up, settle)
+        const k = s.bounce > 0 ? 1 - s.bounce / 0.55 : 1, bob = s.bounce > 0 ? Math.sin(k * Math.PI * 2) * 9 * (1 - k) : 0;
+        const draw = cx => A.person(cx, s.x, s.foot + ((1 - s.alpha) * 34 + bob) * s.sc, s.look, pose, s.t, s.sc * (0.96 + 0.04 * s.alpha));
         if (s.alpha >= 1) return draw(c);
         const W = c.canvas.width, H = c.canvas.height;
         if (!Shop.layer || Shop.layer.width !== W || Shop.layer.height !== H) Shop.layer = A.makeCanvas(W, H);
@@ -629,7 +630,9 @@
       sprites.filter(s => s.state === 'seated').forEach(s => person(s, 'sit'));
       // walkers / at counter
       sprites.filter(s => s.state !== 'seated').sort((a, b) => a.foot - b.foot).forEach(s => person(s, 'stand'));
-      drawCounter(c);
+      // the counter and the vignette never change: drawn once, then reused (their shadows are costly every frame)
+      if (!counterCanvas) { counterCanvas = A.makeCanvas(G.W, G.H); drawCounter(counterCanvas.getContext('2d')); }
+      c.drawImage(counterCanvas, 0, 0);
       sprites.filter(s => s.state === 'counter' && s.look.carry).forEach(s => { c.save(); c.globalAlpha = s.alpha; drawBagOnCounter(c, s.x + 150); c.restore(); });
       // dust motes in the light
       c.fillStyle = 'rgba(255,240,200,.5)'; this.motes.forEach(m => { A.circle(c, m.x, m.y, 1.2); c.fill(); });
@@ -650,7 +653,8 @@
         c.fillStyle = '#3b2a1e'; A.rr(c, lx, h.y - 34, w, 28, 14); c.fill(); c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(h.label, h.x + h.w / 2, h.y - 20); c.textBaseline = 'alphabetic';
       }
       // vignette
-      const vg = c.createRadialGradient(640, 380, 300, 640, 380, 820); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(25,12,4,.42)'); c.fillStyle = vg; c.fillRect(0, 0, G.W, G.H);
+      if (!vignetteCanvas) { vignetteCanvas = A.makeCanvas(G.W, G.H); const v = vignetteCanvas.getContext('2d'), vg = v.createRadialGradient(640, 380, 300, 640, 380, 820); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(25,12,4,.42)'); v.fillStyle = vg; v.fillRect(0, 0, G.W, G.H); }
+      c.drawImage(vignetteCanvas, 0, 0);
     },
   });
 })();

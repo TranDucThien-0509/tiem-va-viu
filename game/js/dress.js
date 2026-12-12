@@ -308,7 +308,7 @@
 
   // ---------- helpers for tasks ----------
   const sup = k => G.state.supplies[k] || 0;
-  function useSupply(k, name) { if (sup(k) <= 0) { G.ui.toast(`Hết <b>${name}</b>. Mua thêm ở kệ vật tư (tab Đồ đánh giày).`, 'warn'); return false; } G.state.supplies[k]--; return true; }
+  function useSupply(k, name) { if (sup(k) <= 0) { G.ui.toast(`Hết <b>${name}</b>. Đặt thêm trên laptop (Vá Víu Mart).`, 'warn'); return false; } G.state.supplies[k]--; return true; }
   function circ(t, w) {
     if (t.lp) { const dx = w.x - t.lp.x, dy = w.y - t.lp.y; if (Math.hypot(dx, dy) > 0.4) { const h = Math.atan2(dy, dx); if (t.lh != null) { let da = h - t.lh; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI; t.turn = (t.turn || 0) * 0.8 + da * 0.2; } t.lh = h; } }
     t.lp = { x: w.x, y: w.y };
@@ -380,11 +380,11 @@
       if (t.fin || !t.key) return; t.fin = true; const j = judge(t.key), cv = creamCov(z), sc = scuffCov(z);
       b.finishTask((j.ok ? 20 : j.darker ? 0 : 8) + cv * 55 + sc * 25, `${j.ok ? 'Màu xi hợp tông.' : j.darker ? 'Xi sậm hơn da: lem màu.' : 'Xi lệch màu.'} Phủ ${Math.round(cv * 100)}%, hết trầy ${Math.round(sc * 100)}%.`);
     }
-    const tr = G.mkTray(b, () => { const own = G.state.creams || []; return Object.entries(G.CREAMS).map(([k, v]) => ({ k, name: v.name, sub: own.includes(k) ? (t.key === k ? 'đang dùng' : '') : 'chưa có', dis: !own.includes(k), icon: c => TA.tin(c, v.hex), art: c => TA.cloth(c, v.hex) })); }, {
+    const tr = G.mkTray(b, () => { const own = G.state.creams || []; return Object.entries(G.CREAMS).map(([k, v]) => ({ k, name: v.name, sub: own.includes(k) ? (t.key === k ? 'đang dùng' : 'còn ' + G.stock('cream:' + k)) : 'hết', dis: !own.includes(k), icon: c => TA.tin(c, v.hex), art: c => TA.cloth(c, v.hex) })); }, {
       right: () => `<span id="rnd"></span><button class="primary" id="kDone" ${t.key ? '' : 'disabled'}>Xong</button>`,
       after: el => (el.querySelector('#kDone').onclick = finish),
       onPick: k => {
-        if (t.key === k) return; t.key = k; const j = judge(k); z.creamKey = k; z.creamOk = j.ok; z.creamHex = G.CREAMS[k].hex;
+        if (t.key === k) return; if (!G.useStock('cream:' + k, 'xi kem ' + G.CREAMS[k].name.toLowerCase())) return false; t.key = k; const j = judge(k); z.creamKey = k; z.creamOk = j.ok; z.creamHex = G.CREAMS[k].hex;
         G.ui.toast(j.ok ? `Xi kem <b>${G.CREAMS[k].name}</b> hợp với màu da.` : `Xi kem <b>${G.CREAMS[k].name}</b> ${j.darker ? 'sậm hơn màu da' : 'lệch màu da'}: xoa thử là thấy loang ngay.`, j.ok ? 'good' : 'warn');
       },
     });

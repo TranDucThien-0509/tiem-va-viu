@@ -61,7 +61,7 @@
     function choose(id) {
       if (t.chosen === id) return;
       const c = CL.find(q => q.id === id);
-      if (c.sup) { if (supply(c.sup) <= 0) { G.ui.toast(`Hết ${c.name}. Mua thêm ở kệ vật tư.`); return false; } G.state.supplies[c.sup]--; }
+      if (c.sup) { if (supply(c.sup) <= 0) { G.ui.toast(`Hết ${c.name}. Đặt thêm trên laptop (Vá Víu Mart).`); return false; } G.state.supplies[c.sup]--; }
       t.chosen = id; (z.used = z.used || []).push(id); if (EFF[z.stainType][id] < 0.5) t.wrong++;
       t.warned = false; t.scrubbed = 0;
       b.hint(`<b>${z.label}</b> · đang dùng <b>${c.name}</b><br>Giữ chuột và chà đều lên vết bẩn. Bọt càng nhiều, vết càng tan.`);
@@ -255,15 +255,16 @@
     let rot = Math.PI / 2 - Math.atan2(lastP[1] - first[1], lastP[0] - first[0]);
     while (rot > Math.PI / 2) rot -= Math.PI; while (rot < -Math.PI / 2) rot += Math.PI;
     const TA = G.TOOLART;
-    const tr = G.mkTray(b, () => Object.entries(G.THREADS).map(([k, v]) => { const own = G.state.threads.includes(k); return { k, name: 'Chỉ ' + v.name.toLowerCase(), sub: own ? (z.threadKey === k && t.phase !== 'thread' ? 'đang dùng' : 'có sẵn') : 'chưa có', dis: !own, icon: c => TA.spool(c, v.hex), art: c => TA.needle(c, v.hex) }; }), {
+    const tr = G.mkTray(b, () => Object.entries(G.THREADS).map(([k, v]) => { const own = G.state.threads.includes(k); return { k, name: 'Chỉ ' + v.name.toLowerCase(), sub: own ? (z.threadKey === k && t.phase !== 'thread' ? 'đang dùng' : 'còn ' + G.stock('thread:' + k)) : 'hết', dis: !own, icon: c => TA.spool(c, v.hex), art: c => TA.needle(c, v.hex) }; }), {
       onPick: k => { if (t.phase === 'pull') return false; if (z.threadKey === k && t.phase === 'stitch') return; if (z.stitches.length) G.ui.toast('Đổi chỉ: tháo đường khâu cũ, khâu lại từ đầu.'); chooseThread(k); },
     });
     const threadBar = () => tr.render();
     function chooseThread(k) {
+      if (!G.useStock('thread:' + k, 'chỉ ' + G.THREADS[k].name.toLowerCase())) return;
       const wish = ((b.order && b.order.wishes) || []).find(w => w.zoneId === z.id), contrast = (b.order && b.order.req === 'contrast') || (wish && wish.id === 'bold'), dE = G.deltaE(G.THREADS[k].hex, z.fabricHex);
       z.threadHex = G.THREADS[k].hex; z.threadKey = k; t.threadQ = wish && (wish.id === 'red' || wish.id === 'white') ? 100 : contrast ? G.clamp(dE * 2, 0, 100) : G.clamp(100 - dE * 1.6, 0, 100);
       z.stitches = []; z.open = 1; t.i = 0; t.phase = 'stitch';
-      if (t.threadQ < 70) G.ui.toast(contrast ? 'Khách muốn <b>chỉ tương phản</b>, màu này còn quá giống màu vải.' : 'Chỉ này lệch màu khá nhiều, đường khâu sẽ bị lộ. Lần sau có thể mua chỉ hợp màu hơn ở <b>kệ vật tư</b>.', 'tip');
+      if (t.threadQ < 70) G.ui.toast(contrast ? 'Khách muốn <b>chỉ tương phản</b>, màu này còn quá giống màu vải.' : 'Chỉ này lệch màu khá nhiều, đường khâu sẽ bị lộ. Lần sau có thể đặt chỉ hợp màu hơn trên <b>laptop</b>.', 'tip');
       b.hint(`<b>${z.label}</b> · chỉ <b>${G.THREADS[k].name}</b><br>Giữ chuột và đưa mũi kim lần lượt qua các điểm sáng. Đi quá nhanh, chỉ sẽ <b>đứt</b>.`);
     }
     function tryHit(w) {
@@ -335,7 +336,7 @@
     function pick(id) {
       if (t.phase !== 'pick' && t.phase !== 'apply') return;
       if (t.chosen === id) return;
-      if (supply(id) <= 0) { G.ui.toast('Hết keo này. Mua thêm ở kệ vật tư.'); return false; }
+      if (supply(id) <= 0) { G.ui.toast('Hết keo này. Đặt thêm trên laptop (Vá Víu Mart).'); return false; }
       G.state.supplies[id]--; t.chosen = id; z.glueUsed = id; t.phase = 'apply';
       b.hint(`<b>${z.label}</b> · ${GL.find(g => g.id === id).name}<br>Giữ chuột và rê <b>dọc mép đế</b> (đường nét đứt) để phết keo đều. Lem ra ngoài sẽ bị trừ điểm. Phết xong thì cầm <b>kẹp ép</b>.`);
     }
@@ -444,13 +445,13 @@
       const el = b.toolbar(`<div class="tgroup col"><label>Đường kính <b id="vD">${t.d.toFixed(1)}</b> mm</label><input type="range" id="sD" min="10" max="30" step="0.5" value="${t.d}"></div>
         <div class="tgroup col"><label>Độ dày <b id="vT">${t.th.toFixed(1)}</b> mm</label><input type="range" id="sT" min="1.5" max="5" step="0.5" value="${t.th}"></div>
         <div class="tgroup"><span class="tlabel">Số lỗ</span><button class="tool ${t.holes === 2 ? 'active' : ''}" data-h="2">2</button><button class="tool ${t.holes === 4 ? 'active' : ''}" data-h="4">4</button></div>
-        <div class="tgroup"><span class="tlabel">Nhựa</span>${Object.entries(G.FILAMENTS).map(([k, v]) => { const own = G.state.filaments.includes(k); return `<button class="tool sq ${t.fil === k ? 'active' : ''} ${own ? '' : 'locked'}" data-f="${k}" ${own ? '' : 'disabled'} title="${own ? v.name : 'Chưa có, mua ở kệ vật tư'}"><span class="sw" style="background:${v.hex}"></span></button>`; }).join('')}</div>
+        <div class="tgroup"><span class="tlabel">Nhựa</span>${Object.entries(G.FILAMENTS).map(([k, v]) => { const own = G.state.filaments.includes(k); return `<button class="tool sq ${t.fil === k ? 'active' : ''} ${own ? '' : 'locked'}" data-f="${k}" ${own ? '' : 'disabled'} title="${own ? v.name : 'Hết, đặt thêm trên laptop'}"><span class="sw" style="background:${v.hex}"></span></button>`; }).join('')}</div>
         <div class="tgroup"><button class="primary" id="pGo">In</button></div>`);
       el.querySelector('#sD').oninput = e => { t.d = +e.target.value; el.querySelector('#vD').textContent = t.d.toFixed(1); };
       el.querySelector('#sT').oninput = e => { t.th = +e.target.value; el.querySelector('#vT').textContent = t.th.toFixed(1); };
       el.querySelectorAll('[data-h]').forEach(x => (x.onclick = () => { t.holes = +x.dataset.h; designBar(); }));
       el.querySelectorAll('[data-f]').forEach(x => (x.onclick = () => { t.fil = x.dataset.f; designBar(); }));
-      el.querySelector('#pGo').onclick = () => { t.phase = 'printing'; t.prog = 0; b.toolbar('<div class="tgroup"><span class="tlabel">Đang in...</span></div>'); b.hint('Máy in đang đắp từng lớp nhựa.'); };
+      el.querySelector('#pGo').onclick = () => { if (!G.useStock('fil:' + t.fil, 'nhựa ' + G.FILAMENTS[t.fil].name.toLowerCase())) return; t.phase = 'printing'; t.prog = 0; b.toolbar('<div class="tgroup"><span class="tlabel">Đang in...</span></div>'); b.hint('Máy in đang đắp từng lớp nhựa.'); };
     }
     function holesW() { const r = (t.d * MM) / 2; return A.holes(z.x, z.y, r, t.holes); }
     const seq = () => (t.holes === 4 ? [0, 1, 2, 3] : [0, 1, 0, 1]);

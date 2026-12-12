@@ -1,0 +1,168 @@
+/* Tiệm Vá Víu - supplies: every supply is counted, a storeroom to look at what is left, and an online shop on the laptop that delivers later */
+(() => {
+  'use strict';
+  const A = G.art, SP = (G.supply = {});
+
+  // ---------- catalogue: every supply has a count (s.supplies[key]); one pack adds `pack` uses ----------
+  const CATS = [];
+  const cat = (name, list) => CATS.push({ name, list });
+  cat('Dung dịch & keo', [
+    { key: 'soap', name: 'Xà phòng giặt', desc: 'Tẩy cà phê, vết bẩn thông thường', price: 15000, pack: 3, start: 4, look: ['bottle', '#efe6c6'] },
+    { key: 'degreaser', name: 'Dung dịch tẩy dầu', desc: 'Chuyên trị dầu mỡ', price: 30000, pack: 2, start: 3, look: ['bottle', '#f0b44a'] },
+    { key: 'alcohol', name: 'Cồn 90 độ', desc: 'Hòa tan vết mực', price: 25000, pack: 2, start: 3, look: ['bottle', '#b8a6e8'] },
+    { key: 'glue_shoe', name: 'Keo dán giày', desc: 'Đàn hồi, bám chắc đế cao su', price: 45000, pack: 2, start: 3, look: ['tube', '#efd98c'] },
+    { key: 'glue_502', name: 'Keo 502', desc: 'Khô nhanh nhưng giòn', price: 15000, pack: 2, start: 2, look: ['tube', '#f4f2ea'] },
+  ]);
+  cat('Chỉ may', Object.entries(G.THREADS).map(([k, v]) => ({ key: 'thread:' + k, name: 'Chỉ ' + v.name.toLowerCase(), desc: 'Một cuộn khâu được 4 chỗ', price: 20000, pack: 4, start: 4, look: ['spool', v.hex] })));
+  cat('Nhựa in 3D', Object.entries(G.FILAMENTS).map(([k, v]) => ({ key: 'fil:' + k, name: 'Nhựa ' + v.name.toLowerCase(), desc: 'Một cuộn in được 3 chi tiết', price: 35000, pack: 3, start: 3, look: ['reel', v.hex] })));
+  const SHOE_LOOK = { saddle: ['bar', '#d9a86a'], vinegar: ['bottle', '#e4ecc8'], powder: ['jar', '#f4f1ea'], wax: ['tin', '#2b2b2b'], eraser: ['block', '#c9b48a'], spray: ['can', '#7a5ac4'] };
+  cat('Đồ đánh giày', ((G.dress && G.dress.STORE) || []).map(it => ({ key: it.key, name: it.name, desc: it.desc, price: it.price, pack: it.qty, start: 3, look: SHOE_LOOK[it.key] || ['bottle', '#ddd'] }))
+    .concat(Object.entries(G.CREAMS || {}).map(([k, v]) => ({ key: 'cream:' + k, name: 'Xi kem ' + v.name.toLowerCase(), desc: 'Một hộp dùng được 4 lần', price: 25000, pack: 4, start: 3, look: ['tin', v.hex] }))));
+  const ITEMS = CATS.flatMap(c => c.list), byKey = k => ITEMS.find(q => q.key === k);
+  SP.CATS = CATS; SP.ITEMS = ITEMS;
+
+  // ---------- counts ----------
+  G.stock = k => (G.state && G.state.supplies[k]) || 0;
+  // the old "owned" lists (threads / filaments / creams) are kept as a view of what still has uses left
+  G.syncStock = (s = G.state) => {
+    if (!s) return;
+    s.threads = Object.keys(G.THREADS).filter(k => (s.supplies['thread:' + k] || 0) > 0);
+    s.filaments = Object.keys(G.FILAMENTS).filter(k => (s.supplies['fil:' + k] || 0) > 0);
+    s.creams = Object.keys(G.CREAMS || {}).filter(k => (s.supplies['cream:' + k] || 0) > 0);
+  };
+  G.useStock = (k, name) => {
+    if (G.stock(k) <= 0) { G.ui.toast(`Hết <b>${name || (byKey(k) || {}).name || k}</b>. Đặt thêm trên <b>laptop</b> (Vá Víu Mart).`, 'warn'); return false; }
+    G.state.supplies[k]--; G.syncStock(); return true;
+  };
+  // day one: every supply is on the shelf, each with a limited count
+  SP.init = s => {
+    if (!s || s.stockV) return s;
+    s.supplies = s.supplies || {};
+    ITEMS.forEach(it => { s.supplies[it.key] = Math.max(s.supplies[it.key] || 0, it.start); });
+    s.deliveries = s.deliveries || []; s.stockV = 1; G.syncStock(s);
+    return s;
+  };
+  const baseNew = G.newState; G.newState = () => SP.init(baseNew());
+  const baseLoad = G.load; G.load = () => { const s = baseLoad(); return s ? SP.init(s) : s; };
+  if (G.dress && G.dress.unlock) { const u = G.dress.unlock; G.dress.unlock = s => { const r = u(s); G.syncStock(s); return r; }; }
+
+  // ---------- deliveries ----------
+  const SHIP = [
+    { id: 'save', name: 'Tiết kiệm', desc: 'Giao sau 2 ngày, 8:00 sáng', fee: 0 },
+    { id: 'std', name: 'Tiêu chuẩn', desc: 'Giao sáng mai, 8:00', fee: 15000 },
+    { id: 'fast', name: 'Hỏa tốc', desc: 'Giao trong 2 tiếng', fee: 40000 },
+  ];
+  const clock = () => (G.dayState ? G.dayState.clock : 8);
+  const hhmm = h => `${Math.floor(h)}:${String(Math.round((h % 1) * 60)).padStart(2, '0')}`;
+  function eta(shipId) {
+    const d = G.state.day, h = clock();
+    if (shipId === 'fast') return h + 2 <= 17.5 ? { day: d, hour: h + 2 } : { day: d + 1, hour: 8 };
+    return { day: d + (shipId === 'save' ? 2 : 1), hour: 8 };
+  }
+  const etaText = e => e.day === G.state.day ? `hôm nay lúc ${hhmm(e.hour)}` : e.day === G.state.day + 1 ? `sáng mai (ngày ${e.day}) lúc ${hhmm(e.hour)}` : `ngày ${e.day} lúc ${hhmm(e.hour)}`;
+  SP.deliver = () => {
+    const s = G.state; if (!s || !s.deliveries || !s.deliveries.length) return;
+    const now = clock(), due = s.deliveries.filter(d => s.day > d.day || (s.day === d.day && now >= d.hour));
+    if (!due.length) return;
+    s.deliveries = s.deliveries.filter(d => !due.includes(d));
+    due.forEach(d => d.items.forEach(([k, n]) => {
+      if (k.startsWith('upg:')) s.upg[k.slice(4)] = 1;
+      else { const it = byKey(k); s.supplies[k] = (s.supplies[k] || 0) + n * (it ? it.pack : 1); }
+    }));
+    G.syncStock(s); G.save(); G.sfx.bell && G.sfx.bell();
+    G.ui.toast(`📦 <b>Hàng từ Vá Víu Mart đã tới!</b><br><small>${due.flatMap(d => d.items.map(([k, n]) => `${nameOf(k)} ×${n}`)).join(', ')}. Đã cất vào kho.</small>`, 'good');
+    G.log('delivered', { n: due.length });
+  };
+  const nameOf = k => k.startsWith('upg:') ? (G.UPGRADES.find(u => u.key === k.slice(4)) || {}).name : (byKey(k) || {}).name || k;
+  // morning deliveries arrive when the shop opens; express ones during the day
+  const baseStart = G.startDay; G.startDay = (...a) => { const r = baseStart(...a); G.syncStock(); SP.deliver(); return r; };
+  const shopUpd = G.Shop.update; G.Shop.update = function (dt) { shopUpd.call(this, dt); this.supT = (this.supT || 0) + dt; if (this.supT > 0.5) { this.supT = 0; SP.deliver(); } };
+  if (G.Bench) { const be = G.Bench.enter; G.Bench.enter = function (a) { G.syncStock(); return be.call(this, a); }; }
+
+  // ---------- little drawings of each supply (shelf in the shop, storeroom, online shop) ----------
+  SP.drawIcon = (c, [kind, col], x, y, s = 1) => {
+    c.save(); c.translate(x, y); c.scale(s, s);
+    const sh = (a, b) => G.shade(a, b), hi = 'rgba(255,255,255,.45)';
+    c.fillStyle = 'rgba(0,0,0,.18)'; c.beginPath(); c.ellipse(0, 0, 14, 3, 0, 0, 7); c.fill();
+    if (kind === 'bottle') { c.fillStyle = col; A.rr(c, -10, -44, 20, 44, 5); c.fill(); c.fillStyle = '#5a616a'; c.fillRect(-5, -53, 10, 10); c.fillStyle = 'rgba(255,255,255,.75)'; c.fillRect(-7, -32, 14, 13); c.fillStyle = hi; c.fillRect(-7, -42, 3, 30); }
+    else if (kind === 'tube') { c.fillStyle = col; c.beginPath(); c.moveTo(-9, -6); c.lineTo(9, -6); c.lineTo(7, -40); c.lineTo(-7, -40); c.closePath(); c.fill(); c.fillStyle = sh(col, -0.25); c.fillRect(-9, -8, 18, 8); c.fillStyle = '#c9473a'; c.fillRect(-4, -50, 8, 10); c.fillStyle = hi; c.fillRect(-5, -36, 3, 26); }
+    else if (kind === 'spool') { c.fillStyle = '#d7b98d'; A.rr(c, -12, -36, 24, 5, 2); c.fill(); A.rr(c, -12, -5, 24, 5, 2); c.fill(); c.fillStyle = col; c.fillRect(-9, -31, 18, 26); c.strokeStyle = sh(col, -0.2); c.lineWidth = 1; for (let i = -28; i < -6; i += 4) A.line(c, -9, i, 9, i + 2); c.fillStyle = hi; c.fillRect(-7, -30, 3, 24); }
+    else if (kind === 'reel') { c.fillStyle = '#2b2f34'; A.circle(c, 0, -20, 19); c.fill(); c.fillStyle = col; A.circle(c, 0, -20, 15); c.fill(); c.strokeStyle = sh(col, -0.2); c.lineWidth = 1; for (let r = 8; r < 15; r += 3) { A.circle(c, 0, -20, r); c.stroke(); } c.fillStyle = '#4a5058'; A.circle(c, 0, -20, 5); c.fill(); }
+    else if (kind === 'tin') { c.fillStyle = '#b9bec4'; c.beginPath(); c.ellipse(0, -6, 16, 6, 0, 0, 7); c.fill(); c.fillRect(-16, -16, 32, 10); c.fillStyle = col; c.beginPath(); c.ellipse(0, -16, 16, 6, 0, 0, 7); c.fill(); c.fillStyle = 'rgba(255,255,255,.3)'; c.beginPath(); c.ellipse(-4, -18, 7, 2, 0, 0, 7); c.fill(); c.strokeStyle = '#8a9096'; c.lineWidth = 1.2; c.beginPath(); c.ellipse(0, -16, 16, 6, 0, 0, 7); c.stroke(); }
+    else if (kind === 'bar') { c.fillStyle = sh(col, -0.2); A.rr(c, -16, -18, 32, 18, 5); c.fill(); c.fillStyle = col; A.rr(c, -16, -22, 32, 16, 5); c.fill(); c.fillStyle = 'rgba(255,255,255,.35)'; c.font = `800 7px ${G.FONT}`; c.textAlign = 'center'; c.fillText('SOAP', 0, -11); }
+    else if (kind === 'jar') { c.fillStyle = col; A.rr(c, -12, -34, 24, 34, 6); c.fill(); c.strokeStyle = 'rgba(0,0,0,.15)'; c.lineWidth = 1; c.stroke(); c.fillStyle = '#3f7d6a'; A.rr(c, -12, -40, 24, 8, 3); c.fill(); c.fillStyle = '#3f7d6a'; c.fillRect(-8, -24, 16, 9); }
+    else if (kind === 'can') { c.fillStyle = col; A.rr(c, -10, -46, 20, 46, 4); c.fill(); c.fillStyle = '#d9dde2'; A.rr(c, -7, -54, 14, 9, 3); c.fill(); c.fillStyle = '#2b2b2b'; c.fillRect(-2, -58, 4, 5); c.fillStyle = hi; c.fillRect(-7, -42, 3, 36); }
+    else if (kind === 'block') { c.fillStyle = sh(col, -0.2); c.fillRect(-15, -14, 30, 14); c.fillStyle = col; c.fillRect(-15, -20, 30, 8); c.fillStyle = '#7a5ac4'; c.fillRect(-15, -14, 30, 5); }
+    else { c.fillStyle = col; c.fillRect(-14, -30, 28, 30); c.strokeStyle = 'rgba(0,0,0,.25)'; c.lineWidth = 1.2; c.strokeRect(-14, -30, 28, 30); c.fillStyle = '#e8d3a8'; c.fillRect(-3, -30, 6, 30); }
+    c.restore();
+  };
+  const iconURL = {}; // cached data URLs for the HTML pages
+  const icon = (look, w = 56, h = 66) => { const id = look.join() + w; if (!iconURL[id]) { const cv = A.makeCanvas(w, h), x = cv.getContext('2d'); SP.drawIcon(x, look, w / 2, h - 6, w / 56); iconURL[id] = cv.toDataURL(); } return `<img class="supimg" src="${iconURL[id]}" alt="">`; };
+
+  // the shelf in the shop shows what is actually there
+  SP.drawShelf = c => {
+    const s = G.state; if (!s) return;
+    const rows = [
+      ['soap', 'degreaser', 'alcohol', 'vinegar', 'saddle'], ['glue_shoe', 'glue_502', 'wax', 'spray', 'powder'],
+      Object.keys(G.THREADS).filter(k => G.stock('thread:' + k) > 0).slice(0, 5).map(k => 'thread:' + k),
+      Object.keys(G.FILAMENTS).filter(k => G.stock('fil:' + k) > 0).slice(0, 4).map(k => 'fil:' + k),
+    ];
+    [196, 296, 396, 496].forEach((y, r) => rows[r].forEach((k, i) => { const it = byKey(k); if (it && G.stock(k) > 0) SP.drawIcon(c, it.look, 1172 + i * 21, y, it.look[0] === 'reel' ? 0.62 : 0.55); }));
+  };
+
+  // ---------- storeroom: look at everything that is left ----------
+  SP.openStorage = () => {
+    const s = G.state; G.syncStock(s);
+    const lvl = n => (n <= 0 ? 'out' : n <= 1 ? 'low' : '');
+    const shelves = CATS.map(cg => `<div class="kshelf"><h4>${cg.name}</h4><div class="krow">${cg.list.map(it => { const n = G.stock(it.key); return `<div class="kitem ${lvl(n)}" title="${it.desc}">${icon(it.look)}<b>${it.name}</b><span class="kcount">${n ? 'còn ' + n + ' lần' : 'hết'}</span></div>`; }).join('')}</div><div class="kplank"></div></div>`).join('');
+    const incoming = (s.deliveries || []).length ? `<div class="kin"><b>📦 Đang giao</b>${s.deliveries.map(d => `<div>${d.items.map(([k, n]) => `${nameOf(k)} ×${n}`).join(', ')} <small>· tới ${etaText(d)}</small></div>`).join('')}</div>` : '';
+    const m = G.ui.modal(`<div class="storeh"><h2>Kho vật tư</h2><span class="wallet">${G.money(s.money)}</span></div><p class="muted small">Mỗi lần dùng trừ 1. Hết thì đặt thêm trên <b>laptop</b> ở quầy, hàng sẽ được giao tới tiệm.</p>${incoming}<div class="kroom">${shelves}</div><div class="row"><button id="kMart">Mở laptop đặt hàng</button><button class="primary" id="kClose">Đóng</button></div>`, 'wide');
+    m.querySelector('#kClose').onclick = () => G.ui.closeModal();
+    m.querySelector('#kMart').onclick = () => SP.openMart();
+  };
+
+  // ---------- laptop: desktop with the search engine and the online shop ----------
+  const lap = (inner, url) => `<div class="lap"><div class="lap-screen"><div class="br-bar"><span class="br-dots"><i></i><i></i><i></i></span><span class="br-url">${url}</span><button id="lClose" class="br-x">×</button></div><div class="br-page">${inner}</div></div><div class="lap-base"></div></div>`;
+  SP.openLaptop = () => {
+    const m = G.ui.modal(lap(`<div class="desk"><button class="dapp" id="aSearch"><span class="dic tn">🔍</span><b>Tìm Nhanh</b><small>Tra cứu cách sửa</small></button><button class="dapp" id="aMart"><span class="dic mart">🛒</span><b>Vá Víu Mart</b><small>Đặt vật tư, giao tận tiệm</small></button></div>`, 'Màn hình chính'), 'laptop');
+    m.querySelector('#lClose').onclick = () => G.ui.closeModal();
+    m.querySelector('#aSearch').onclick = () => G.search.open();
+    m.querySelector('#aMart').onclick = () => SP.openMart();
+  };
+  let cart = {}, ship = 'std', tab = 0;
+  const TABS = () => CATS.map(c => c.name).concat(['Thiết bị']);
+  SP.openMart = (t = tab) => {
+    tab = t; const s = G.state;
+    const qty = k => cart[k] || 0;
+    const rows = tab < CATS.length
+      ? CATS[tab].list.map(it => `<div class="mrow">${icon(it.look, 44, 52)}<div class="mi"><b>${it.name}</b><small>${it.desc} · 1 gói = ${it.pack} lần · trong kho: ${G.stock(it.key)}</small></div><span class="mp">${G.money(it.price)}<small>/gói</small></span><div class="step"><button data-dec="${it.key}">−</button><span>${qty(it.key)}</span><button data-inc="${it.key}">+</button></div></div>`).join('')
+      : G.UPGRADES.map(u => { const k = 'upg:' + u.key, own = G.has(u.key), coming = (s.deliveries || []).some(d => d.items.some(([q]) => q === k)); return `<div class="mrow">${icon(['box', '#c99b66'], 44, 52)}<div class="mi"><b>${u.name}</b><small>${u.desc}</small></div><span class="mp">${own ? '' : G.money(u.price)}</span>${own ? '<span class="owned">✓ Đã lắp</span>' : coming ? '<span class="owned">Đang giao</span>' : `<div class="step"><button data-tog="${k}" class="${qty(k) ? 'on' : ''}">${qty(k) ? '✓ Trong giỏ' : 'Thêm'}</button></div>`}</div>`; }).join('') + `<p class="muted small">Tiền thuê mặt bằng & điện nước hôm nay: <b>${G.money(G.rent(s.day))}</b>, trừ khi đóng cửa.</p>`;
+    const priceOf = k => k.startsWith('upg:') ? G.UPGRADES.find(u => u.key === k.slice(4)).price : byKey(k).price;
+    const lines = Object.entries(cart).filter(([, n]) => n > 0), sub = lines.reduce((a, [k, n]) => a + priceOf(k) * n, 0);
+    const shp = SHIP.find(x => x.id === ship), fee = lines.length ? (ship === 'std' && sub >= 300000 ? 0 : shp.fee) : 0, total = sub + fee;
+    const cartHtml = lines.length ? lines.map(([k, n]) => `<div class="cl"><span>${nameOf(k)} ×${n}</span><b>${G.money(priceOf(k) * n)}</b></div>`).join('') : '<p class="muted small">Giỏ hàng trống. Bấm + để thêm.</p>';
+    const shipHtml = SHIP.map(x => `<label class="ship ${ship === x.id ? 'on' : ''}"><input type="radio" name="ship" value="${x.id}" ${ship === x.id ? 'checked' : ''}><span><b>${x.name}</b> · ${x.id === 'std' && sub >= 300000 ? 'miễn phí' : x.fee ? G.money(x.fee) : 'miễn phí'}<small>${x.desc} → tới ${etaText(eta(x.id))}</small></span></label>`).join('');
+    const page = `<div class="mart"><div class="mhead"><b class="mlogo">Vá Víu <i>Mart</i></b><span>Vật tư sửa đồ · giao tận tiệm</span><span class="wallet">Ví: ${G.money(s.money)}</span></div>
+      <div class="mbody"><div class="mleft"><div class="tabs">${TABS().map((n, i) => `<button class="tab ${i === tab ? 'active' : ''}" data-tab="${i}">${n}</button>`).join('')}</div><div class="mlist">${rows}</div></div>
+      <div class="mcart"><h4>Giỏ hàng</h4>${cartHtml}<h4>Giao hàng</h4>${shipHtml}<div class="cl tot"><span>Tạm tính</span><b>${G.money(sub)}</b></div><div class="cl"><span>Phí giao</span><b>${G.money(fee)}</b></div><div class="cl tot"><span>Tổng</span><b>${G.money(total)}</b></div>
+      <button class="primary wide" id="mBuy" ${!lines.length || s.money < total ? 'disabled' : ''}>${lines.length && s.money < total ? 'Không đủ tiền' : 'Đặt hàng'}</button><button class="link" id="mBack">← Màn hình chính</button></div></div></div>`;
+    const m = G.ui.modal(lap(page, 'vavieumart.vn' + (tab < CATS.length ? '/' + ['dung-dich', 'chi-may', 'nhua-in', 'danh-giay'][tab] : '/thiet-bi')), 'laptop');
+    m.querySelector('#lClose').onclick = () => G.ui.closeModal();
+    m.querySelector('#mBack').onclick = () => SP.openLaptop();
+    m.querySelectorAll('[data-tab]').forEach(b => (b.onclick = () => SP.openMart(+b.dataset.tab)));
+    m.querySelectorAll('[data-inc]').forEach(b => (b.onclick = () => { cart[b.dataset.inc] = Math.min(9, qty(b.dataset.inc) + 1); G.sfx.click(); SP.openMart(); }));
+    m.querySelectorAll('[data-dec]').forEach(b => (b.onclick = () => { cart[b.dataset.dec] = Math.max(0, qty(b.dataset.dec) - 1); G.sfx.click(); SP.openMart(); }));
+    m.querySelectorAll('[data-tog]').forEach(b => (b.onclick = () => { cart[b.dataset.tog] = qty(b.dataset.tog) ? 0 : 1; G.sfx.click(); SP.openMart(); }));
+    m.querySelectorAll('input[name=ship]').forEach(r => (r.onchange = () => { ship = r.value; SP.openMart(); }));
+    m.querySelector('#mBuy').onclick = () => {
+      if (!lines.length || s.money < total) return;
+      const e = eta(ship);
+      s.money -= total; if (G.dayState) G.dayState.spent = (G.dayState.spent || 0) + total;
+      s.deliveries = s.deliveries || []; s.deliveries.push({ day: e.day, hour: e.hour, items: lines.map(([k, n]) => [k, n]), ship });
+      G.log('order', { items: lines.map(([k, n]) => k + 'x' + n).join('|'), total, ship });
+      cart = {}; G.sfx.cash(); G.save(); G.hud.render();
+      G.ui.toast(`Đã đặt hàng <b>${G.money(total)}</b>. Hàng tới ${etaText(e)}.`, 'good');
+      SP.openMart();
+    };
+  };
+})();

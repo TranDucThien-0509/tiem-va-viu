@@ -115,12 +115,12 @@
       const own = G.state.filaments;
       const el = b.toolbar(`<div class="tgroup col"><label>${K.p1[0]} <b id="v1">${t.w.toFixed(1)}</b> mm</label><input type="range" id="s1" min="${K.p1[1]}" max="${K.p1[2]}" step="${K.p1[3]}" value="${t.w}"></div>
         <div class="tgroup col"><label>${K.p2[0]} <b id="v2">${t.l.toFixed(1)}</b> mm</label><input type="range" id="s2" min="${K.p2[1]}" max="${K.p2[2]}" step="${K.p2[3]}" value="${t.l}"></div>
-        <div class="tgroup"><span class="tlabel">Nhựa</span>${Object.entries(G.FILAMENTS).map(([k, v]) => `<button class="tool sq ${t.fil === k ? 'active' : ''} ${own.includes(k) ? '' : 'locked'}" data-f="${k}" ${own.includes(k) ? '' : 'disabled'} title="${v.name}${own.includes(k) ? '' : ' (chưa có, mua ở kệ vật tư)'}"><span class="sw" style="background:${v.hex}"></span></button>`).join('')}</div>
+        <div class="tgroup"><span class="tlabel">Nhựa</span>${Object.entries(G.FILAMENTS).map(([k, v]) => `<button class="tool sq ${t.fil === k ? 'active' : ''} ${own.includes(k) ? '' : 'locked'}" data-f="${k}" ${own.includes(k) ? '' : 'disabled'} title="${v.name}${own.includes(k) ? '' : ' (hết, đặt thêm trên laptop)'}"><span class="sw" style="background:${v.hex}"></span></button>`).join('')}</div>
         <div class="tgroup"><button class="primary" id="pGo">In</button></div>`);
       el.querySelector('#s1').oninput = e => { t.w = +e.target.value; el.querySelector('#v1').textContent = t.w.toFixed(1); };
       el.querySelector('#s2').oninput = e => { t.l = +e.target.value; el.querySelector('#v2').textContent = t.l.toFixed(1); };
       el.querySelectorAll('[data-f]').forEach(x => (x.onclick = () => { t.fil = x.dataset.f; G.ui.toast('Nhựa <b>' + G.FILAMENTS[t.fil].name + '</b>'); toDesign(); }));
-      el.querySelector('#pGo').onclick = () => { t.phase = 'printing'; t.prog = 0; b.toolbar('<div class="tgroup"><span class="tlabel">Đang in...</span></div>'); b.hint('Máy in đang đắp từng lớp nhựa.'); };
+      el.querySelector('#pGo').onclick = () => { if (!G.useStock('fil:' + t.fil, 'nhựa ' + G.FILAMENTS[t.fil].name.toLowerCase())) return; t.phase = 'printing'; t.prog = 0; b.toolbar('<div class="tgroup"><span class="tlabel">Đang in...</span></div>'); b.hint('Máy in đang đắp từng lớp nhựa.'); };
     }
     function toAttach() {
       t.phase = 'attach'; z.placed = true; z.printed = { w: t.w, l: t.l, hex: G.FILAMENTS[t.fil].hex, fil: t.fil };
@@ -225,23 +225,28 @@
   // ---------- A1: shoe stretching ----------
   function drawStretch(c, z) { if (z.done) return; c.save(); c.strokeStyle = 'rgba(201,71,58,.55)'; c.lineWidth = 1.5; c.setLineDash([3, 3]); c.beginPath(); c.ellipse(z.x, z.y, 46, 18, 0, 0, 7); c.stroke(); c.restore(); }
   T.stretch = (b, z) => {
-    const t = { v: 0, hold: 0, torn: false, turns: 0, la: null, sfxT: 0 }, it = b.inst;
-    const BAND = [0.62, 0.8];
-    const tr = G.mkTray(b, () => [{ k: 'str', name: 'Cây nong giày', sub: 'vặn tay quay', art: TA.stretcher }], { right: () => '<button class="primary" id="stDone">Xong</button>', after: el => (el.querySelector('#stDone').onclick = finish) });
-    function finish() { const q = t.torn ? 20 : G.clamp(40 + t.hold * 20, 0, 100) - (t.v < BAND[0] ? 25 : 0); b.finishTask(q, t.torn ? 'Nong quá tay: da bị nứt!' : `Giữ độ căng ${t.hold.toFixed(1)} giây.`); }
+    // simple like the press: hold the mouse to crank the stretcher open, let go to ease off; keep it in the wide green zone
+    const t = { v: 0, hold: 0, torn: false, red: 0, redAll: 0, sfxT: 0 }, it = b.inst;
+    const BAND = [0.45, 0.85], NEED = 2.5;
+    const tr = G.mkTray(b, () => [{ k: 'str', name: 'Cây nong giày', sub: 'giữ chuột để nong', art: TA.stretcher }], { right: () => '<button class="primary" id="stDone">Xong</button>', after: el => (el.querySelector('#stDone').onclick = finish) });
+    function finish() { if (t.fin2) return; t.fin2 = true; const q = t.torn ? 20 : t.hold >= NEED ? 100 - Math.min(30, t.redAll * 15) : G.clamp(35 + t.hold * 22, 0, 90); b.finishTask(q, t.torn ? 'Nong quá tay: da bị nứt!' : t.hold >= NEED ? 'Da đã giãn vừa chân khách.' : 'Nong chưa đủ lâu, giày vẫn còn hơi chật.'); }
     return {
       z, hideCursor: () => !!tr.held,
-      begin() { b.focusRect(it.ox + z.x - 120, it.oy + z.y - 80, 240, 160, { max: 2.6 }); b.hint('<b>Nong giày</b><br>Cầm <b>cây nong</b>, <b>xoay vòng tròn</b> để vặn tay quay tăng độ căng. Giữ kim trong <b>vùng xanh</b> khoảng 3 giây cho da giãn. Vặn quá đỏ, da sẽ <b>nứt</b>!'); tr.render(); },
-      down() { tr.need(); t.la = null; },
-      move(w) {
-        if (!b.ptrDown || !tr.held || t.torn) return; const L = b.L(w), a = Math.atan2(L.y - z.y, L.x - z.x);
-        if (t.la != null) { let da = a - t.la; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI; t.v = G.clamp(t.v + da * 0.035, 0, 1); if (G.time - t.sfxT > 0.09) { t.sfxT = G.time; G.sfx.stitch(); } }
-        t.la = a;
-        if (t.v > 0.95) { t.torn = true; G.sfx.snap(); G.ui.toast('Rắc! Vặn quá tay, da bị nứt.', 'warn'); }
+      begin() { b.focusRect(it.ox + z.x - 120, it.oy + z.y - 80, 240, 160, { max: 2.6 }); b.hint('<b>Nong giày</b><br>Cầm <b>cây nong</b> rồi <b>giữ chuột</b> để nong rộng dần, nhả chuột để nới. Giữ kim trong <b>vùng xanh</b> một lúc cho da giãn. Để kim nằm ở vùng đỏ quá lâu, da sẽ <b>nứt</b>.'); tr.render(); },
+      down() { tr.need(); },
+      move() {},
+      update(dt) {
+        if (t.torn || t.fin) return;
+        const press = b.ptrDown && tr.held;
+        if (press) t.v += dt * (t.v < BAND[1] ? 0.38 : 0.12); else t.v -= dt * 0.45;
+        t.v = G.clamp(t.v, 0, 1);
+        if (press && G.time - t.sfxT > 0.16) { t.sfxT = G.time; G.sfx.stitch(); }
+        if (t.v >= BAND[0] && t.v <= BAND[1]) t.hold += dt;
+        if (t.v > BAND[1]) { t.red += dt; t.redAll += dt; if (t.red > 1.4) { t.torn = true; G.sfx.snap(); G.ui.toast('Rắc! Nong quá tay, da bị nứt.', 'warn'); } } else t.red = Math.max(0, t.red - dt);
+        if (t.hold >= NEED) { t.fin = true; G.sfx.success(); finish(); }
       },
-      update(dt) { if (t.v >= BAND[0] && t.v <= BAND[1] && !t.torn) { t.hold += dt; if (t.hold >= 3 && !t.fin) { t.fin = true; G.sfx.success(); finish(); } } t.v = Math.max(0, t.v - dt * 0.02); },
       drawWorld(c) { const it2 = b.inst; c.save(); c.translate(it2.ox, it2.oy); c.strokeStyle = 'rgba(255,215,120,.7)'; c.setLineDash([3, 3]); c.lineWidth = 1; A.circle(c, z.x, z.y, 40); c.stroke(); c.setLineDash([]); const k = t.v; c.fillStyle = `rgba(255,${200 - k * 150},${150 - k * 120},${0.15 + k * 0.2})`; c.beginPath(); c.ellipse(z.x, z.y, 46 + k * 8, 18 + k * 3, 0, 0, 7); c.fill(); c.restore(); },
-      drawScreen(c) { const v = t.v; meter(c, 1036, 104, 220, 'Độ căng', v, v > BAND[1] ? '#c9473a' : v >= BAND[0] ? '#3f9a5b' : '#d9932f'); meter(c, 1036, 162, 220, 'Giữ trong vùng xanh', Math.min(1, t.hold / 3), '#3f9a5b'); tr.cursor(c); },
+      drawScreen(c) { const v = t.v; meter(c, 1036, 104, 220, 'Độ căng', v, v > BAND[1] ? '#c9473a' : v >= BAND[0] ? '#3f9a5b' : '#d9932f'); meter(c, 1036, 162, 220, 'Da đã giãn', Math.min(1, t.hold / NEED), '#3f9a5b'); tr.cursor(c); },
     };
   };
 
