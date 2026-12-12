@@ -141,8 +141,8 @@
       back.onclick = () => G.transition(() => G.setScene(G.Shop));
     },
     wishHtml() {
-      const w = this.order.wishes || [];
-      return w.length ? `<div class="wishnote"><small>Lời dặn của khách</small>${w.map(x => `<p>“${x.text}”</p>${this.order.asked && x.clarify ? `<em>${x.clarify}</em>` : ''}`).join('')}</div>` : '';
+      const w = this.order.wishes || [], v = t => G.voice(this.order.customer.name, t);
+      return w.length ? `<div class="wishnote"><small>Lời dặn của khách</small>${w.map(x => `<p>“${v(x.text)}”</p>${this.order.asked && x.clarify ? `<em>${v(x.clarify)}</em>` : ''}`).join('')}</div>` : '';
     },
     // click a finished job to redo it right away (no separate "Làm lại" button)
     openZone(z) {

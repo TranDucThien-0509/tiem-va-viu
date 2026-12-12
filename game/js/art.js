@@ -167,6 +167,11 @@
       }
     };
 
+    // long hair falls down the back: drawn before the neck and torso so the body is in front of it
+    if ((L.hairStyle || 'short') === 'long') {
+      const hy0 = top - 64;
+      blob(L.hair, () => { ctx.beginPath(); ctx.moveTo(-54, hy0 - 6); ctx.quadraticCurveTo(-56, hy0 - 52, 0, hy0 - 54); ctx.quadraticCurveTo(56, hy0 - 52, 54, hy0 - 6); ctx.lineTo(50, top + 40); ctx.quadraticCurveTo(0, top + 50, -50, top + 40); ctx.closePath(); });
+    }
     // neck
     ctx.fillStyle = G.shade(L.skin, -0.12); ctx.fillRect(-10, top - 24, 20, 30);
 
@@ -206,8 +211,6 @@
     ctx.translate(0, top); ctx.rotate(Math.sin(t * 0.6 + x * 0.01) * 0.03); ctx.translate(0, -top);
     const hy = top - 64;
     const hs = L.hairStyle || 'short';
-    // back hair
-    if (hs === 'long') blob(L.hair, () => A.rr(ctx, -55, hy - 32, 110, 114, [44, 44, 24, 24]));
     if (hs === 'bun') {
       blob(L.hair, () => A.circle(ctx, 0, hy - 54, 18));
       ctx.fillStyle = '#e46b5a'; A.rr(ctx, -11, hy - 42, 22, 7, 3); ctx.fill();

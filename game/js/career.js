@@ -45,7 +45,7 @@
   }
   C.openWall = () => {
     const cs = (G.state.cards || []).slice().reverse();
-    const m = G.ui.modal(`<h2>Tường thiệp cảm ơn</h2>${cs.length ? `<div class="cardwall">${cs.map(c => `<div class="tcard" style="--c:${c.col}"><p>“${c.text}”</p><small>${c.name} · ${c.item} · ngày ${c.day}</small></div>`).join('')}</div>` : '<p class="muted">Chưa có tấm thiệp nào. Làm thật kỹ (85% trở lên, đúng ý khách) để khách gửi thiệp cảm ơn.</p>'}<div class="row"><button class="primary" id="wClose">Đóng</button></div>`, 'wide');
+    const m = G.ui.modal(`<h2>Tường thiệp cảm ơn</h2>${cs.length ? `<div class="cardwall">${cs.map(c => `<div class="tcard" style="--c:${c.col}"><p>“${G.voice(c.name, c.text)}”</p><small>${c.name} · ${c.item} · ngày ${c.day}</small></div>`).join('')}</div>` : '<p class="muted">Chưa có tấm thiệp nào. Làm thật kỹ, đúng ý khách để khách gửi thiệp cảm ơn.</p>'}<div class="row"><button class="primary" id="wClose">Đóng</button></div>`, 'wide');
     m.querySelector('#wClose').onclick = () => G.ui.closeModal();
   };
   C.WALL = { x: 636, y: 168, w: 188, h: 176 };
@@ -96,7 +96,7 @@
     'Nam': { role: 'Nhân viên mới đi làm', look: { shirt: '#3c5a8a', pants: '#2a2d36', shoes: '#22201f' }, item: 'oxford', line: 'Mình đi làm rồi! Sếp dặn đi làm phải mang giày tây, đây là đôi giày da đầu tiên của mình. Nhờ tiệm chăm nó giúp nhé.' },
     'Linh': { role: 'Sinh viên năm nhất', look: { shirt: '#7a5ac4', hairStyle: 'long' }, item: 'bag', line: 'Mình đỗ đại học rồi đó! Mẹ cho lại cái túi cũ của mẹ, nhờ tiệm làm mới giúp để mình mang đi học.' },
     'Anh Hùng': { role: 'Huấn luyện viên chạy bộ', look: { shirt: '#2f8a5a', cap: '#e8b93c' }, item: 'sneaker', line: 'Giờ anh làm huấn luyện viên cho câu lạc bộ rồi. Đôi này của học trò đầu tiên, làm kỹ giúp anh nhé!' },
-    'Bà Tư': { role: 'Bà nội sắp đi đám cưới cháu', look: { shirt: '#c9573f' }, item: 'derby', line: 'Đôi giày này của ông nhà để lại. Tuần sau thằng cháu nội cưới vợ, bà muốn nó mang đôi này. Con làm cho bóng giúp bà nhé.' },
+    'Bà Tư': { role: 'Bà nội sắp đi đám cưới cháu', look: { shirt: '#c9573f' }, item: 'derby', line: 'Đôi giày này của ông nhà để lại. Tuần sau thằng cháu nội cưới vợ, bà muốn nó mang đôi này. Tiệm làm cho bóng giúp bà nhé.' },
   };
   C.GROW = GROW;
   function applyGrowth() {

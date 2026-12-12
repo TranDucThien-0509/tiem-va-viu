@@ -15,19 +15,20 @@
   }
 
   const CUSTOMERS = [
-    { name: 'Nam', role: 'Sinh viên năm hai', look: { skin: '#f1c7a1', hair: '#2a1d15', hairStyle: 'short', shirt: '#e07a3c', pants: '#3b4a6b', shoes: '#2b2b2b' } },
-    { name: 'Chị Mai', role: 'Nhân viên văn phòng', look: { skin: '#f3cfb0', hair: '#3a2418', hairStyle: 'long', shirt: '#6fa38f', pants: '#2f3440', shoes: '#6b3a2a' } },
-    { name: 'Anh Hùng', role: 'Dân chạy bộ cuối tuần', look: { skin: '#d9a27a', hair: '#1d1612', hairStyle: 'cap', cap: '#2f62b8', shirt: '#e9e4d8', pants: '#2d2d33', shoes: '#c8382e' } },
-    { name: 'Bà Tư', role: 'Bán hàng ở chợ', look: { skin: '#e8bb98', hair: '#b9b4ac', hairStyle: 'elder', shirt: '#9b5a8a', pants: '#4a3a32', shoes: '#3a2a22', glasses: true } },
-    { name: 'Linh', role: 'Học sinh lớp 11', look: { skin: '#f6d3b6', hair: '#4a2a1a', hairStyle: 'bun', shirt: '#f0c94a', pants: '#5a6fa8', shoes: '#f2f0ea' } },
-    { name: 'Chú Bảy', role: 'Tài xế công nghệ', look: { skin: '#c98d66', hair: '#5a5550', hairStyle: 'short', shirt: '#4f7a9a', pants: '#4a4038', shoes: '#2b2b2b', glasses: true } },
-    { name: 'Minh', role: 'Lập trình viên', look: { skin: '#f0c8a6', hair: '#151515', hairStyle: 'short', shirt: '#3c3f58', pants: '#26262e', shoes: '#e9e6df', glasses: true } },
-    { name: 'Cô Hạnh', role: 'Giáo viên', look: { skin: '#f0c4a2', hair: '#2b1a12', hairStyle: 'bun', shirt: '#b8475a', pants: '#3a3340', shoes: '#4a2a22' } },
+    // self = how they call themself, call = how the player calls them (customers always call the player "tiệm")
+    { name: 'Nam', self: 'mình', call: 'bạn', role: 'Sinh viên năm hai', look: { skin: '#f1c7a1', hair: '#2a1d15', hairStyle: 'short', shirt: '#e07a3c', pants: '#3b4a6b', shoes: '#2b2b2b' } },
+    { name: 'Chị Mai', self: 'chị', call: 'chị', role: 'Nhân viên văn phòng', look: { skin: '#f3cfb0', hair: '#3a2418', hairStyle: 'long', shirt: '#6fa38f', pants: '#2f3440', shoes: '#6b3a2a' } },
+    { name: 'Anh Hùng', self: 'anh', call: 'anh', role: 'Dân chạy bộ cuối tuần', look: { skin: '#d9a27a', hair: '#1d1612', hairStyle: 'cap', cap: '#2f62b8', shirt: '#e9e4d8', pants: '#2d2d33', shoes: '#c8382e' } },
+    { name: 'Bà Tư', self: 'bà', call: 'bà', role: 'Bán hàng ở chợ', look: { skin: '#e8bb98', hair: '#b9b4ac', hairStyle: 'elder', shirt: '#9b5a8a', pants: '#4a3a32', shoes: '#3a2a22', glasses: true } },
+    { name: 'Linh', self: 'mình', call: 'em', role: 'Học sinh lớp 11', look: { skin: '#f6d3b6', hair: '#4a2a1a', hairStyle: 'bun', shirt: '#f0c94a', pants: '#5a6fa8', shoes: '#f2f0ea' } },
+    { name: 'Chú Bảy', self: 'chú', call: 'chú', role: 'Tài xế công nghệ', look: { skin: '#c98d66', hair: '#5a5550', hairStyle: 'short', shirt: '#4f7a9a', pants: '#4a4038', shoes: '#2b2b2b', glasses: true } },
+    { name: 'Minh', self: 'mình', call: 'bạn', role: 'Lập trình viên', look: { skin: '#f0c8a6', hair: '#151515', hairStyle: 'short', shirt: '#3c3f58', pants: '#26262e', shoes: '#e9e6df', glasses: true } },
+    { name: 'Cô Hạnh', self: 'cô', call: 'cô', role: 'Giáo viên', look: { skin: '#f0c4a2', hair: '#2b1a12', hairStyle: 'bun', shirt: '#b8475a', pants: '#3a3340', shoes: '#4a2a22' } },
   ];
   G.CUSTOMERS = CUSTOMERS;
   const REQ = {
-    jacket: ['Áo khoác này theo mình mấy năm rồi, giờ rách tay, rơi mất một cái nút, còn dính mực nữa. Cứu nó giúp mình nhé!', 'Cái áo denim yêu thích bị móc rách, mất nút, lại còn bị bẩn. Tiệm sửa được không ạ?'],
-    sneaker: ['Đôi giày chạy của tôi bị bung đế, bẩn, mũi giày còn trầy phai màu. Sửa được không em?', 'Giày bị há mõm rồi, bẩn nữa, mũi còn trầy. Làm lại giúp mình cho đẹp nhé.'],
+    jacket: ['Áo khoác này theo mình mấy năm rồi, giờ rách tay, rơi mất một cái nút, còn dính mực nữa. Cứu nó giúp mình nhé!', 'Cái áo denim yêu thích bị móc rách, mất nút, lại còn bị bẩn. Tiệm sửa được không?'],
+    sneaker: ['Đôi giày chạy của tôi bị bung đế, bẩn, mũi giày còn trầy phai màu. Tiệm sửa được không?', 'Giày bị há mõm rồi, bẩn nữa, mũi còn trầy. Làm lại giúp mình cho đẹp nhé.'],
     bag: ['Túi da này là quà kỷ niệm, giờ bung chỉ, trầy góc, lại dính vết bẩn. Nhờ tiệm làm khéo giúp.', 'Cái túi bị bung đường may bên hông, góc thì trầy, còn có vết bẩn. Tiệm sửa giúp nhé.'],
     teddy: ['Con gấu của em gái mình bị rách bụng, rớt mất một mắt, lại còn bẩn. Bé khóc suốt, tiệm cứu giúp với!', 'Gấu bông này theo mình từ nhỏ, giờ bị rách, mất mắt. Sửa lại giúp mình nhé.'],
   };
@@ -322,7 +323,7 @@
       { id: 'hide', text: 'Nhớ khâu sao cho không ai nhận ra chỗ rách nhé.', clarify: 'Ý mình là chọn chỉ thật giống màu vải ấy.', fail: 'Ơ... đường khâu lộ rõ quá, mình đã dặn khâu kín đáo mà.', check: z => z.threadHex && dE(z.threadHex, z.fabricHex) < 20 },
       { id: 'bold', text: 'Mình thích cá tính, cứ cho đường khâu nổi bần bật lên!', clarify: 'Kiểu chỉ khác hẳn màu vải ấy, càng nổi càng tốt.', fail: 'Đường khâu chìm quá, mình muốn nó nổi bật cơ.', check: z => z.threadHex && dE(z.threadHex, z.fabricHex) > 35 },
       { id: 'red', text: 'Khâu bằng màu của sự may mắn giúp mình nha.', clarify: 'Màu đỏ đó, đỏ là may mắn mà!', fail: 'Mình dặn màu may mắn, tức là chỉ đỏ mà...', check: z => z.threadKey === 'red' },
-      { id: 'white', text: 'Mình thích đường may tinh khôi, trắng như mây.', clarify: 'Chỉ trắng ấy bạn.', fail: 'Mình muốn chỉ trắng tinh khôi cơ...', check: z => z.threadKey === 'white' },
+      { id: 'white', text: 'Mình thích đường may tinh khôi, trắng như mây.', clarify: 'Chỉ trắng ấy.', fail: 'Mình muốn chỉ trắng tinh khôi cơ...', check: z => z.threadKey === 'white' },
     ],
     fade: [
       { id: 'orig', text: 'Chỗ phai màu thì sơn lại y như màu cũ nhé.', clarify: 'Đúng màu của phần còn lại ấy.', fail: 'Màu sơn lại hơi lệch so với phần còn lại...', check: z => z.mixHex && G.colorMatch(z.mixHex, z.target) >= 85 },
@@ -369,7 +370,7 @@
   const ARC = {
     'Nam': ['Tuần sau mình đi phỏng vấn xin việc, muốn mặc thật chỉn chu.', { good: 'Mình đậu phỏng vấn rồi đó! Hôm đó ai cũng khen đồ đẹp.', bad: 'Hôm phỏng vấn mình hơi ngại vì chỗ sửa... nhưng vẫn qua vòng một.' }, { good: 'Mình đi làm được một tháng rồi, giờ ghé nhờ tiệm thêm món này.', bad: 'Lần này nhờ tiệm làm thật kỹ giúp mình nhé.' }],
     'Anh Hùng': ['Tháng sau có giải marathon, đồ của mình phải theo mình tới đích.', { good: 'Về đích dưới 4 tiếng nhé! Lần trước tiệm làm chắc tay cực.', bad: 'Giữa đường chỗ sửa hơi lỏng, may mà vẫn về đích.' }, { good: 'Cả câu lạc bộ chạy bộ giờ biết tiếng tiệm rồi đó.', bad: 'Lần này làm chắc giúp anh nhé.' }],
-    'Bà Tư': ['Món này ông nhà tặng bà hồi mới cưới, quý lắm con ạ.', { good: 'Đứa cháu nội thấy đồ bà đẹp quá, cứ đòi mượn hoài.', bad: 'Bà dùng vẫn được, nhưng hơi tiếc chỗ sửa con ạ.' }, { good: 'Bà kể với cả xóm là có tiệm khéo tay lắm.', bad: 'Lần này làm kỹ giùm bà nghe.' }],
+    'Bà Tư': ['Món này ông nhà tặng bà hồi mới cưới, quý lắm đó.', { good: 'Đứa cháu nội thấy đồ bà đẹp quá, cứ đòi mượn hoài.', bad: 'Bà dùng vẫn được, nhưng hơi tiếc chỗ sửa.' }, { good: 'Bà kể với cả xóm là có tiệm khéo tay lắm.', bad: 'Lần này làm kỹ giùm bà nghe.' }],
     'Linh': ['Đồ của em gái mình đó, bé quý nó lắm.', { good: 'Em mình vui lắm, cứ ôm khoe với cả lớp mẫu giáo!', bad: 'Em mình thấy là lạ nhưng vẫn chịu dùng.' }, { good: 'Giờ em mình đòi đem hết đồ hỏng tới tiệm luôn.', bad: 'Lần này làm đẹp giúp mình nha.' }],
   };
   G.REQ = REQ; G.STORY = STORY; G.ARC = ARC;
@@ -635,10 +636,10 @@
       // badges & bubbles
       sprites.forEach(s => {
         const top = s.foot - (s.state === 'seated' ? 326 : 372) * s.sc, bx = s.x + 40 * s.sc;
-        if (s.say && G.time < s.say.until) { A.bubble(c, s.x, top, s.say.text, { w: 210, size: 13 }); return; }
+        if (s.say && G.time < s.say.until) { A.bubble(c, s.x, top, G.voice(s.order && s.order.customer.name, s.say.text), { w: 210, size: 13 }); return; }
         if (G.dialog.isOpen) return;
-        if (s.state === 'counter') { A.badge(c, bx + 30, top + 30, 'new', G.time); if (s.t % 8 < 4) A.bubble(c, s.x, top, 'Chào tiệm, sửa giúp mình món này nhé!', { w: 220, size: 14 }); }
-        else if (s.state === 'pickup') { A.badge(c, bx + 30, top + 30, 'ready', G.time); A.bubble(c, s.x, top, 'Đồ của mình xong chưa ạ?', { w: 220, size: 14 }); }
+        if (s.state === 'counter') { A.badge(c, bx + 30, top + 30, 'new', G.time); if (s.t % 8 < 4) A.bubble(c, s.x, top, G.voice(s.order && s.order.customer.name, 'Chào tiệm, sửa giúp mình món này nhé!'), { w: 220, size: 14 }); }
+        else if (s.state === 'pickup') { A.badge(c, bx + 30, top + 30, 'ready', G.time); A.bubble(c, s.x, top, G.voice(s.order && s.order.customer.name, 'Đồ của mình xong chưa?'), { w: 220, size: 14 }); }
         else if (s.state === 'seated') A.badge(c, s.x, s.foot - 352 * s.sc, s.order.status === 'ready' ? 'ready' : 'wait', G.time);
       });
       // hover highlight

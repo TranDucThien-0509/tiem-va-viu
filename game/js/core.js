@@ -157,10 +157,27 @@
     blip(p = 1) { tone((260 + Math.random() * 120) * p, 0.05, 'square', 0.025); },
   };
 
+  // ---------- forms of address ----------
+  // every customer always calls themself the same way (lines are written with "mình"/"tôi") and always calls the player "tiệm";
+  // the player's buttons call the customer by their role ("bạn" in a label becomes "chị", "bà", ...)
+  const PRON = { 'chị': ['chị', 'chị'], 'anh': ['anh', 'anh'], 'bà': ['bà', 'bà'], 'ông': ['ông', 'ông'], 'chú': ['chú', 'chú'], 'cô': ['cô', 'cô'], 'bác': ['bác', 'bác'] };
+  G.pron = name => {
+    const c = (G.CUSTOMERS || []).find(q => q.name === name);
+    if (c && c.self) return { self: c.self, call: c.call || 'bạn' };
+    const p = PRON[String(name || '').split(' ')[0].toLowerCase()];
+    return p ? { self: p[0], call: p[1] } : { self: 'mình', call: 'bạn' };
+  };
+  const cap = (w, s) => (w[0] === w[0].toUpperCase() ? s.charAt(0).toUpperCase() + s.slice(1) : s);
+  const NOL = '(?<![\\p{L}])', NOR = '(?![\\p{L}])';
+  const RE_SELF = new RegExp(`${NOL}(mình|tôi)${NOR}`, 'giu'), RE_YOU = new RegExp(`${NOL}(bạn)${NOR}(?! bè)`, 'giu');
+  G.voice = (name, text) => { if (!text || !name) return text; const p = G.pron(name); return p.self === 'mình' ? text.replace(RE_SELF, w => cap(w, 'mình')) : text.replace(RE_SELF, w => cap(w, p.self)); };
+  G.callIn = (name, label) => { if (!label || !name) return label; const p = G.pron(name); return label.replace(RE_YOU, w => cap(w, p.call)); };
+
   // ---------- dialogue box (typewriter, Good Pizza style) ----------
   G.dialog = {
     el: null, tm: null, typing: false,
     open(o) {
+      if (o.name && !o.raw) { o = { ...o, text: G.voice(o.name, o.text), options: o.options.map(op => ({ ...op, label: G.callIn(o.name, op.label) })) }; }
       const stg = document.getElementById('stage');
       if (!this.el) { this.el = document.createElement('div'); this.el.id = 'dialog'; stg.appendChild(this.el); }
       const el = this.el; el.className = 'show'; stg.classList.add('dlg-open');

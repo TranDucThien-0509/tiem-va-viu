@@ -583,7 +583,7 @@
     NEWC.forEach(c => { if (!G.CUSTOMERS.find(q => q.name === c.name)) G.CUSTOMERS.push(c); });
     Object.assign(G.REQ, {
       oxford: ['Đôi oxford này mình định mang trong đám cưới, mà giờ bụi bặm, xi cũ đóng mảng, da khô nứt cả rồi. Tiệm phục hồi giúp mình nhé.', 'Giày oxford để lâu trong tủ, giờ vừa bẩn vừa xỉn, bên trong còn có mùi. Nhờ tiệm làm lại như mới.'],
-      derby: ['Đôi derby đi dạy mấy năm, dầm mưa nhiều nên ố muối, da khô cứng, mũi trầy hết. Tiệm làm giúp thầy nhé.', 'Giày derby của tôi bụi bẩn, có vết muối, da nứt ở nếp gấp. Sửa giúp tôi cho tươm tất.'],
+      derby: ['Đôi derby đi dạy mấy năm, dầm mưa nhiều nên ố muối, da khô cứng, mũi trầy hết. Tiệm làm giúp mình nhé.', 'Giày derby của tôi bụi bẩn, có vết muối, da nứt ở nếp gấp. Sửa giúp tôi cho tươm tất.'],
     });
     Object.assign(G.STORY, {
       oxford: ['Trong giày có tấm thiệp cưới viết dở: “Gửi em, ngày chúng ta…”.', 'Dưới lót giày có ghi: “Quà tốt nghiệp của bố”.'],
