@@ -376,10 +376,11 @@
         if (b.ptrDown) t.pressure += dt * (t.pressure < BAND[1] ? 0.45 : 0.18); else t.pressure -= dt * 0.5;
         t.pressure = G.clamp(t.pressure, 0, 1);
         // a bit over the green band still bonds (only slower); only real over-pressure makes glue ooze
-        if (t.pressure >= BAND[0] && t.pressure <= BAND[1]) t.inBand += dt; else if (t.pressure > BAND[1]) t.inBand += dt * 0.6;
+        if (t.pressure >= BAND[0]) t.inBand += dt; // over-pressing still bonds; it only squeezes glue out
         if (t.pressure > 0.96) { t.oozeT += dt; if (t.oozeT > 0.35) { t.oozeT = 0; t.ooze++; const p = S[Math.floor(Math.random() * K)]; z.oozeDots.push([p.x + (Math.random() - 0.5) * 6, p.y + 4]); G.sfx.squeeze(); } }
-        z.open = Math.max(0, 1 - t.inBand / NEED);
-        if (t.inBand >= NEED) { t.phase = 'done'; G.sfx.clack(); done(); }
+        // the gap closes as soon as you press (no gap while squeezing, however hard), and stays shut once bonded
+        z.open = Math.max(0, 1 - t.inBand / NEED) * (1 - 0.95 * Math.min(1, t.pressure / BAND[0]));
+        if (t.inBand >= NEED) { z.open = 0; t.phase = 'done'; G.sfx.clack(); done(); }
       },
       drawWorld(c) {
         const it = b.inst; c.save(); c.translate(it.ox, it.oy);
