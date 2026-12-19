@@ -147,7 +147,7 @@
   const SND = { crepe: v => noise(0.1, 0.03 + 0.05 * v, 900, 'lowpass'), brass: v => noise(0.06, 0.04 + 0.07 * v, 7500, 'highpass'), nylon: v => noise(0.08, 0.03 + 0.06 * v, 2600, 'bandpass'), hiss: () => noise(0.12, 0.05, 5000, 'highpass') };
   const meter = (...a) => T.meter(...a);
   const stars = (b, x, y) => { for (let k = 0; k < 3; k++) b.spawn({ x: x + (Math.random() - 0.5) * 40, y: y + (Math.random() - 0.5) * 24, vx: 0, vy: -8, life: 0.7, r: 2.5 + Math.random() * 2, kind: 'star' }); };
-  const sup = k => G.state.supplies[k] || 0;
+
   const whole = b => b.focusRect(b.inst.ox + 70, b.inst.oy + 110, 700, 330, { min: 1.1, max: 1.4 });
 
   // ===== prep: shoe tree only (no laces) =====
@@ -202,14 +202,14 @@
     const t = { used: false, mT: 0, fin: false, hT: 0, still: 0, lp: null };
     const cov = () => z.cells.filter(c => c.w >= 0.8).length / z.cells.length, blot = () => z.cells.filter(c => c.w > 3.2).length;
     const finish = () => { if (t.fin) return; t.fin = true; const bl = blot(); b.finishTask(cov() * 82 + 18 - (bl / z.cells.length) * 120, `Phủ màu ${Math.round(cov() * 100)}%, loang đậm ${bl} chỗ.`); };
-    const tr = G.mkTray(b, () => [{ k: 'can', name: 'Xịt phục màu', sub: `còn ${sup('spray')}`, art: c => TA.spraycan(c, b.inst.color) }],
+    const tr = G.mkTray(b, () => [{ k: 'can', name: 'Xịt phục màu', sub: G.stockBadge('spray'), art: c => TA.spraycan(c, b.inst.color) }],
       { right: () => '<button class="primary" id="sDone">Xong</button>', after: el => (el.querySelector('#sDone').onclick = finish) });
     return {
       z, hideCursor: () => !!tr.held,
       begin() { whole(b); b.hint('<b>Xịt phục màu & chống thấm</b><br>Giữ chuột và <b>lia đều tay</b> khắp thân giày. Dừng một chỗ quá lâu sẽ bị <b>loang đậm</b>.'); tr.render(); },
-      down() { if (!tr.need()) return; if (!t.used) { if (sup('spray') <= 0) { G.ui.toast('Hết bình xịt phục màu. Đặt thêm trên laptop (Xưởng Nhỏ Mart).', 'warn'); return; } G.state.supplies.spray--; t.used = true; tr.render(); } },
+      down() { t.used = tr.need(); },
       update(dt) {
-        if (b.ptrDown && t.used && tr.held && !b.camBusy()) {
+        if (b.ptrDown && t.used && tr.held && !b.camBusy() && G.usePercent('spray', dt * 2.5)) {
           const L = b.L(b.ptr), slow = (b.ptrSpeed || 0) < 60 ? 1.8 : 1;
           z.cells.forEach(c => { const d = Math.hypot(c.x + 6 - L.x, c.y + 6 - L.y); if (d < 46) c.w += dt * 3.5 * slow * (1 - d / 46); });
           for (let k = 0; k < 3; k++) b.spawn({ x: b.ptr.x + (Math.random() - 0.5) * 50, y: b.ptr.y + (Math.random() - 0.5) * 30, vx: (Math.random() - 0.5) * 30, vy: -10, life: 0.7, r: 5 + Math.random() * 5, kind: 'puff', col: b.inst.color });

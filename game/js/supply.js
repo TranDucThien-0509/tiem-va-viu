@@ -13,11 +13,13 @@
     { key: 'glue_shoe', name: 'Keo dán giày', desc: 'Đàn hồi, bám chắc đế cao su', price: 45000, pack: 2, start: 3, look: ['tube', '#efd98c'] },
     { key: 'glue_502', name: 'Keo 502', desc: 'Khô nhanh nhưng giòn', price: 15000, pack: 2, start: 2, look: ['tube', '#f4f2ea'] },
   ]);
-  cat('Chỉ may', Object.entries(G.THREADS).map(([k, v]) => ({ key: 'thread:' + k, name: 'Chỉ ' + v.name.toLowerCase(), desc: 'Một cuộn khâu được 4 chỗ', price: 20000, pack: 4, start: 4, look: ['spool', v.hex] })));
-  cat('Nhựa in 3D', Object.entries(G.FILAMENTS).map(([k, v]) => ({ key: 'fil:' + k, name: 'Nhựa ' + v.name.toLowerCase(), desc: 'Một cuộn in được 3 chi tiết', price: 35000, pack: 3, start: 3, look: ['reel', v.hex] })));
+  cat('Chỉ may', Object.entries(G.THREADS).map(([k, v]) => ({ key: 'thread:' + k, name: 'Chỉ ' + v.name.toLowerCase(), desc: 'Tiêu hao theo số mũi khâu', price: 20000, pack: 4, start: 4, look: ['spool', v.hex] })));
+  cat('Nhựa in 3D', Object.entries(G.FILAMENTS).map(([k, v]) => ({ key: 'fil:' + k, name: 'Nhựa ' + v.name.toLowerCase(), desc: 'Tiêu hao theo kích thước và tiến độ in', price: 35000, pack: 3, start: 3, look: ['reel', v.hex] })));
   const SHOE_LOOK = { saddle: ['bar', '#d9a86a'], vinegar: ['bottle', '#e4ecc8'], powder: ['jar', '#f4f1ea'], wax: ['tin', '#2b2b2b'], eraser: ['block', '#c9b48a'], spray: ['can', '#7a5ac4'] };
   cat('Đồ đánh giày', ((G.dress && G.dress.STORE) || []).map(it => ({ key: it.key, name: it.name, desc: it.desc, price: it.price, pack: it.qty, start: 3, look: SHOE_LOOK[it.key] || ['bottle', '#ddd'] }))
-    .concat(Object.entries(G.CREAMS || {}).map(([k, v]) => ({ key: 'cream:' + k, name: 'Xi kem ' + v.name.toLowerCase(), desc: 'Một hộp dùng được 4 lần', price: 25000, pack: 4, start: 3, look: ['tin', v.hex] }))));
+    .concat(Object.entries(G.CREAMS || {}).map(([k, v]) => ({ key: 'cream:' + k, name: 'Xi kem ' + v.name.toLowerCase(), desc: 'Tiêu hao khi xoa lên da', price: 25000, pack: 4, start: 3, look: ['tin', v.hex] }))));
+  cat('Màu vẽ', G.PIG_ORDER.map(k => ({ key: 'paint:' + k, name: 'Màu ' + G.PIGMENTS[k].name.toLowerCase(),
+    desc: 'Mỗi giọt dùng 2% tuýp màu', price: 20000, pack: 1, start: 1, look: ['tube', G.PIGMENTS[k].hex] })));
   const ITEMS = CATS.flatMap(c => c.list), byKey = k => ITEMS.find(q => q.key === k);
   // Reduce consumable prices only. Equipment keeps its own price list.
   ITEMS.forEach(it => { it.price = Math.round(it.price * 0.6); });
@@ -32,16 +34,58 @@
     s.filaments = Object.keys(G.FILAMENTS).filter(k => (s.supplies['fil:' + k] || 0) > 0);
     s.creams = Object.keys(G.CREAMS || {}).filter(k => (s.supplies['cream:' + k] || 0) > 0);
   };
-  G.useStock = (k, name) => {
-    if (G.stock(k) <= 0) { G.ui.toast(`Hết <b>${name || (byKey(k) || {}).name || k}</b>. Đặt thêm trên <b>laptop</b> (Xưởng Nhỏ Mart).`, 'warn'); return false; }
-    G.state.supplies[k]--; G.syncStock(); return true;
+  // Preserve old saves: one sealed container equals it.pack legacy units.
+  // Use the open container first. All others are full, so only the total is stored.
+  const units = { tube:'tuýp', bottle:'chai', spool:'cuộn', reel:'cuộn', bar:'bánh', jar:'hộp', tin:'hộp', block:'viên', can:'bình' };
+  const unit = it => units[it.look[0]] || 'hộp';
+  G.stockPercent = k => Math.round(G.stock(k) * 1000000 / byKey(k).pack) / 10000;
+  G.stockLabel = k => {
+    const pct = G.stockPercent(k);
+    if (!pct) return '0%';
+    const spare = Math.ceil(pct / 100) - 1;
+    const left = pct - spare * 100;
+    const label = left < 1 ? '<1%' : Math.floor(left) + '%';
+    return label + (spare ? ' + ' + spare + ' ' + unit(byKey(k)) : '');
+  };
+  G.stockBadge = k => '<span data-stock="' + k + '">' + G.stockLabel(k) + '</span>';
+  let warnAt = -Infinity;
+  G.usePercent = (k, amount) => {
+    const it = byKey(k), pct = G.stockPercent(k);
+    if (!pct) {
+      if (G.time >= warnAt) {
+        G.ui.toast('Hết ' + it.name + '. Đặt thêm trên laptop.', 'warn');
+        warnAt = G.time + 2;
+      }
+      return false;
+    }
+    if (!(amount > 0)) return true;
+    const left = Math.max(0, Math.round((pct - amount) * 10000) / 10000);
+    G.state.supplies[k] = left * it.pack / 100;
+    if (Math.floor(left) !== Math.floor(pct) || !left || Math.ceil(left / 100) !== Math.ceil(pct / 100)) {
+      const el = document.querySelector('[data-stock="' + k + '"]');
+      if (el) el.textContent = G.stockLabel(k);
+    }
+    if (!left) {
+      G.syncStock();
+      G.ui.toast('Đã dùng hết ' + it.name + '.', 'warn');
+      warnAt = G.time + 2;
+    } else if (Math.ceil(left / 100) < Math.ceil(pct / 100)) {
+      G.ui.toast('Đã mở ' + unit(it) + ' mới · ' + it.name);
+    }
+    return true;
   };
   // day one: every supply is on the shelf, each with a limited count
   SP.init = s => {
-    if (!s || s.stockV) return s;
+    if (!s || s.stockV >= 2) return s;
+    if (s.stockV === 1) {
+      G.PIG_ORDER.forEach(k => { s.supplies['paint:' + k] ??= 1; });
+      s.stockV = 2;
+      G.syncStock(s);
+      return s;
+    }
     s.supplies = s.supplies || {};
-    ITEMS.forEach(it => { s.supplies[it.key] = Math.max(s.supplies[it.key] || 0, it.start); });
-    s.deliveries = s.deliveries || []; s.stockV = 1; G.syncStock(s);
+    ITEMS.forEach(it => { s.supplies[it.key] = Math.max(s.supplies[it.key] || 0, Math.ceil(it.start / it.pack) * it.pack); });
+    s.deliveries = s.deliveries || []; s.stockV = 2; G.syncStock(s);
     return s;
   };
   const baseNew = G.newState; G.newState = () => SP.init(baseNew());
@@ -69,7 +113,7 @@
     const missing = [];
     for (const [key, count] of need) {
       const have = groups[key] ? ITEMS.reduce((n, it) => n + (it.key.startsWith(key + ':') ? G.stock(it.key) : 0), 0) : G.stock(key);
-      if (have < count) missing.push((groups[key] || byKey(key)?.name || key) + ' ×' + (count - have));
+      if (have < count) missing.push((groups[key] || byKey(key)?.name || key) + (have > 0 ? ' (sắp hết)' : ' (hết)'));
     }
     return missing;
   };
@@ -162,13 +206,13 @@
   // ---------- storeroom: look at everything that is left ----------
   SP.openStorage = () => {
     const s = G.state; G.syncStock(s);
-    const lvl = n => (n <= 0 ? 'out' : n <= 1 ? 'low' : '');
-    const shelves = CATS.map(cg => `<div class="kshelf"><h4>${cg.name}</h4><div class="krow">${cg.list.map(it => { const n = G.stock(it.key); return `<div class="kitem ${lvl(n)}" title="${it.desc}">${icon(it.look)}<b>${it.name}</b><span class="kcount">${n ? 'còn ' + n + ' lần' : 'hết'}</span></div>`; }).join('')}</div><div class="kplank"></div></div>`).join('');
+    const lvl = n => (n <= 0 ? 'out' : n <= 20 ? 'low' : '');
+    const shelves = CATS.map(cg => `<div class="kshelf"><h4>${cg.name}</h4><div class="krow">${cg.list.map(it => { const n = G.stockPercent(it.key); return `<div class="kitem ${lvl(n)}" title="${it.desc}">${icon(it.look)}<b>${it.name}</b><span class="kcount">${G.stockLabel(it.key)}</span></div>`; }).join('')}</div><div class="kplank"></div></div>`).join('');
     const received = G.dayState?.receipts || [];
     const receipts = received.length ? '<details class="kin"><summary>Đã nhận hôm nay · ' + received.length + ' đơn</summary>' +
       received.map(d => '<div>' + d.items.map(([k, n]) => nameOf(k) + ' ×' + n).join(', ') + '</div>').join('') + '</details>' : '';
     const incoming = (s.deliveries || []).length ? `<div class="kin"><b>📦 Đang giao</b>${s.deliveries.map(d => `<div>${d.items.map(([k, n]) => `${nameOf(k)} ×${n}`).join(', ')} <small>· tới ${etaText(d)}</small></div>`).join('')}</div>` : '';
-    const m = G.ui.modal(`<div class="storeh"><h2>Kho vật tư</h2><span class="wallet">${G.money(s.money)}</span></div><p class="muted small">Mỗi lần dùng trừ 1. Hết thì đặt thêm trên <b>laptop</b> ở quầy, hàng sẽ được giao tới tiệm.</p>${incoming}${receipts}<div class="kroom">${shelves}</div><div class="row"><button id="kMart">Mở laptop đặt hàng</button><button class="primary" id="kClose">Đóng</button></div>`, 'wide');
+    const m = G.ui.modal(`<div class="storeh"><h2>Kho vật tư</h2><span class="wallet">${G.money(s.money)}</span></div><p class="muted small">Phần trăm là lượng đang dùng. Số sau dấu + là số dự phòng còn nguyên. Hết sẽ tự mở tiếp.</p>${incoming}${receipts}<div class="kroom">${shelves}</div><div class="row"><button id="kMart">Mở laptop đặt hàng</button><button class="primary" id="kClose">Đóng</button></div>`, 'wide');
     m.querySelector('#kClose').onclick = () => G.ui.closeModal();
     m.querySelector('#kMart').onclick = () => SP.openMart();
   };
@@ -192,7 +236,7 @@
     tab = t; const s = G.state;
     const qty = k => cart[k] || 0;
     const rows = tab < CATS.length
-      ? CATS[tab].list.map(it => `<div class="mrow">${details(it.key, icon(it.look, 40, 48) + it.name, `<p>${it.desc}<br>1 gói dùng ${it.pack} lần · Kho còn ${G.stock(it.key)} lần</p>`)}<span class="mp">${G.money(it.price)}<small>/gói</small></span><div class="step"><button data-dec="${it.key}">−</button><span>${qty(it.key)}</span><button data-inc="${it.key}">+</button></div></div>`).join('')
+      ? CATS[tab].list.map(it => `<div class="mrow">${details(it.key, icon(it.look, 40, 48) + it.name, `<p>${it.desc}<br>1 ${unit(it)} mới = 100% · Kho: ${G.stockLabel(it.key)}</p>`)}<span class="mp">${G.money(it.price)}<small>/${unit(it)}</small></span><div class="step"><button data-dec="${it.key}">−</button><span>${qty(it.key)}</span><button data-inc="${it.key}">+</button></div></div>`).join('')
       : G.UPGRADES.map(u => { const k = 'upg:' + u.key, own = G.has(u.key), coming = (s.deliveries || []).some(d => d.items.some(([q]) => q === k)); return `<div class="mrow">${details(k, icon(["box", "#c99b66"], 40, 48) + u.name, `<p>${u.desc}</p>`)}<span class="mp">${own ? '' : G.money(u.price)}</span>${own ? '<span class="owned">✓ Đã lắp</span>' : coming ? '<span class="owned">Đang giao</span>' : `<div class="step"><button data-tog="${k}" class="${qty(k) ? 'on' : ''}">${qty(k) ? '✓ Trong giỏ' : 'Thêm'}</button></div>`}</div>`; }).join('') + `<p class="muted small">Tiền thuê mặt bằng & điện nước hôm nay: <b>${G.money(G.rent(s.day))}</b>, trừ khi đóng cửa.</p>`;
     const priceOf = k => k.startsWith('upg:') ? G.UPGRADES.find(u => u.key === k.slice(4)).price : byKey(k).price;
     const lines = Object.entries(cart).filter(([, n]) => n > 0), sub = lines.reduce((a, [k, n]) => a + priceOf(k) * n, 0);
@@ -205,7 +249,7 @@
       <div class="mbody"><div class="mleft"><div class="tabs">${TABS().map((n, i) => `<button class="tab ${i === tab ? 'active' : ''}" data-tab="${i}">${n}</button>`).join('')}</div><div class="mlist">${rows}</div></div>
       <div class="mcart">${cartInfo}${shipping}<small class="arrival">Giao ${etaText(eta(ship))}</small><div class="cl tot"><span>Tổng</span><b>${G.money(total)}</b></div>
       <button class="primary wide" id="mBuy" ${!lines.length || s.money < total ? 'disabled' : ''}>${lines.length && s.money < total ? 'Không đủ tiền' : 'Đặt hàng'}</button><button class="link" id="mBack">← Màn hình chính</button></div></div></div>`;
-    const m = G.ui.laptop(page, 'xuongnhomart.vn' + (tab < CATS.length ? '/' + ['dung-dich', 'chi-may', 'nhua-in', 'danh-giay'][tab] : '/thiet-bi'));
+    const m = G.ui.laptop(page, 'xuongnhomart.vn' + (tab < CATS.length ? '/' + ['dung-dich', 'chi-may', 'nhua-in', 'danh-giay', 'mau-ve'][tab] : '/thiet-bi'));
     m.querySelector('.mlist').scrollTop = scroll;
     m.querySelector('#mBack').onclick = () => SP.openLaptop();
     m.querySelectorAll('[data-tab]').forEach(b => (b.onclick = () => SP.openMart(+b.dataset.tab)));

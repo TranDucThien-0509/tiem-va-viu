@@ -307,8 +307,6 @@
   const stars = (b, x, y, n = 3, spread = 30) => { for (let k = 0; k < n; k++) b.spawn({ x: x + (Math.random() - 0.5) * spread, y: y + (Math.random() - 0.5) * spread * 0.6, vx: 0, vy: -8, life: 0.7, r: 2.5 + Math.random() * 2, kind: 'star' }); };
 
   // ---------- helpers for tasks ----------
-  const sup = k => G.state.supplies[k] || 0;
-  function useSupply(k, name) { if (sup(k) <= 0) { G.ui.toast(`Hết <b>${name}</b>. Đặt thêm trên laptop (Xưởng Nhỏ Mart).`, 'warn'); return false; } G.state.supplies[k]--; return true; }
   function circ(t, w) {
     if (t.lp) { const dx = w.x - t.lp.x, dy = w.y - t.lp.y; if (Math.hypot(dx, dy) > 0.4) { const h = Math.atan2(dy, dx); if (t.lh != null) { let da = h - t.lh; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI; t.turn = (t.turn || 0) * 0.8 + da * 0.2; } t.lh = h; } }
     t.lp = { x: w.x, y: w.y };
@@ -332,12 +330,14 @@
       b.finishTask(cl * 100 - fl * 30, `Sạch ${Math.round(cl * 100)}%${fl > 0.03 ? `, còn bọt ${Math.round(fl * 100)}%` : ''}.`);
     }
     const tr = G.mkTray(b, () => [
-      { k: 'soap', name: 'Xà phòng yên ngựa', sub: t.used ? 'chà ra bọt' : `còn ${sup('saddle')}`, icon: c => TA.jar(c, '#e9dcc0'), art: TA.horse },
+      { k: 'soap', name: 'Xà phòng yên ngựa', sub: G.stockBadge('saddle'), icon: c => TA.jar(c, '#e9dcc0'), art: TA.horse },
       { k: 'cloth', name: 'Khăn ẩm', sub: 'lau sạch bọt', art: c => TA.cloth(c, '#e8e4da') },
     ], { right: () => '<button class="primary" id="wDone">Xong</button>', after: el => (el.querySelector('#wDone').onclick = finish) });
     function work(a, w) {
       const L = b.L(w), d = Math.min(14, Math.hypot(w.x - a.x, w.y - a.y)) + 1;
       if (tr.held === 'soap') {
+        if (!z.cells.some(c => Math.hypot(c.x+6-L.x,c.y+6-L.y)<34)) return;
+        if (!G.usePercent('saddle', d * 0.003)) return;
         z.cells.forEach(c => { const dd = Math.hypot(c.x + 6 - L.x, c.y + 6 - L.y); if (dd < 34) c.f = Math.min(1.6, c.f + 0.045 * d * (1 - dd / 40)); });
         if (Math.random() < 0.5) b.spawn({ x: w.x + (Math.random() - 0.5) * 30, y: w.y + (Math.random() - 0.5) * 16, vx: (Math.random() - 0.5) * 20, vy: -20 - Math.random() * 20, life: 0.8, r: 2 + Math.random() * 3, kind: 'ring', col: '#ffffff' });
         if (G.time - t.sfxT > 0.07) { t.sfxT = G.time; SND.bristle(0.5); }
@@ -359,7 +359,6 @@
       begin() { wholeView(b); b.hint(`<b>Tắm giày</b><br>Cầm <b>xà phòng yên ngựa</b>, chà cho <b>bọt phủ kín</b> thân giày. Rồi cầm <b>khăn ẩm</b> lau sạch bọt: bọt cuốn theo bụi và ${z.stainKind === 'salt' ? 'vết muối' : 'xi cũ'}. Chỗ bẩn nặng thì chà bọt thêm lần nữa.`); tr.render(); },
       down(w) {
         if (!tr.need()) return;
-        if (tr.held === 'soap' && !t.used) { if (!useSupply('saddle', 'xà phòng yên ngựa')) return; t.used = true; tr.render(); }
         t.last = w; work(w, w);
       },
       move(w) { if (b.ptrDown && t.last && tr.held) { work(t.last, w); t.last = w; } },
@@ -380,11 +379,11 @@
       if (t.fin || !t.key) return; t.fin = true; const j = judge(t.key), cv = creamCov(z), sc = scuffCov(z);
       b.finishTask((j.ok ? 20 : j.darker ? 0 : 8) + cv * 55 + sc * 25, `${j.ok ? 'Màu xi hợp tông.' : j.darker ? 'Xi sậm hơn da: lem màu.' : 'Xi lệch màu.'} Phủ ${Math.round(cv * 100)}%, hết trầy ${Math.round(sc * 100)}%.`);
     }
-    const tr = G.mkTray(b, () => { const own = G.state.creams || []; return Object.entries(G.CREAMS).map(([k, v]) => ({ k, name: v.name, sub: own.includes(k) ? (t.key === k ? 'đang dùng' : 'còn ' + G.stock('cream:' + k)) : 'hết', dis: !own.includes(k), icon: c => TA.tin(c, v.hex), art: c => TA.cloth(c, v.hex) })); }, {
+    const tr = G.mkTray(b, () => { const own = G.state.creams || []; return Object.entries(G.CREAMS).map(([k, v]) => ({ k, name: v.name, sub: G.stockBadge('cream:' + k), dis: !own.includes(k), icon: c => TA.tin(c, v.hex), art: c => TA.cloth(c, v.hex) })); }, {
       right: () => `<span id="rnd"></span><button class="primary" id="kDone" ${t.key ? '' : 'disabled'}>Xong</button>`,
       after: el => (el.querySelector('#kDone').onclick = finish),
       onPick: k => {
-        if (t.key === k) return; if (!G.useStock('cream:' + k, 'xi kem ' + G.CREAMS[k].name.toLowerCase())) return false; t.key = k; const j = judge(k); z.creamKey = k; z.creamOk = j.ok; z.creamHex = G.CREAMS[k].hex;
+        const j = judge(k);
         G.ui.toast(j.ok ? `Xi kem <b>${G.CREAMS[k].name}</b> hợp với màu da.` : `Xi kem <b>${G.CREAMS[k].name}</b> ${j.darker ? 'sậm hơn màu da' : 'lệch màu da'}: xoa thử là thấy loang ngay.`, j.ok ? 'good' : 'warn');
       },
     });
@@ -394,6 +393,14 @@
       down() { t.lp = null; t.lh = null; tr.need(); },
       move(w) {
         if (!b.ptrDown || !tr.held) return; const e = circ(t, w); t.eff = t.eff * 0.9 + e * 0.1; const L = b.L(w), pw = judge(tr.held).power;
+        if (!z.cells.some(c => Math.hypot(c.x+6-L.x,c.y+6-L.y)<40)) return;
+        if (!G.usePercent('cream:' + tr.held, 0.014 * e)) return;
+        if (t.key !== tr.held) {
+          t.key = z.creamKey = tr.held;
+          z.creamOk = judge(t.key).ok;
+          z.creamHex = G.CREAMS[t.key].hex;
+          tr.render();
+        }
         z.cells.forEach(c => { const d = Math.hypot(c.x + 6 - L.x, c.y + 6 - L.y); if (d < 40) c.m = Math.min(1.8, c.m + 0.2 * e * pw * (1 - d / 48)); });
         z.scuffs.forEach(s => { const mx = s.x + Math.cos(s.a) * s.l / 2, my = s.y + Math.sin(s.a) * s.l / 2; if (Math.hypot(L.x - mx, L.y - my) < 32) s.p = Math.min(1, s.p + 0.08 * e * pw); });
         if (Math.random() < 0.25) b.spawn({ x: w.x, y: w.y, vx: 0, vy: 0, life: 0.5, r: 3, kind: 'ring', col: z.creamHex || '#f3e2b8' });
@@ -416,7 +423,7 @@
       z.buff = Math.min(1, n / GOAL);
       b.finishTask(q, `Mũi giày ${n} lớp sáp${t.fogHits ? `, ${t.fogHits} lần bị mờ do xoay nhanh` : ''}.`);
     }
-    const tr = G.mkTray(b, () => [{ k: 'wax', name: 'Xi sáp + khăn', sub: `còn ${sup('wax')}`, icon: c => TA.tin(c, '#1f1c1a', 'XI SÁP'), art: c => TA.cloth(c, '#2a2522') }],
+    const tr = G.mkTray(b, () => [{ k: 'wax', name: 'Xi sáp + khăn', sub: G.stockBadge('wax'), icon: c => TA.tin(c, '#1f1c1a', 'XI SÁP'), art: c => TA.cloth(c, '#2a2522') }],
       { right: () => '<span id="rnd"></span><button class="primary" id="sDone">Xong</button>', after: el => (el.querySelector('#sDone').onclick = finish) });
     return {
       z, hideCursor: () => !!tr.held,
@@ -428,7 +435,7 @@
       },
       down(w) {
         if (!tr.need()) return;
-        if (!t.used) { if (!useSupply('wax', 'xi sáp')) return; t.used = true; tr.render(); }
+        t.used = true;
         t.lp = null; t.lh = null;
         if (!t.wet && onToe(b.L(w))) {
           t.wet = true; G.sfx.drop();
@@ -446,6 +453,7 @@
           if (G.time - t.warnT > 1.6) { t.warnT = G.time; t.fogHits++; G.ui.toast('Xoay nhanh quá, sáp bị <b>mờ</b>. Chậm lại!', 'warn'); }
           return;
         }
+        if (!G.usePercent('wax', 0.08 * e)) return;
         t.prog += 0.024 * e * (1 - z.fog * 0.5); z.fog = Math.max(0, z.fog - 0.012);
         if (z.layersToe >= 1 && Math.random() < 0.12) SND.squeak(z.layersToe);
         if (t.prog >= 1) {
@@ -479,7 +487,7 @@
     const t = { phase: 'sprinkle', used: false, wait: 0, odor: 1, shake: 0, lastX: null, initSum: 0, clumps: 0, cov: 0, fade: 0, idle: 0, wT: 0 };
     const S = w => b.toScreen(w.x, w.y);
     const tr = G.mkTray(b, () => [
-      { k: 'powder', name: 'Bột khử mùi', sub: `còn ${sup('powder')}`, art: TA.powder },
+      { k: 'powder', name: 'Bột khử mùi', sub: G.stockBadge('powder'), art: TA.powder },
       { k: 'hand', name: 'Tay lắc giày', sub: 'đổ bột ra', art: TA.hand },
     ]);
     const say = m => { if (G.time - t.wT > 1.6) { t.wT = G.time; G.ui.toast(m); } };
@@ -490,7 +498,7 @@
         if (!tr.need()) return;
         if (tr.held === 'powder') {
           if (t.phase !== 'sprinkle') { say('Đủ bột rồi! Đổi sang <b>tay</b> để lắc giày.'); return; }
-          if (!t.used) { if (!useSupply('powder', 'bột vệ sinh')) return; t.used = true; tr.render(); }
+          t.used = true;
         } else if (t.phase === 'shake') t.lastX = S(w).x;
         else say(t.phase === 'wait' ? 'Chờ bột hút ẩm đã...' : 'Rắc bột phủ đều lót giày trước đã.');
       },
@@ -501,7 +509,7 @@
       update(dt) {
         t.fade = Math.min(1, t.fade + dt * 3);
         const pouring = t.phase === 'sprinkle' && b.ptrDown && t.used && tr.held === 'powder' && !b.camBusy();
-        if (pouring) {
+        if (pouring && G.usePercent('powder', dt * 2.5)) {
           t.idle = 0;
           const p = S(b.ptr); let tot = 0, cov = 0;
           cells.forEach(c => { const d = Math.hypot(c.x + 9 - p.x, c.y + 9 - p.y); if (d < 80) c.l += dt * 3.2 * (1 - d / 80); tot++; if (c.l >= 0.5) cov++; });

@@ -116,13 +116,26 @@
       const own = G.state.filaments;
       const el = b.toolbar(`<div class="tgroup col"><label>${K.p1[0]} <b id="v1">${t.w.toFixed(1)}</b> mm</label><input type="range" id="s1" min="${K.p1[1]}" max="${K.p1[2]}" step="${K.p1[3]}" value="${t.w}"></div>
         <div class="tgroup col"><label>${K.p2[0]} <b id="v2">${t.l.toFixed(1)}</b> mm</label><input type="range" id="s2" min="${K.p2[1]}" max="${K.p2[2]}" step="${K.p2[3]}" value="${t.l}"></div>
-        <div class="tgroup"><span class="tlabel">Nhựa</span>${Object.entries(G.FILAMENTS).map(([k, v]) => `<button class="tool sq ${t.fil === k ? 'active' : ''} ${own.includes(k) ? '' : 'locked'}" data-f="${k}" ${own.includes(k) ? '' : 'disabled'} title="${v.name}${own.includes(k) ? '' : ' (hết, đặt thêm trên laptop)'}"><span class="sw" style="background:${v.hex}"></span></button>`).join('')}</div>
+        <div class="tgroup"><span class="tlabel">Nhựa</span>${Object.entries(G.FILAMENTS).map(([k, v]) => `<button class="tool sq ${t.fil === k ? 'active' : ''} ${own.includes(k) ? '' : 'locked'}" data-f="${k}" ${own.includes(k) ? '' : 'disabled'} title="${v.name}${own.includes(k) ? '' : ' (hết, đặt thêm trên laptop)'}"><span class="sw" style="background:${v.hex}"></span><small>${G.stockLabel("fil:" + k)}</small></button>`).join('')}</div>
         <div class="tgroup"><button class="primary" id="pGo">In</button></div>`);
       el.querySelector('#s1').oninput = e => { t.w = +e.target.value; el.querySelector('#v1').textContent = t.w.toFixed(1); };
       el.querySelector('#s2').oninput = e => { t.l = +e.target.value; el.querySelector('#v2').textContent = t.l.toFixed(1); };
       el.querySelectorAll('[data-f]').forEach(x => (x.onclick = () => { t.fil = x.dataset.f; G.ui.toast('Nhựa <b>' + G.FILAMENTS[t.fil].name + '</b>'); toDesign(); }));
       el.refreshStock = toDesign;
-      el.querySelector('#pGo').onclick = () => { if (!t.fil) { G.ui.toast('Hết nhựa in. Đặt thêm trên laptop.', 'warn'); return; } if (!G.useStock('fil:' + t.fil, 'nhựa ' + G.FILAMENTS[t.fil].name.toLowerCase())) return; t.phase = 'printing'; t.prog = 0; b.toolbar('<div class="tgroup"><span class="tlabel">Đang in...</span></div>'); b.hint('Máy in đang đắp từng lớp nhựa.'); };
+      const cost = () => Math.round(G.clamp(t.w * t.l / 18, 4, 35));
+      const button = el.querySelector('#pGo');
+      const estimate = () => { button.textContent = t.fil ? 'In · ' + cost() + '% nhựa' : 'Hết nhựa'; };
+      el.oninput = estimate;
+      estimate();
+      button.onclick = () => {
+        if (!t.fil || G.stockPercent('fil:' + t.fil) < cost()) {
+          G.ui.toast('Không đủ nhựa. Chọn cuộn khác hoặc đặt thêm trên laptop.', 'warn');
+          return;
+        }
+        t.cost = cost(); t.phase = 'printing'; t.prog = 0;
+        b.toolbar('<div class="tgroup"><span class="tlabel">Đang in · Nhựa còn ' + G.stockBadge('fil:' + t.fil) + '</span></div>');
+        b.hint('Máy in đang đắp từng lớp nhựa.');
+      };
     }
     function toAttach() {
       t.phase = 'attach'; z.placed = true; z.printed = { w: t.w, l: t.l, hex: G.FILAMENTS[t.fil].hex, fil: t.fil };
@@ -178,7 +191,9 @@
       up() { if (t.drag && t.jaw <= tg.w + 0.05) G.sfx.clack(); t.drag = false; t.pr = null; },
       update(dt) {
         if (t.phase === 'printing') {
+          const previous = t.prog;
           t.prog = Math.min(1, t.prog + dt / (G.has('printer') ? 2 : 4));
+          G.usePercent('fil:' + t.fil, (Math.round(t.cost * t.prog * 1000) - Math.round(t.cost * previous * 1000)) / 1000);
           b.printHead = { x: ST.bed.x + Math.sin(G.time * 7) * 30, y: ST.bed.y - 20 - t.prog * 20 - 52 };
           if (G.time - t.sfxT > 0.11) { t.sfxT = G.time; G.sfx.printer(); }
           if (t.prog >= 1) { t.phase = 'printed'; b.printHead = null; G.sfx.success(); setTimeout(toAttach, 600); }
@@ -207,7 +222,7 @@
         if (t.phase === 'pry') { c.strokeStyle = 'rgba(255,215,120,.9)'; c.lineWidth = 1.5; c.setLineDash([4, 3]); const W = tg.w * MM; c.strokeRect(z.x - W / 2 - 4, z.y - 8, W + 8, 14); c.setLineDash([]); }
         c.restore();
         if (t.phase === 'design' || t.phase === 'printing' || t.phase === 'printed') {
-          const B = ST.bed, col = G.FILAMENTS[t.fil].hex, s = z.kind === 'heeltip' ? 1.6 : 5;
+          const B = ST.bed, col = G.FILAMENTS[t.fil]?.hex || '#aaa', s = z.kind === 'heeltip' ? 1.6 : 5;
           if (t.phase === 'design') { c.save(); c.globalAlpha = 0.45; drawPartShape(c, z.kind, B.x, B.y - 10, t.w, t.l, '#7fe3ff', s); c.restore(); }
           else { c.save(); c.beginPath(); c.rect(B.x - 200, B.y + 20 - 60 * t.prog - 40, 400, 200); c.clip(); drawPartShape(c, z.kind, B.x, B.y - 10, t.w, t.l, col, s); c.restore(); }
           c.fillStyle = '#e9f7ff'; c.font = `700 15px ${G.FONT}`; c.textAlign = 'center'; c.fillText(`${K.p1[0]} ${t.w.toFixed(1)} mm · ${K.p2[0].toLowerCase()} ${t.l.toFixed(1)} mm`, B.x, B.y + 58);

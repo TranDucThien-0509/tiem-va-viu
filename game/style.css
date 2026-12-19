@@ -77,6 +77,9 @@ button.wide { width: 100%; margin-top: 12px; }
 .tool.active { background: #ffd9a8; box-shadow: inset 0 0 0 2px var(--accent); }
 .tool.locked { opacity: .45; }
 .tool.sq { padding: 6px; }
+.tool[data-f] { flex-direction: column; gap: 3px; width: 43px; padding: 4px 2px; }
+.tool[data-f] small { font-size: 10px; text-align: center; }
+.ttool [data-stock] { font-size: 10px; color: #235744; }
 .sw { width: 20px; height: 20px; border-radius: 50%; display: inline-block; box-shadow: inset 0 0 0 1px rgba(0,0,0,.2), 0 1px 2px rgba(0,0,0,.2); flex: none; }
 .sw.big { width: 30px; height: 30px; }
 .readout { font-family: "Consolas", monospace; background: #1f2a2a; color: #9ff0d4; padding: 6px 12px; border-radius: 8px; font-size: 18px; font-weight: 700; min-width: 110px; text-align: center; }

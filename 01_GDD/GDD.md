@@ -116,7 +116,7 @@ Cuốn sổ trên quầy (hoặc nút **Nhật ký** trên thanh trên cùng). T
 | Chải dựng lông | **Bàn chải nylon**, chải tất cả cùng một chiều | Điểm theo % lông da cùng chiều; tự xong ở 95% |
 
 - **Luật quy trình da lộn:** đặt form trước; chải bụi trước khi tẩy; tẩy trước khi xịt màu; chải dựng lông là bước cuối; không dùng nước.
-- **Vật tư mới:** gôm da lộn (18k/3 lần), xịt phục màu (36k/2 lần); bộ khởi đầu tặng khi mở khóa.
+- **Vật tư mới:** gôm da lộn (18k/viên), xịt phục màu (36k/bình); bộ khởi đầu tặng khi mở khóa.
 
 ## 4h. Khay dụng cụ và cảm giác tay
 - **Khay gỗ** ở cạnh dưới màn hình thay cho các nút chọn. Bấm vào một dụng cụ để cầm lên (tiếng "cạch"), bấm lại để đặt xuống. Ô trên khay mờ đi khi dụng cụ đang ở trên tay.
@@ -235,8 +235,9 @@ Camera có 3 khu: thảm cắt (món đồ ở giữa), khay pha màu (trái), m
 | Tiền boa | +15% giá gốc nếu chất lượng ≥ 85%, đúng ý, không bỏ sót |
 | Uy tín | +0,25 (≥85%), +0,08 (≥65%), -0,05 (≥45%), -0,2 (<45%); -0,1 mỗi lời dặn sai hoặc chỗ bỏ sót; -0,05 mỗi khách phải về vì đóng cửa |
 | Tiền thuê mỗi ngày | 100.000đ + 15.000đ × (ngày - 1), tối đa 220.000đ |
-| Vật tư tiêu hao | Xà phòng 9k/3 lần, tẩy dầu 18k/2, cồn 15k/2, keo giày 27k/2, keo 502 9k/2, xà phòng yên ngựa 21k/3, nước giấm 9k/3, bột 12k/3, xi sáp 27k/3, gôm 18k/3, xịt da lộn 36k/2 |
-| Vật tư theo màu | Chỉ 12k/4 lần, nhựa in 21k/3, xi kem 15k/4 |
+| Vật tư tiêu hao | Xà phòng 9k, tẩy dầu 18k, cồn 15k, keo giày 27k, keo 502 9k, xà phòng yên ngựa 21k, nước giấm 9k, bột 12k, xi sáp 27k, gôm 18k, xịt da lộn 36k |
+| Vật tư theo màu | Chỉ 12k/cuộn, nhựa in 21k/cuộn, xi kem 15k/hộp, màu vẽ 12k/tuýp |
+| Mức sử dụng | Vật tư mới đầy 100%. Chọn dụng cụ không tốn vật tư. Lượng tiêu hao phụ thuộc thao tác, số mũi khâu, số giọt hoặc tiến độ in. Hết sẽ tự dùng tiếp phần dự phòng. |
 | Giao vật tư | Miễn phí lúc 7:00 ngày mai hoặc hỏa tốc 10k sau 10 phút trong game, nhận đặt đến 17:50 |
 | Nâng cấp | kim cao cấp 180k, bàn chải điện 200k, kẹp có đồng hồ 220k, máy in nhanh 250k, biển neon 400k (+1 khách/ngày), bàn chải lông ngựa Đức 160k (chải bụi nhanh hơn 30%), khăn flannel 150k (xoa nhanh hơn 40%) |
 | Số khách/ngày | 3 (ngày 1-2), 4 (từ ngày 3), +1 biển neon, +giày âu từ ngày 3, +Chelsea từ Thợ cả |

@@ -38,6 +38,8 @@
       c.fillStyle = '#b5bcc4'; c.fillRect(-20, -4, 40, 8);
       c.fillStyle = col; c.fillRect(-17 + sq / 3, 22, 34 - (sq * 2) / 3, 34);
       c.fillStyle = 'rgba(255,255,255,.85)'; c.font = `700 10px ${G.FONT}`; c.textAlign = 'center'; c.fillText(G.PIGMENTS[tb.k].name.toUpperCase(), 0, 43);
+      c.fillStyle = '#413229'; c.font = `800 10px ${G.FONT}`;
+      c.fillText(G.stockLabel('paint:' + tb.k), 0, 71, 32);
       c.fillStyle = '#5b6168'; A.rr(c, -9, 82, 18, 14, 3); c.fill();
       c.fillStyle = col; A.rr(c, -4, 96, 8, 7, 2); c.fill();
       c.restore();

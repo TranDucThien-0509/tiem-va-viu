@@ -55,20 +55,28 @@
     const TA = G.TOOLART, short = n => n.replace('Xà phòng yên ngựa', 'Xà phòng yên').replace('Nước pha giấm', 'Nước giấm');
     const tr = G.mkTray(b, () => CL.map(c => {
       const n = c.sup ? supply(c.sup) : '∞', h = G.journal.stainHint(z.stainType, c.id);
-      return { k: c.id, name: c.name, sub: (c.sup ? 'còn ' + n : 'miễn phí') + (h ? ' · ' + (h === 'good' ? '✓ hợp' : h === 'ok' ? '△ tạm' : '✗') : ''), dis: c.sup && n <= 0 && t.chosen !== c.id, icon: x => (c.id === 'eraser' ? TA.eraser(x) : TA.bottle(x, c.hex, short(c.name).toUpperCase())), art: x => (c.id === 'eraser' ? TA.eraser(x) : TA.sponge(x, c.hex)) };
+      return { k: c.id, name: c.name, sub: (c.sup ? G.stockBadge(c.sup) : 'miễn phí') + (h ? ' · ' + (h === 'good' ? '✓ hợp' : h === 'ok' ? '△ tạm' : '✗') : ''), dis: c.sup && n <= 0 && t.chosen !== c.id, icon: x => (c.id === 'eraser' ? TA.eraser(x) : TA.bottle(x, c.hex, short(c.name).toUpperCase())), art: x => (c.id === 'eraser' ? TA.eraser(x) : TA.sponge(x, c.hex)) };
     }), { right: () => '<button class="primary" id="tDone">Xong</button>', after: el => (el.querySelector('#tDone').onclick = finish), onPick: id => choose(id) });
     const bar = () => tr.render();
     function choose(id) {
       if (t.chosen === id) return;
       const c = CL.find(q => q.id === id);
-      if (c.sup) { if (supply(c.sup) <= 0) { G.ui.toast(`Hết ${c.name}. Đặt thêm trên laptop (Xưởng Nhỏ Mart).`); return false; } G.state.supplies[c.sup]--; }
-      t.chosen = id; (z.used = z.used || []).push(id); if (EFF[z.stainType][id] < 0.5) t.wrong++;
+      if (c.sup) { if (supply(c.sup) <= 0) { G.ui.toast(`Hết ${c.name}. Đặt thêm trên laptop (Xưởng Nhỏ Mart).`); return false; } }
+      t.chosen = id; t.applied = false;
       t.warned = false; t.scrubbed = 0;
       b.hint(`<b>${z.label}</b> · đang dùng <b>${c.name}</b><br>Giữ chuột và chà đều lên vết bẩn. Bọt càng nhiều, vết càng tan.`);
     }
-    function scrub(a, w) {
+    function scrub(a, w, press = false) {
       const e = EFF[z.stainType][t.chosen], R = z.RES, L = b.L(a), M = b.L(w), ox = z.x - z.r, oy = z.y - z.r;
       const d = Math.hypot(w.x - a.x, w.y - a.y);
+      if (Math.hypot(M.x-z.x, M.y-z.y) > z.r + BR) return;
+      const cleaner = CL.find(c => c.id === t.chosen);
+      if (cleaner.sup && !G.usePercent(cleaner.sup, press ? 0.25 : d * 0.004)) return;
+      if (!t.applied) {
+        (z.used ||= []).push(t.chosen);
+        if (e < 0.5) t.wrong++;
+        t.applied = true;
+      }
       sctx.save(); sctx.globalCompositeOperation = 'destination-out'; sctx.lineCap = 'round'; sctx.lineWidth = BR * 2 * R;
       sctx.strokeStyle = `rgba(0,0,0,${Math.min(1, e * (z.cleanerSet === 'leather' || z.cleanerSet === 'suede' ? 1.8 : 1) * (G.has('brush') ? 0.3 : 0.2) * (0.35 + Math.min(d, 30) / 30))})`;
       sctx.beginPath(); sctx.moveTo((L.x - ox) * R, (L.y - oy) * R); sctx.lineTo((M.x - ox) * R + 0.01, (M.y - oy) * R); sctx.stroke(); sctx.restore();
@@ -96,7 +104,7 @@
       z,
       hideCursor: () => !!tr.held,
       begin() { b.focusZone(z); b.hint(`<b>${z.label}</b><br>Lấy <b>lọ dung dịch</b> phù hợp với loại vết bẩn trên khay, rồi giữ chuột chà lên vết.`); bar(); },
-      down(w) { if (!tr.need()) return; t.last = w; scrub(w, { x: w.x + 0.1, y: w.y }); },
+      down(w) { if (!tr.need()) return; t.last = w; scrub(w, { x: w.x + 0.1, y: w.y }, true); },
       move(w) { if (b.ptrDown && tr.held && t.last) { scrub(t.last, w); t.last = w; } },
       up() { t.last = null; },
       update(dt) {
@@ -140,6 +148,7 @@
     function addDrop(k) {
       if (t.phase !== 'mix') return;
       if (total() >= 16) { G.ui.toast('Đĩa pha đã đầy. Đổ bỏ để pha lại.'); return; }
+      if (!G.usePercent('paint:' + k, 2)) return;
       const tb = ST.tubes.find(q => q.k === k);
       t.falling.push({ k, x: tb.x, y: tb.y + 108, vy: 0, tx: ST.dish.x + (Math.random() - 0.5) * 40, ty: ST.dish.y + (Math.random() - 0.5) * 24 });
       b.tubeSqueeze = { k, t: 0.25 };
@@ -255,12 +264,11 @@
     let rot = Math.PI / 2 - Math.atan2(lastP[1] - first[1], lastP[0] - first[0]);
     while (rot > Math.PI / 2) rot -= Math.PI; while (rot < -Math.PI / 2) rot += Math.PI;
     const TA = G.TOOLART;
-    const tr = G.mkTray(b, () => Object.entries(G.THREADS).map(([k, v]) => { const own = G.state.threads.includes(k); return { k, name: 'Chỉ ' + v.name.toLowerCase(), sub: own ? (z.threadKey === k && t.phase !== 'thread' ? 'đang dùng' : 'còn ' + G.stock('thread:' + k)) : 'hết', dis: !own, icon: c => TA.spool(c, v.hex), art: c => TA.needle(c, v.hex) }; }), {
+    const tr = G.mkTray(b, () => Object.entries(G.THREADS).map(([k, v]) => { const own = G.state.threads.includes(k); return { k, name: 'Chỉ ' + v.name.toLowerCase(), sub: G.stockBadge('thread:' + k), dis: !own, icon: c => TA.spool(c, v.hex), art: c => TA.needle(c, v.hex) }; }), {
       onPick: k => { if (t.phase === 'pull') return false; if (z.threadKey === k && t.phase === 'stitch') return; if (z.stitches.length) G.ui.toast('Đổi chỉ: tháo đường khâu cũ, khâu lại từ đầu.'); chooseThread(k); },
     });
     const threadBar = () => tr.render();
     function chooseThread(k) {
-      if (!G.useStock('thread:' + k, 'chỉ ' + G.THREADS[k].name.toLowerCase())) return;
       const wish = ((b.order && b.order.wishes) || []).find(w => w.zoneId === z.id), contrast = (b.order && b.order.req === 'contrast') || (wish && wish.id === 'bold'), dE = G.deltaE(G.THREADS[k].hex, z.fabricHex);
       z.threadHex = G.THREADS[k].hex; z.threadKey = k; t.threadQ = wish && (wish.id === 'red' || wish.id === 'white') ? 100 : contrast ? G.clamp(dE * 2, 0, 100) : G.clamp(100 - dE * 1.6, 0, 100);
       z.stitches = []; z.open = 1; t.i = 0; t.phase = 'stitch';
@@ -271,6 +279,7 @@
       if (t.phase !== 'stitch' || t.i >= targets.length) return;
       const L = b.L(w), p = tpos(targets[t.i]), d = Math.hypot(L.x - p.x, L.y - p.y);
       if (d <= TOL) {
+        if (!G.usePercent('thread:' + z.threadKey, 1)) return;
         t.err += d; z.stitches.push(targets[t.i]); t.i++; G.sfx.stitch();
         b.spawn({ x: w.x, y: w.y, vx: 0, vy: 0, life: 0.35, r: 6, kind: 'ring', col: '#fff3c4' });
         if (t.i >= targets.length) { t.phase = 'pull'; b.hint('Kéo chỉ: <b>giữ chuột và kéo ra xa</b> để siết đường khâu, vết rách sẽ khép lại.'); }
@@ -329,7 +338,7 @@
     const e0 = z.edge[0], e1 = z.edge[z.edge.length - 1], rot = -Math.atan2(e1[1] - e0[1], e1[0] - e0[0]) - 0.1;
     const TA = G.TOOLART;
     const tr = G.mkTray(b, () => [
-      ...GL.map(g => ({ k: g.id, name: g.name, sub: 'còn ' + supply(g.id), dis: (supply(g.id) <= 0 && t.chosen !== g.id) || t.phase === 'clamp', icon: c => TA.gluetube(c, g.hex, g.id === 'glue_502' ? '502' : 'KEO GIÀY'), art: c => TA.gluetube(c, g.hex) })),
+      ...GL.map(g => ({ k: g.id, name: g.name, sub: G.stockBadge(g.id), dis: (supply(g.id) <= 0 && t.chosen !== g.id) || t.phase === 'clamp', icon: c => TA.gluetube(c, g.hex, g.id === 'glue_502' ? '502' : 'KEO GIÀY'), art: c => TA.gluetube(c, g.hex) })),
       { k: 'clamp', name: 'Kẹp ép', sub: t.cov >= 0.9 ? 'sẵn sàng' : 'phết keo trước', dis: t.cov < 0.9 || t.phase !== 'apply', art: TA.clamp },
     ], { onPick: k => { if (k === 'clamp') { toClamp(); return false; } return pick(k); } });
     const bar = () => tr.render();
@@ -337,11 +346,13 @@
       if (t.phase !== 'pick' && t.phase !== 'apply') return;
       if (t.chosen === id) return;
       if (supply(id) <= 0) { G.ui.toast('Hết keo này. Đặt thêm trên laptop (Xưởng Nhỏ Mart).'); return false; }
-      G.state.supplies[id]--; t.chosen = id; z.glueUsed = id; t.phase = 'apply';
+      t.chosen = id; t.phase = 'apply';
       b.hint(`<b>${z.label}</b> · ${GL.find(g => g.id === id).name}<br>Giữ chuột và rê <b>dọc mép đế</b> (đường nét đứt) để phết keo đều. Lem ra ngoài sẽ bị trừ điểm. Phết xong thì cầm <b>kẹp ép</b>.`);
     }
     function apply(a, w) {
       const L = b.L(w), d = Math.hypot(w.x - a.x, w.y - a.y);
+      if (!G.usePercent(t.chosen, a === w ? 0.6 : d * 0.045)) return;
+      z.glueUsed = t.chosen;
       let best = 1e9;
       S.forEach((p, i) => { const dd = Math.hypot(L.x - p.x, L.y - p.y); if (dd < best) best = dd; if (dd < 11) t.hit[i] = true; });
       if (best < 22) z.glueDots.push([L.x + (Math.random() - 0.5) * 2, L.y + (Math.random() - 0.5) * 2, best > 11]);
@@ -357,10 +368,10 @@
       b.toolbar('<div class="tgroup"><span class="tlabel">Giữ chuột trên bàn để tăng lực ép</span></div>');
     }
     function done() {
-      G.journal.learnGlue(t.chosen, t.chosen === z.correct);
-      const gq = t.chosen === z.correct ? 35 : 12;
+      G.journal.learnGlue(z.glueUsed, z.glueUsed === z.correct);
+      const gq = z.glueUsed === z.correct ? 35 : 12;
       const q = t.cov * 35 + gq + Math.max(0, 30 - t.spill * 3 - t.ooze * 7);
-      b.finishTask(q, `${t.chosen === z.correct ? 'Keo đúng loại.' : 'Keo 502 giòn, dễ bung lại.'} Lem ${t.spill}, trào ${t.ooze}.`);
+      b.finishTask(q, `${z.glueUsed === z.correct ? 'Keo đúng loại.' : 'Keo 502 giòn, dễ bung lại.'} Lem ${t.spill}, trào ${t.ooze}.`);
     }
     return {
       z,
@@ -446,14 +457,27 @@
       const el = b.toolbar(`<div class="tgroup col"><label>Đường kính <b id="vD">${t.d.toFixed(1)}</b> mm</label><input type="range" id="sD" min="10" max="30" step="0.5" value="${t.d}"></div>
         <div class="tgroup col"><label>Độ dày <b id="vT">${t.th.toFixed(1)}</b> mm</label><input type="range" id="sT" min="1.5" max="5" step="0.5" value="${t.th}"></div>
         <div class="tgroup"><span class="tlabel">Số lỗ</span><button class="tool ${t.holes === 2 ? 'active' : ''}" data-h="2">2</button><button class="tool ${t.holes === 4 ? 'active' : ''}" data-h="4">4</button></div>
-        <div class="tgroup"><span class="tlabel">Nhựa</span>${Object.entries(G.FILAMENTS).map(([k, v]) => { const own = G.state.filaments.includes(k); return `<button class="tool sq ${t.fil === k ? 'active' : ''} ${own ? '' : 'locked'}" data-f="${k}" ${own ? '' : 'disabled'} title="${own ? v.name : 'Hết, đặt thêm trên laptop'}"><span class="sw" style="background:${v.hex}"></span></button>`; }).join('')}</div>
+        <div class="tgroup"><span class="tlabel">Nhựa</span>${Object.entries(G.FILAMENTS).map(([k, v]) => { const own = G.state.filaments.includes(k); return `<button class="tool sq ${t.fil === k ? 'active' : ''} ${own ? '' : 'locked'}" data-f="${k}" ${own ? '' : 'disabled'} title="${own ? v.name : 'Hết, đặt thêm trên laptop'}"><span class="sw" style="background:${v.hex}"></span><small>${G.stockLabel("fil:" + k)}</small></button>`; }).join('')}</div>
         <div class="tgroup"><button class="primary" id="pGo">In</button></div>`);
       el.querySelector('#sD').oninput = e => { t.d = +e.target.value; el.querySelector('#vD').textContent = t.d.toFixed(1); };
       el.querySelector('#sT').oninput = e => { t.th = +e.target.value; el.querySelector('#vT').textContent = t.th.toFixed(1); };
       el.querySelectorAll('[data-h]').forEach(x => (x.onclick = () => { t.holes = +x.dataset.h; designBar(); }));
       el.querySelectorAll('[data-f]').forEach(x => (x.onclick = () => { t.fil = x.dataset.f; designBar(); }));
       el.refreshStock = designBar;
-      el.querySelector('#pGo').onclick = () => { if (!t.fil) { G.ui.toast('Hết nhựa in. Đặt thêm trên laptop.', 'warn'); return; } if (!G.useStock('fil:' + t.fil, 'nhựa ' + G.FILAMENTS[t.fil].name.toLowerCase())) return; t.phase = 'printing'; t.prog = 0; b.toolbar('<div class="tgroup"><span class="tlabel">Đang in...</span></div>'); b.hint('Máy in đang đắp từng lớp nhựa.'); };
+      const cost = () => Math.round(G.clamp(t.d * t.d * t.th / 60, 4, 35));
+      const button = el.querySelector('#pGo');
+      const estimate = () => { button.textContent = t.fil ? 'In · ' + cost() + '% nhựa' : 'Hết nhựa'; };
+      el.oninput = estimate;
+      estimate();
+      button.onclick = () => {
+        if (!t.fil || G.stockPercent('fil:' + t.fil) < cost()) {
+          G.ui.toast('Không đủ nhựa. Chọn cuộn khác hoặc đặt thêm trên laptop.', 'warn');
+          return;
+        }
+        t.cost = cost(); t.phase = 'printing'; t.prog = 0;
+        b.toolbar('<div class="tgroup"><span class="tlabel">Đang in · Nhựa còn ' + G.stockBadge('fil:' + t.fil) + '</span></div>');
+        b.hint('Máy in đang đắp từng lớp nhựa.');
+      };
     }
     function holesW() { const r = (t.d * MM) / 2; return A.holes(z.x, z.y, r, t.holes); }
     const seq = () => (t.holes === 4 ? [0, 1, 2, 3] : [0, 1, 0, 1]);
@@ -503,7 +527,9 @@
       up() { if (t.drag && t.jaw <= tg.d + 0.05) G.sfx.clack(); t.drag = false; },
       update(dt) {
         if (t.phase === 'printing') {
+          const previous = t.prog;
           t.prog = Math.min(1, t.prog + dt / (G.has('printer') ? 2.5 : 5));
+          G.usePercent('fil:' + t.fil, (Math.round(t.cost * t.prog * 1000) - Math.round(t.cost * previous * 1000)) / 1000);
           const h = t.th * MM * 5 * t.prog, ax = Math.sin(G.time * 7) * ((t.d * MM) / 2) * 5 * 0.8;
           b.printHead = { x: ST.bed.x + ax, y: ST.bed.y - h - 52 };
           if (G.time - t.sfxT > 0.11) { t.sfxT = G.time; G.sfx.printer(); }
@@ -526,7 +552,7 @@
           c.restore();
         }
         if (t.phase === 'design' || t.phase === 'printing' || t.phase === 'printed') {
-          const B = ST.bed, rx = ((t.d * MM) / 2) * 5, ry = rx * 0.34, H = t.th * MM * 5, col = G.FILAMENTS[t.fil].hex;
+          const B = ST.bed, rx = ((t.d * MM) / 2) * 5, ry = rx * 0.34, H = t.th * MM * 5, col = G.FILAMENTS[t.fil]?.hex || '#aaa';
           const prog = t.phase === 'design' ? 1 : t.prog, layers = Math.max(1, Math.round(t.th * 4)), shown = Math.ceil(layers * prog);
           if (t.phase === 'design') { c.save(); c.globalAlpha = 0.55; c.strokeStyle = '#7fe3ff'; c.lineWidth = 1.2; c.setLineDash([4, 3]); c.beginPath(); c.ellipse(B.x, B.y, rx, ry, 0, 0, 7); c.stroke(); c.beginPath(); c.ellipse(B.x, B.y - H, rx, ry, 0, 0, 7); c.stroke(); A.line(c, B.x - rx, B.y, B.x - rx, B.y - H); A.line(c, B.x + rx, B.y, B.x + rx, B.y - H); c.restore(); }
           for (let i = 0; i < (t.phase === 'design' ? 0 : shown); i++) { const y = B.y - (H * (i + 1)) / layers; c.fillStyle = i % 2 ? col : G.shade(col, i === shown - 1 ? 0.2 : -0.08); c.beginPath(); c.ellipse(B.x, y + H / layers, rx, ry, 0, 0, 7); c.fill(); }
