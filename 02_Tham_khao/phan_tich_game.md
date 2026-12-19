@@ -1,4 +1,4 @@
-# Phân tích game tham khảo cho "Tiệm Vá Víu"
+# Phân tích game tham khảo cho "Xưởng Nhỏ"
 
 Các nhận định dựa trên hiểu biết chung về từng game; hãy tự chơi hoặc xem gameplay để kiểm chứng và bổ sung nguồn trước khi đưa vào báo cáo.
 
@@ -6,7 +6,7 @@ Các nhận định dựa trên hiểu biết chung về từng game; hãy tự 
 - **Core loop:** Khách đến quầy, nói yêu cầu (thường mơ hồ, dạng câu đố) -> làm pizza -> khách phản ứng và trả tiền theo mức đúng ý.
 - **Điểm mạnh:** Yêu cầu cần diễn giải tạo cảm giác "đọc vị" khách; nhân vật có tính cách và quay lại nhiều ngày, câu chuyện phát triển theo thời gian; phản ứng tức thì bằng nét mặt và lời thoại; nút "?" để hỏi lại.
 - **Hạn chế:** Một số yêu cầu quá mơ hồ dễ gây ức chế; thao tác làm pizza khá đơn giản.
-- **Áp dụng:** Khung hội thoại chữ hiện dần có giọng nói, lời dặn cần diễn giải (màu may mắn = đỏ, màu bầu trời = xanh nhạt...), lựa chọn "Ý bạn là sao?", chấm hai trục tay nghề và đúng ý, nét mặt khách khi nhận đồ, khách quen kể tiếp câu chuyện ở các ngày sau. Tiệm Vá Víu bù hạn chế của GPGP bằng các mini-game sửa chữa có chiều sâu kỹ năng hơn.
+- **Áp dụng:** Khung hội thoại chữ hiện dần có giọng nói, lời dặn cần diễn giải (màu may mắn = đỏ, màu bầu trời = xanh nhạt...), lựa chọn "Ý bạn là sao?", chấm hai trục tay nghề và đúng ý, nét mặt khách khi nhận đồ, khách quen kể tiếp câu chuyện ở các ngày sau. Xưởng Nhỏ bù hạn chế của GPGP bằng các mini-game sửa chữa có chiều sâu kỹ năng hơn.
 
 ## 1. Car Mechanic Simulator (2014 trở đi)
 - **Core loop:** Nhận xe -> chẩn đoán -> thay linh kiện -> lắp -> thu tiền -> nâng cấp gara.

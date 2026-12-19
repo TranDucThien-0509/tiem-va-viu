@@ -1,4 +1,4 @@
-/* Tiệm Vá Víu - repair tasks (mini-games) */
+/* Xưởng Nhỏ - repair tasks (mini-games) */
 (() => {
   'use strict';
   const A = G.art, MM = G.MM;
@@ -61,7 +61,7 @@
     function choose(id) {
       if (t.chosen === id) return;
       const c = CL.find(q => q.id === id);
-      if (c.sup) { if (supply(c.sup) <= 0) { G.ui.toast(`Hết ${c.name}. Đặt thêm trên laptop (Vá Víu Mart).`); return false; } G.state.supplies[c.sup]--; }
+      if (c.sup) { if (supply(c.sup) <= 0) { G.ui.toast(`Hết ${c.name}. Đặt thêm trên laptop (Xưởng Nhỏ Mart).`); return false; } G.state.supplies[c.sup]--; }
       t.chosen = id; (z.used = z.used || []).push(id); if (EFF[z.stainType][id] < 0.5) t.wrong++;
       t.warned = false; t.scrubbed = 0;
       b.hint(`<b>${z.label}</b> · đang dùng <b>${c.name}</b><br>Giữ chuột và chà đều lên vết bẩn. Bọt càng nhiều, vết càng tan.`);
@@ -336,7 +336,7 @@
     function pick(id) {
       if (t.phase !== 'pick' && t.phase !== 'apply') return;
       if (t.chosen === id) return;
-      if (supply(id) <= 0) { G.ui.toast('Hết keo này. Đặt thêm trên laptop (Vá Víu Mart).'); return false; }
+      if (supply(id) <= 0) { G.ui.toast('Hết keo này. Đặt thêm trên laptop (Xưởng Nhỏ Mart).'); return false; }
       G.state.supplies[id]--; t.chosen = id; z.glueUsed = id; t.phase = 'apply';
       b.hint(`<b>${z.label}</b> · ${GL.find(g => g.id === id).name}<br>Giữ chuột và rê <b>dọc mép đế</b> (đường nét đứt) để phết keo đều. Lem ra ngoài sẽ bị trừ điểm. Phết xong thì cầm <b>kẹp ép</b>.`);
     }
@@ -442,6 +442,7 @@
       designBar();
     }
     function designBar() {
+      if (!t.fil) t.fil = G.state.filaments[0];
       const el = b.toolbar(`<div class="tgroup col"><label>Đường kính <b id="vD">${t.d.toFixed(1)}</b> mm</label><input type="range" id="sD" min="10" max="30" step="0.5" value="${t.d}"></div>
         <div class="tgroup col"><label>Độ dày <b id="vT">${t.th.toFixed(1)}</b> mm</label><input type="range" id="sT" min="1.5" max="5" step="0.5" value="${t.th}"></div>
         <div class="tgroup"><span class="tlabel">Số lỗ</span><button class="tool ${t.holes === 2 ? 'active' : ''}" data-h="2">2</button><button class="tool ${t.holes === 4 ? 'active' : ''}" data-h="4">4</button></div>
@@ -451,7 +452,8 @@
       el.querySelector('#sT').oninput = e => { t.th = +e.target.value; el.querySelector('#vT').textContent = t.th.toFixed(1); };
       el.querySelectorAll('[data-h]').forEach(x => (x.onclick = () => { t.holes = +x.dataset.h; designBar(); }));
       el.querySelectorAll('[data-f]').forEach(x => (x.onclick = () => { t.fil = x.dataset.f; designBar(); }));
-      el.querySelector('#pGo').onclick = () => { if (!G.useStock('fil:' + t.fil, 'nhựa ' + G.FILAMENTS[t.fil].name.toLowerCase())) return; t.phase = 'printing'; t.prog = 0; b.toolbar('<div class="tgroup"><span class="tlabel">Đang in...</span></div>'); b.hint('Máy in đang đắp từng lớp nhựa.'); };
+      el.refreshStock = designBar;
+      el.querySelector('#pGo').onclick = () => { if (!t.fil) { G.ui.toast('Hết nhựa in. Đặt thêm trên laptop.', 'warn'); return; } if (!G.useStock('fil:' + t.fil, 'nhựa ' + G.FILAMENTS[t.fil].name.toLowerCase())) return; t.phase = 'printing'; t.prog = 0; b.toolbar('<div class="tgroup"><span class="tlabel">Đang in...</span></div>'); b.hint('Máy in đang đắp từng lớp nhựa.'); };
     }
     function holesW() { const r = (t.d * MM) / 2; return A.holes(z.x, z.y, r, t.holes); }
     const seq = () => (t.holes === 4 ? [0, 1, 2, 3] : [0, 1, 0, 1]);
@@ -460,7 +462,7 @@
       z.printed = { d: t.d, th: t.th, holes: t.holes, hex: G.FILAMENTS[t.fil].hex }; z.placed = true; z.stitchedHoles = 0;
       const it = b.inst; let best = null, bd = 1e9;
       G.state.threads.forEach(k => { const d = G.deltaE(G.THREADS[k].hex, it.color); if (d < bd) { bd = d; best = k; } });
-      z.threadHex = G.THREADS[best].hex;
+      z.threadHex = best ? G.THREADS[best].hex : it.color;
       b.focusRect(it.ox + z.x - 26, it.oy + z.y - 26, 52, 52, { max: 4.2, r: 0.18 });
       b.hint(`<b>Khâu ${z.part || 'nút'} vào chỗ cũ</b><br>Nhấp lần lượt vào các lỗ đang sáng để kéo chỉ qua.`);
       b.toolbar('<div class="tgroup"><span class="tlabel">Chỉ tự chọn theo màu áo</span></div>');

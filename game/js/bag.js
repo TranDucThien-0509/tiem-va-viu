@@ -1,4 +1,4 @@
-/* Tiệm Vá Víu - leather bag: 4 numbered steps (remove stain, sew the seam, recolour the corner, polish the brass clasp) */
+/* Xưởng Nhỏ - leather bag: 4 numbered steps (remove stain, sew the seam, recolour the corner, polish the brass clasp) */
 (() => {
   'use strict';
   const A = G.art, T = G.TASKS, Bg = (G.bag = {});

@@ -1,4 +1,4 @@
-// Tiệm Vá Víu — tool tray: real tools you pick up instead of buttons
+// Xưởng Nhỏ — tool tray: real tools you pick up instead of buttons
 (() => {
   const A = G.art;
   const R = (c, x, y, w, h, r) => A.rr(c, x, y, w, h, r);
@@ -13,7 +13,7 @@
       const g = c.createLinearGradient(0, -42, 0, -14); g.addColorStop(0, '#b0743f'); g.addColorStop(1, '#6e4226');
       c.fillStyle = g; R(c, -32, -42, 64, 28, 12); c.fill();
       c.fillStyle = 'rgba(255,255,255,.22)'; R(c, -26, -39, 40, 5, 3); c.fill();
-      c.fillStyle = '#e9c98f'; c.font = F(7); c.textAlign = 'center'; c.fillText('VÁ VÍU', 0, -24);
+      c.fillStyle = '#e9c98f'; c.font = F(7); c.textAlign = 'center'; c.fillText('XƯỞNG NHỎ', 0, -24, 30);
     },
     welt(c) {
       c.rotate(0.55);
@@ -245,6 +245,7 @@
     tr.render = () => {
       const list = items();
       const el = b.toolbar(`<div class="tray">${list.map(i => `<button class="ttool ${tr.held === i.k ? 'held' : ''}" data-k="${i.k}" ${i.dis ? 'disabled' : ''} title="${i.name}"><canvas width="132" height="96"></canvas><span>${i.name}</span>${i.sub ? `<small>${i.sub}</small>` : ''}</button>`).join('')}</div>${opt.right ? `<div class="tgroup">${opt.right()}</div>` : ''}`);
+      el.refreshStock = tr.render;
       el.classList.add('traybar');
       el.querySelectorAll('.ttool').forEach((btn, n) => {
         const i = list[n], x = btn.querySelector('canvas').getContext('2d');

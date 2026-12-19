@@ -1,6 +1,6 @@
 # Đề xuất: Phục hồi giày âu (giày da nam công sở) - bản chờ duyệt
 
-> Tài liệu này tổng hợp quy trình phục hồi giày da ngoài đời thực, rồi chuyển thành thiết kế màn chơi cho Tiệm Vá Víu. Chưa có code nào được viết; chờ bạn duyệt.
+> Tài liệu này tổng hợp quy trình phục hồi giày da ngoài đời thực, rồi chuyển thành thiết kế màn chơi cho Xưởng Nhỏ. Chưa có code nào được viết; chờ bạn duyệt.
 
 ## 1. Quy trình thực tế (tóm tắt từ nguồn tham khảo)
 

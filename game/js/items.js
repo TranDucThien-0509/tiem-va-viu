@@ -1,4 +1,4 @@
-/* Tiệm Vá Víu - items (art + damage zones) */
+/* Xưởng Nhỏ - items (art + damage zones) */
 (() => {
   'use strict';
   const A = G.art;

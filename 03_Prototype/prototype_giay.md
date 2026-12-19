@@ -1,4 +1,4 @@
-# Prototype: Tiệm Vá Víu
+# Prototype: Xưởng Nhỏ
 
 ## Demo số (đã có)
 `demo/index.html` - mở bằng trình duyệt. Luồng một món đồ: áo khoác denim rách tay và mất nút.

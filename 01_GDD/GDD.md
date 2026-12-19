@@ -1,4 +1,4 @@
-# Game Design Document: Tiệm Vá Víu
+# Game Design Document: Xưởng Nhỏ
 
 > Phiên bản 3 - khớp với bản game web trong thư mục `game/`. Các số liệu dưới đây lấy trực tiếp từ code; nếu chỉnh cân bằng sau playtest, cập nhật lại bảng ở mục 7 và mục 9.
 >

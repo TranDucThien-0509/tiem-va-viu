@@ -1,4 +1,4 @@
-/* Tiệm Vá Víu - shared drawing helpers */
+/* Xưởng Nhỏ - shared drawing helpers */
 (() => {
   'use strict';
   const A = (G.art = {});

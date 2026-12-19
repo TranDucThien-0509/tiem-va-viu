@@ -1,4 +1,4 @@
-# Tiệm Vá Víu - game web
+# Xưởng Nhỏ - game web
 
 Mở `index.html` bằng trình duyệt (Chrome/Edge) là chơi được, không cần cài đặt. Có mạng thì chữ hiển thị bằng font Be Vietnam Pro; không có mạng sẽ dùng font hệ thống.
 

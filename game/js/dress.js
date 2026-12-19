@@ -1,4 +1,4 @@
-/* Tiệm Vá Víu - dress shoes (Oxford, Derby): full leather restoration workflow */
+/* Xưởng Nhỏ - dress shoes (Oxford, Derby): full leather restoration workflow */
 (() => {
   'use strict';
   const A = G.art, T = G.TASKS;
@@ -308,7 +308,7 @@
 
   // ---------- helpers for tasks ----------
   const sup = k => G.state.supplies[k] || 0;
-  function useSupply(k, name) { if (sup(k) <= 0) { G.ui.toast(`Hết <b>${name}</b>. Đặt thêm trên laptop (Vá Víu Mart).`, 'warn'); return false; } G.state.supplies[k]--; return true; }
+  function useSupply(k, name) { if (sup(k) <= 0) { G.ui.toast(`Hết <b>${name}</b>. Đặt thêm trên laptop (Xưởng Nhỏ Mart).`, 'warn'); return false; } G.state.supplies[k]--; return true; }
   function circ(t, w) {
     if (t.lp) { const dx = w.x - t.lp.x, dy = w.y - t.lp.y; if (Math.hypot(dx, dy) > 0.4) { const h = Math.atan2(dy, dx); if (t.lh != null) { let da = h - t.lh; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI; t.turn = (t.turn || 0) * 0.8 + da * 0.2; } t.lh = h; } }
     t.lp = { x: w.x, y: w.y };
@@ -530,7 +530,7 @@
         c.fillStyle = g; c.beginPath(); c.ellipse(C.x, C.y, C.rx, C.ry, 0, 0, 7); c.fill();
         c.fillStyle = '#b98f66'; c.beginPath(); c.ellipse(C.x, C.y + 20, C.rx * 0.86, C.ry * 0.8, 0, 0, 7); c.fill();
         c.fillStyle = 'rgba(70,45,25,.35)'; [[-120, 10], [60, 40], [150, -20], [-40, 70]].forEach(([dx, dy]) => { c.beginPath(); c.ellipse(C.x + dx, C.y + dy, 40, 22, 0.3, 0, 7); c.fill(); });
-        c.fillStyle = 'rgba(255,255,255,.7)'; c.font = `800 18px ${G.FONT}`; c.textAlign = 'center'; c.fillText('VÁ VÍU', C.x, C.y + 30);
+        c.fillStyle = 'rgba(255,255,255,.7)'; c.font = `800 18px ${G.FONT}`; c.textAlign = 'center'; c.fillText('XƯỞNG NHỎ', C.x, C.y + 30);
         cells.forEach(cl => { if (cl.l < 0.05) return; const al = Math.min(0.9, cl.l * 0.65); c.fillStyle = `rgba(250,248,240,${al})`; A.circle(c, cl.x + 9, cl.y + 9, 12); c.fill(); c.fillStyle = `rgba(255,255,255,${al * 0.6})`; A.circle(c, cl.x + 4 + ((cl.x * 7) % 9), cl.y + 4 + ((cl.y * 5) % 9), 3); c.fill(); if (cl.l > 2.6) { c.fillStyle = '#fffdf7'; A.circle(c, cl.x + 9, cl.y + 9, 7); c.fill(); } });
         if (t.odor > 0.05) { c.strokeStyle = `rgba(150,190,90,${0.6 * t.odor})`; c.lineWidth = 3; for (let k = 0; k < 3; k++) { c.beginPath(); for (let y = 0; y < 90; y += 6) { const x = C.x - 120 + k * 120 + Math.sin(y * 0.15 + G.time * 3 + k) * 10; y ? c.lineTo(x, C.y - 120 - y) : c.moveTo(x, C.y - 120 - y); } c.stroke(); } }
         c.restore();

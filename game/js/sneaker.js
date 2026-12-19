@@ -1,4 +1,4 @@
-/* Tiệm Vá Víu - sneaker: 4 clear steps (wash laces, scrub the yellowed sole, glue the sole, repaint the toe) */
+/* Xưởng Nhỏ - sneaker: 4 clear steps (wash laces, scrub the yellowed sole, glue the sole, repaint the toe) */
 (() => {
   'use strict';
   const A = G.art, T = G.TASKS, S = (G.sneaker = {});

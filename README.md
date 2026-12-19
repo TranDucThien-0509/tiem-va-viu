@@ -1,4 +1,4 @@
-# Đồ án môn Thiết kế game: Tiệm Vá Víu
+# Đồ án môn Thiết kế game: Xưởng Nhỏ
 
 Game sửa đồ dùng hằng ngày bằng kim chỉ, dung dịch tẩy, màu vẽ, keo, xi đánh giày và máy in 3D. Chơi: mở `game/index.html` bằng Chrome/Edge.
 

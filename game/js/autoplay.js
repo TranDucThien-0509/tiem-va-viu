@@ -1,4 +1,4 @@
-/* Tiệm Vá Víu - demo bot: plays a fresh game (no saving) to show how to reach 5 stars.
+/* Xưởng Nhỏ - demo bot: plays a fresh game (no saving) to show how to reach 5 stars.
    Load it from the browser console or with ?bot=1, then call BOT.start(). */
 (() => {
   'use strict';

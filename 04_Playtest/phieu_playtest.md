@@ -1,4 +1,4 @@
-# Phiếu playtest - Tiệm Vá Víu
+# Phiếu playtest - Xưởng Nhỏ
 
 ## Chuẩn bị (người điều phối)
 1. Mở `game/index.html` trên máy tính có chuột. Ở menu, vào **Dữ liệu playtest** và bấm **Xóa dữ liệu** để bắt đầu sạch.

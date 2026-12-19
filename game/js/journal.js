@@ -1,4 +1,4 @@
-/* Tiệm Vá Víu - craftsman's journal: customers, colour recipes, knowledge, stories */
+/* Xưởng Nhỏ - craftsman's journal: customers, colour recipes, knowledge, stories */
 (() => {
   'use strict';
   const J = (G.journal = {});

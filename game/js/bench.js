@@ -1,4 +1,4 @@
-/* Tiệm Vá Víu - workbench scene with moving camera */
+/* Xưởng Nhỏ - workbench scene with moving camera */
 (() => {
   'use strict';
   const A = G.art, ST = G.ST;
@@ -73,7 +73,7 @@
     c.save(); c.translate(2080, 236); c.fillStyle = '#2b2f34'; A.circle(c, 0, 0, 52); c.fill(); c.fillStyle = '#ecebe6'; A.circle(c, 0, 0, 40); c.fill();
     c.strokeStyle = 'rgba(0,0,0,.08)'; for (let r = 18; r < 40; r += 4) { A.circle(c, 0, 0, r); c.stroke(); }
     c.fillStyle = '#4a5058'; A.circle(c, 0, 0, 12); c.fill(); c.restore();
-    c.fillStyle = 'rgba(255,255,255,.5)'; c.font = `800 13px ${G.FONT}`; c.fillText('VÁ VÍU · IN 3D', 2080, 293);
+    c.fillStyle = 'rgba(255,255,255,.5)'; c.font = `800 13px ${G.FONT}`; c.fillText('XƯỞNG NHỎ · IN 3D', 2080, 293);
   }
   function drawDecor(c) {
     // thread spools
@@ -123,7 +123,7 @@
     L(w) { return { x: w.x - this.inst.ox, y: w.y - this.inst.oy }; },
     spawn(p) { p.max = p.life; this.parts.push(p); },
     // ui
-    toolbar(html) { let el = document.getElementById('bBar'); if (!el) el = G.ui.add('<div class="toolbar" id="bBar"></div>'); el.className = 'toolbar'; el.innerHTML = html; return el; },
+    toolbar(html) { let el = document.getElementById('bBar'); if (!el) el = G.ui.add('<div class="toolbar" id="bBar"></div>'); el.refreshStock = null; el.className = 'toolbar'; el.innerHTML = html; return el; },
     hint(html) { let el = document.getElementById('bHint'); if (!el) el = G.ui.add('<div class="hintcard" id="bHint"></div>'); el.innerHTML = html; },
     sheet() {
       G.ui.clear();
@@ -231,7 +231,7 @@
           c.fillStyle = 'rgba(120,150,90,.55)'; for (let i = 0; i < 26; i++) { A.circle(c, C.x - 220 + ((i * 53) % 260), C.y - 60 + ((i * 37) % 70), 1.6 + (i % 3)); c.fill(); }
           c.strokeStyle = 'rgba(150,190,90,.45)'; c.lineWidth = 3; for (let k = 0; k < 3; k++) { c.beginPath(); for (let y = 0; y < 90; y += 6) { const x = C.x - 120 + k * 120 + Math.sin(y * 0.15 + G.time * 3 + k) * 10; y ? c.lineTo(x, C.y - 110 - y) : c.moveTo(x, C.y - 110 - y); } c.stroke(); }
         }
-        c.fillStyle = 'rgba(255,255,255,.55)'; c.font = `800 18px ${G.FONT}`; c.textAlign = 'center'; c.fillText('VÁ VÍU', C.x, C.y + 34);
+        c.fillStyle = 'rgba(255,255,255,.55)'; c.font = `800 18px ${G.FONT}`; c.textAlign = 'center'; c.fillText('XƯỞNG NHỎ', C.x, C.y + 34);
         c.fillStyle = 'rgba(255,250,240,.85)'; c.font = `700 14px ${G.FONT}`; c.fillText('Bấm ra ngoài vùng lót giày để quay lại', C.x, C.y + C.ry + 62);
         c.restore();
       }
@@ -328,7 +328,7 @@
     up() { this.ptrDown = false; this.ptrSpeed = 0; if (this.task && this.task.up) this.task.up(this.ptr); },
     pinPos(z) { const it = this.inst; if (z.pin) return this.toScreen(it.ox + z.pin.x, it.oy + z.pin.y); return this.toScreen(it.ox + z.bbox.x + z.bbox.w / 2, it.oy + z.bbox.y + z.bbox.h / 2); },
     update(dt) {
-      if (G.dayState) { G.dayState.elapsed += dt; G.dayState.clock = Math.min(18, G.dayState.clock + dt / 108); }
+      if (G.dayState) { G.dayState.elapsed += dt; G.dayState.clock = Math.min(18, G.dayState.clock + dt / 108); G.supply.deliver(); }
       if (this.camTo) {
         this.camT += dt; const k = G.ease.inOut(Math.min(1, this.camT / this.camDur)), f = this.camFrom, t = this.camTo;
         this.cam = { x: G.lerp(f.x, t.x, k), y: G.lerp(f.y, t.y, k), z: f.z * Math.pow(t.z / f.z, k), r: G.lerp(f.r, t.r, k) };

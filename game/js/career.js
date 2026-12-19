@@ -1,4 +1,4 @@
-/* Tiệm Vá Víu - career: titles, shop growth, thank-you wall, growing regulars, closing time, delayed consequences */
+/* Xưởng Nhỏ - career: titles, shop growth, thank-you wall, growing regulars, closing time, delayed consequences */
 (() => {
   'use strict';
   const A = G.art;
@@ -85,7 +85,7 @@
     if (l >= 4) {
       const g = c.createLinearGradient(0, 74, 0, 144); g.addColorStop(0, '#f3d58a'); g.addColorStop(0.5, '#c99a3a'); g.addColorStop(1, '#8a6420');
       c.fillStyle = g; A.rr(c, 508, 74, 304, 70, 10); c.fill();
-      c.fillStyle = '#3b2610'; c.font = `800 32px ${G.FONT}`; c.textAlign = 'center'; c.fillText('TIỆM VÁ VÍU', 660, 116);
+      c.fillStyle = '#3b2610'; c.font = `800 32px ${G.FONT}`; c.textAlign = 'center'; c.fillText('XƯỞNG NHỎ', 660, 116);
       c.font = `700 12px ${G.FONT}`; c.fillText('NGHỆ NHÂN PHỤC CHẾ · KHÂU VÁ · ĐÁNH GIÀY', 660, 136);
       const sx = 520 + ((G.time * 120) % 300); c.save(); A.rr(c, 508, 74, 304, 70, 10); c.clip(); const sg = c.createLinearGradient(sx - 20, 0, sx + 20, 0); sg.addColorStop(0, 'rgba(255,255,255,0)'); sg.addColorStop(0.5, 'rgba(255,255,255,.5)'); sg.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = sg; c.fillRect(sx - 20, 74, 40, 70); c.restore();
     }

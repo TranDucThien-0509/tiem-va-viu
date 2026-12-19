@@ -1,4 +1,4 @@
-/* Tiệm Vá Víu - suede Chelsea boots: nap direction, crepe vs brass brush, colour spray */
+/* Xưởng Nhỏ - suede Chelsea boots: nap direction, crepe vs brass brush, colour spray */
 (() => {
   'use strict';
   const A = G.art, T = G.TASKS, TA = G.TOOLART;
@@ -207,7 +207,7 @@
     return {
       z, hideCursor: () => !!tr.held,
       begin() { whole(b); b.hint('<b>Xịt phục màu & chống thấm</b><br>Giữ chuột và <b>lia đều tay</b> khắp thân giày. Dừng một chỗ quá lâu sẽ bị <b>loang đậm</b>.'); tr.render(); },
-      down() { if (!tr.need()) return; if (!t.used) { if (sup('spray') <= 0) { G.ui.toast('Hết bình xịt phục màu. Đặt thêm trên laptop (Vá Víu Mart).', 'warn'); return; } G.state.supplies.spray--; t.used = true; tr.render(); } },
+      down() { if (!tr.need()) return; if (!t.used) { if (sup('spray') <= 0) { G.ui.toast('Hết bình xịt phục màu. Đặt thêm trên laptop (Xưởng Nhỏ Mart).', 'warn'); return; } G.state.supplies.spray--; t.used = true; tr.render(); } },
       update(dt) {
         if (b.ptrDown && t.used && tr.held && !b.camBusy()) {
           const L = b.L(b.ptr), slow = (b.ptrSpeed || 0) < 60 ? 1.8 : 1;

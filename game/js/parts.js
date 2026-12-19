@@ -1,4 +1,4 @@
-/* Tiệm Vá Víu - 3D printed accessories (aglet, clasp knob, heel tip), stretching, dyeing,
+/* Xưởng Nhỏ - 3D printed accessories (aglet, clasp knob, heel tip), stretching, dyeing,
    layered dirt, damage severity and "beyond repair" */
 (() => {
   'use strict';
@@ -112,6 +112,7 @@
     function toDesign() {
       t.phase = 'design'; b.view('printer');
       b.hint(`<b>Thiết kế ${K.part}</b><br>Đặt ${K.p1[0].toLowerCase()} theo số đo vừa ghi. ${K.p2[0]}: ${K.hint2}. Chọn <b>loại nhựa</b> hợp với món đồ.`);
+      if (!t.fil) t.fil = G.state.filaments[0];
       const own = G.state.filaments;
       const el = b.toolbar(`<div class="tgroup col"><label>${K.p1[0]} <b id="v1">${t.w.toFixed(1)}</b> mm</label><input type="range" id="s1" min="${K.p1[1]}" max="${K.p1[2]}" step="${K.p1[3]}" value="${t.w}"></div>
         <div class="tgroup col"><label>${K.p2[0]} <b id="v2">${t.l.toFixed(1)}</b> mm</label><input type="range" id="s2" min="${K.p2[1]}" max="${K.p2[2]}" step="${K.p2[3]}" value="${t.l}"></div>
@@ -120,7 +121,8 @@
       el.querySelector('#s1').oninput = e => { t.w = +e.target.value; el.querySelector('#v1').textContent = t.w.toFixed(1); };
       el.querySelector('#s2').oninput = e => { t.l = +e.target.value; el.querySelector('#v2').textContent = t.l.toFixed(1); };
       el.querySelectorAll('[data-f]').forEach(x => (x.onclick = () => { t.fil = x.dataset.f; G.ui.toast('Nhựa <b>' + G.FILAMENTS[t.fil].name + '</b>'); toDesign(); }));
-      el.querySelector('#pGo').onclick = () => { if (!G.useStock('fil:' + t.fil, 'nhựa ' + G.FILAMENTS[t.fil].name.toLowerCase())) return; t.phase = 'printing'; t.prog = 0; b.toolbar('<div class="tgroup"><span class="tlabel">Đang in...</span></div>'); b.hint('Máy in đang đắp từng lớp nhựa.'); };
+      el.refreshStock = toDesign;
+      el.querySelector('#pGo').onclick = () => { if (!t.fil) { G.ui.toast('Hết nhựa in. Đặt thêm trên laptop.', 'warn'); return; } if (!G.useStock('fil:' + t.fil, 'nhựa ' + G.FILAMENTS[t.fil].name.toLowerCase())) return; t.phase = 'printing'; t.prog = 0; b.toolbar('<div class="tgroup"><span class="tlabel">Đang in...</span></div>'); b.hint('Máy in đang đắp từng lớp nhựa.'); };
     }
     function toAttach() {
       t.phase = 'attach'; z.placed = true; z.printed = { w: t.w, l: t.l, hex: G.FILAMENTS[t.fil].hex, fil: t.fil };

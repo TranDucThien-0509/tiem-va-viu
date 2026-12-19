@@ -1,4 +1,4 @@
-/* Tiệm Vá Víu - main menu & boot */
+/* Xưởng Nhỏ - main menu & boot */
 (() => {
   'use strict';
   const A = G.art;
@@ -13,7 +13,7 @@
         <li><b>Dán & ép:</b> chọn keo phù hợp, phết dọc mép, rồi giữ chuột để siết kẹp trong vùng xanh.</li>
         <li><b>Đo & in 3D:</b> kéo thước kẹp đo nút bên cạnh, thiết kế nút trên máy in, chờ in xong rồi khâu nút vào áo.</li>
       </ul>
-      <p><b>Kho vật tư & laptop.</b> Mỗi vật tư (dung dịch, keo, chỉ, nhựa in, xi...) chỉ dùng được một số lần, xem còn bao nhiêu ở kho. Hết thì đặt hàng trên laptop ở quầy, chọn số lượng và cách giao, hàng tới theo hẹn. Chọn đúng màu sẽ được điểm cao hơn. Mục <b>Thiết bị</b> trên Vá Víu Mart bán kim cao cấp, bàn chải điện, kẹp có đồng hồ, máy in nhanh và biển hiệu neon (thêm khách).</p>
+      <p><b>Kho vật tư & laptop.</b> Mỗi vật tư (dung dịch, keo, chỉ, nhựa in, xi...) chỉ dùng được một số lần, xem còn bao nhiêu ở kho. Hết thì đặt hàng trên laptop ở quầy, chọn số lượng và cách giao, hàng tới theo hẹn. Chọn đúng màu sẽ được điểm cao hơn. Mục <b>Thiết bị</b> trên Xưởng Nhỏ Mart bán kim cao cấp, bàn chải điện, kẹp có đồng hồ, máy in nhanh và biển hiệu neon (thêm khách).</p>
       <p><b>Yêu cầu đặc biệt.</b> Từ ngày 2, có khách <b>lấy gấp</b> (có đồng hồ đếm ngược), muốn <b>chỉ tương phản</b>, hoặc <b>khó tính</b> (thưởng/phạt theo chất lượng).</p>
       <p><b>Trả đồ & cuối ngày.</b> Khách ra quầy nhận đồ, xem ảnh trước/sau và trả tiền theo chất lượng. Cuối ngày trừ <b>tiền thuê mặt bằng</b>, nên hãy cân nhắc khi mua sắm.</p>
     </div><div class="row"><button class="primary" id="hOk">Đã hiểu</button></div>`;
@@ -22,7 +22,7 @@
     enter() {
       G.hud.show(false);
       const save = G.load();
-      const el = G.ui.add(`<div class="menu"><div class="logo"><small>ĐỒ ÁN MÔN THIẾT KẾ GAME</small><h1>Tiệm Vá Víu</h1><p>Sửa đồ cũ bằng kim chỉ, keo, màu vẽ và máy in 3D</p></div>
+      const el = G.ui.add(`<div class="menu"><div class="logo"><small>ĐỒ ÁN MÔN THIẾT KẾ GAME</small><h1>Xưởng Nhỏ</h1><p>Sửa đồ cũ bằng kim chỉ, keo, màu vẽ và máy in 3D</p></div>
         <div class="mbtns">${save ? `<button class="primary big" id="mCont">Tiếp tục · ngày ${save.day}</button>` : ''}<button class="${save ? '' : 'primary'} big" id="mNew">Chơi mới</button><button class="big" id="mHelp">Cách chơi</button><button class="big" id="mDress">Thử giày âu (bản demo, không lưu)</button><button class="big" id="mNewF">★ Xem tính năng mới (demo, không lưu)</button><button class="big" id="mData">Dữ liệu playtest</button></div>
         <div class="mfoot">Bấm chuột để tương tác · âm thanh có thể bật/tắt trong game</div></div>`);
       const start = s => { G.state = s; G.dayState = null; G.carry = []; G.transition(() => G.setScene(G.Shop)); };

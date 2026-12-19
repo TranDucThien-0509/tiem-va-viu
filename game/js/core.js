@@ -1,4 +1,4 @@
-/* Tiệm Vá Víu - core: canvas, loop, input, audio, UI helpers, save */
+/* Xưởng Nhỏ - core: canvas, loop, input, audio, UI helpers, save */
 (() => {
   'use strict';
   const G = window.G = {};
@@ -232,7 +232,7 @@
       if (!G.hud.visible || !G.state) { hudEl.innerHTML = ''; return; }
       const s = G.state, n = Math.round(s.rep);
       let stars = ''; for (let i = 1; i <= 5; i++) stars += i <= n ? '★' : '☆';
-      hudEl.innerHTML = `<div class="hud-l"><div class="brand">Tiệm Vá Víu</div>
+      hudEl.innerHTML = `<div class="hud-l"><div class="brand">Xưởng Nhỏ</div>
         <div class="chip"><span class="lbl">Ngày</span><b>${s.day}</b></div>
         <div class="chip"><span class="lbl">Tiền</span><b id="hudMoney">${G.money(s.money)}</b></div>
         <div class="chip"><span class="lbl">Uy tín</span><b class="stars">${stars}</b></div>${G.career ? G.career.chip() : ''}</div>
@@ -294,7 +294,7 @@
     const esc = v => (v == null ? '' : /[",\n]/.test(String(v)) ? '"' + String(v).replace(/"/g, '""') + '"' : String(v));
     const csv = '﻿' + [keys.join(','), ...rows.map(r => keys.map(k => esc(r[k])).join(','))].join('\n');
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-    a.download = 'playtest_tiem_va_viu.csv'; document.body.appendChild(a); a.click(); a.remove();
+    a.download = 'playtest_xuong_nho.csv'; document.body.appendChild(a); a.click(); a.remove();
     return true;
   };
 

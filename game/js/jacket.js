@@ -1,4 +1,4 @@
-/* Tiệm Vá Víu - jacket: 4 numbered steps (remove stain, sew the tear, print & sew the button, iron it flat) */
+/* Xưởng Nhỏ - jacket: 4 numbered steps (remove stain, sew the tear, print & sew the button, iron it flat) */
 (() => {
   'use strict';
   const A = G.art, T = G.TASKS, J = (G.jacket = {});

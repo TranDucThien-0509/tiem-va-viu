@@ -1,4 +1,4 @@
-/* Tiệm Vá Víu - shop hub: customers, counter, supplies, days */
+/* Xưởng Nhỏ - shop hub: customers, counter, supplies, days */
 (() => {
   'use strict';
   const A = G.art;
@@ -163,7 +163,7 @@
     if (G.has('sign')) {
       const fl = Math.sin(G.time * 13) > 0.97 ? 0.5 : 1;
       c.save(); c.font = `800 30px ${G.FONT}`; c.textAlign = 'center'; c.lineWidth = 3;
-      c.shadowColor = `rgba(255,90,170,${fl})`; c.shadowBlur = 22; c.strokeStyle = `rgba(255,140,200,${fl})`; c.strokeText('VÁ VÍU', 325, 270);
+      c.shadowColor = `rgba(255,90,170,${fl})`; c.shadowBlur = 22; c.strokeStyle = `rgba(255,140,200,${fl})`; c.strokeText('XƯỞNG NHỎ', 325, 270, 160);
       c.shadowColor = `rgba(90,230,255,${fl})`; c.font = `700 15px ${G.FONT}`; c.lineWidth = 2; c.strokeStyle = `rgba(150,240,255,${fl})`; c.strokeText('ĐANG MỞ CỬA', 325, 294);
       c.restore();
     }
@@ -187,7 +187,7 @@
     c.strokeStyle = '#6b4428'; c.lineWidth = 2; A.line(c, 560, 18, 560, 72); A.line(c, 760, 18, 760, 72);
     c.save(); c.shadowColor = 'rgba(0,0,0,.3)'; c.shadowBlur = 12; c.shadowOffsetY = 5; c.fillStyle = '#5a3820'; A.rr(c, 500, 66, 320, 86, 14); c.fill(); c.restore();
     c.fillStyle = '#6e4628'; A.rr(c, 508, 74, 304, 70, 10); c.fill();
-    c.fillStyle = '#f6dfb0'; c.font = `800 34px ${G.FONT}`; c.textAlign = 'center'; c.fillText('TIỆM VÁ VÍU', 660, 116);
+    c.fillStyle = '#f6dfb0'; c.font = `800 34px ${G.FONT}`; c.textAlign = 'center'; c.fillText('XƯỞNG NHỎ', 660, 116);
     c.fillStyle = '#e0b87a'; c.font = `600 13px ${G.FONT}`; c.fillText('KHÂU VÁ · DÁN · PHA MÀU · IN 3D', 660, 136);
     // order board
     c.save(); c.shadowColor = 'rgba(0,0,0,.25)'; c.shadowBlur = 8; c.shadowOffsetY = 3; c.fillStyle = '#7a4f30'; A.rr(c, 470, 178, 150, 140, 6); c.fill(); c.restore();
@@ -219,7 +219,7 @@
     // sewing machine
     c.fillStyle = '#e8e2d6'; A.rr(c, 918, 384, 120, 30, 6); c.fill(); A.rr(c, 918, 330, 30, 60, 6); c.fill(); A.rr(c, 918, 330, 110, 26, 8); c.fill();
     c.fillStyle = '#b9bec4'; c.fillRect(1012, 356, 6, 26); c.fillStyle = '#c9473a'; A.circle(c, 933, 344, 6); c.fill();
-    c.fillStyle = '#3b2a1e'; c.font = `700 8px ${G.FONT}`; c.textAlign = 'left'; c.fillText('VÁ VÍU', 956, 348);
+    c.fillStyle = '#3b2a1e'; c.font = `700 8px ${G.FONT}`; c.textAlign = 'left'; c.fillText('XƯỞNG NHỎ', 956, 348, 38);
     // lamp
     c.strokeStyle = '#3b3f45'; c.lineWidth = 5; c.lineCap = 'round'; A.line(c, 1100, 414, 1080, 340); A.line(c, 1080, 340, 1050, 300);
     c.fillStyle = '#c9573f'; c.save(); c.translate(1050, 300); c.rotate(0.5); c.beginPath(); c.moveTo(-16, 0); c.lineTo(16, 0); c.lineTo(10, -18); c.lineTo(-10, -18); c.closePath(); c.fill(); c.restore();
@@ -385,8 +385,9 @@
 
   // ---------- counter dialogue ----------
   function orderCard(o) {
+    const missing = G.supply.shortages(o);
     const it = o.inst;
-    return `<div class="dcard"><b>${it.name}</b> · màu ${it.colorName}${o.req ? `<div class="req sm"><b>${REQS[o.req].name}</b><span>${REQS[o.req].desc}</span></div>` : ''}${o.wishes.filter(w => G.journal.knownWish(w.id)).map(w => `<div class="jhint">Nhật ký: “${w.text}” → ${G.journal.knownWish(w.id).meaning}</div>`).join('')}${o.returnKind ? `<div class="req sm"><b>${G.career.RETURN_NAME[o.returnKind]}</b><span>${o.returnKind === 'late' ? 'Làm tiếp: ' : 'Chỉ cần làm lại: '}${o.resetLabels.join(', ')}. ${o.returnKind === 'redo' ? 'Trả 80% tiền công, không có tiền boa.' : o.returnKind === 'late' ? 'Trả đủ tiền công, không có tiền boa.' : 'Khách đã trả tiền hôm trước, sửa miễn phí.'}</span></div>` : ''}<small>Tiền công ${G.money(o.base * 0.4)} – ${G.money(o.base * 1.15)} tùy tay nghề và có làm đúng ý khách không</small></div>`;
+    return `<div class="dcard"><b>${it.name}</b> · màu ${it.colorName}${o.req ? `<div class="req sm"><b>${REQS[o.req].name}</b><span>${REQS[o.req].desc}</span></div>` : ''}${o.wishes.filter(w => G.journal.knownWish(w.id)).map(w => `<div class="jhint">Nhật ký: “${w.text}” → ${G.journal.knownWish(w.id).meaning}</div>`).join('')}${o.returnKind ? `<div class="req sm"><b>${G.career.RETURN_NAME[o.returnKind]}</b><span>${o.returnKind === 'late' ? 'Làm tiếp: ' : 'Chỉ cần làm lại: '}${o.resetLabels.join(', ')}. ${o.returnKind === 'redo' ? 'Trả 80% tiền công, không có tiền boa.' : o.returnKind === 'late' ? 'Trả đủ tiền công, không có tiền boa.' : 'Khách đã trả tiền hôm trước, sửa miễn phí.'}</span></div>` : ''}${missing.length ? `<div class="req sm"><b>Thiếu vật tư đề xuất</b><span>${missing.join(", ")}. Có thể đặt thêm trên laptop.</span></div>` : ""}<small>Tiền công ${G.money(o.base * 0.4)} – ${G.money(o.base * 1.15)} tùy tay nghề và có làm đúng ý khách không</small></div>`;
   }
   function openReturn(sp) {
     const o = sp.order, c = o.customer, labels = o.resetLabels.join(', ').toLowerCase(), redo = o.returnKind === 'redo';
@@ -540,7 +541,7 @@
       this.hover = null;
       if (!this.motes.length) for (let i = 0; i < 26; i++) this.motes.push({ x: 260 + Math.random() * 300, y: 330 + Math.random() * 360, s: Math.random() * 6 });
       this.panel();
-      G.tutorial('shop', 'Chào mừng tới <b>Tiệm Vá Víu</b>! Khách sắp vào. Bấm vào khách ở quầy để xem yêu cầu.');
+      G.tutorial('shop', 'Chào mừng tới <b>Xưởng Nhỏ</b>! Khách sắp vào. Bấm vào khách ở quầy để xem yêu cầu.');
       if (G.state.dressUnlocked) G.tutorial('dress', '<b>Mở khóa Góc đánh giày!</b> Từ nay có khách mang giày âu tới. Nhà cung cấp tặng bộ đồ nghề khởi đầu, xem ở <b>kho vật tư</b>, kệ Đồ đánh giày.');
     },
     panel() {
