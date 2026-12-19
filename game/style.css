@@ -443,11 +443,15 @@ button.wide { width: 100%; margin-top: 12px; }
 #openNow { width: 100%; margin-top: 8px; }
 details.kin summary { cursor: pointer; font-weight: 700; }
 #packOrder { width: 100%; margin-top: 8px; }
+#modal .card.packCard { width: 852px; }
 .packing { text-align: center; }
-.packdesk { height: 198px; display: grid; place-items: center; background: #e8dcc5; border-radius: 16px; }
-.parcel { position: relative; display: grid; place-items: center; width: 196px; height: 130px; border: 5px solid #b47a44; border-radius: 5px; background: #dca465; box-shadow: 0 12px #996036; }
-.parcel img { width: 160px; height: 104px; object-fit: contain; }
-.parcel[data-step="0"], .parcel[data-step="1"] { background: #895833; outline: 12px solid #e5b77b; }
-.parcel[data-step="0"] img { transform: translate(-75px,-30px) rotate(-9deg); background: #fff8eb; border-radius: 8px; }
-.parcel[data-step="2"]::before, .parcel[data-step="3"]::before { content: ''; position: absolute; inset: 43% 0; background: #fae4a6; }
-.parcel b { position: relative; padding: 10px; background: white; border-bottom: 6px double #33291c; transform: rotate(-4deg); font-size: 13px; }
+.packing small { color: var(--muted); }
+.packing canvas { display: block; width: 800px; height: 400px; touch-action: none; cursor: grab; border-radius: 14px; }
+.packSteps, .packFoot { display: flex; gap: 10px; align-items: center; }
+.packSteps { margin: 14px 0 10px; }
+.packSteps span { flex: 1; font-size: 14px; padding: 7px; border-radius: 9px; background: #ede2d0; color: #786656; }
+.packSteps .current { background: #f7cf81; color: #55351e; font-weight: 800; }
+.packSteps .done { background: #d7eadb; color: #235943; }
+.packFoot { margin-top: 14px; }
+.packFoot strong { flex: 1; font-size: 14px; }
+.packFoot button:disabled { opacity: .45; cursor: default; }

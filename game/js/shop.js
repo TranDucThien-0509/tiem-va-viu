@@ -231,7 +231,7 @@
       order.warned = false;
       if (order.req === 'rush') order.req = null;
     }
-    order.packStep = 0;
+    order.packStep = order.folds = order.taped = 0;
     order.status = 'arriving';
     const sp = { order, ...POS.counter, t: Math.random() * 10, seat: -1, wait: 0.75, alpha: 0, look: { ...order.customer.look, carry: true } };
     if (order.courier) sp.look = { ...CUSTOMERS[0].look, shirt: '#16867b', pants: '#22394b', carry: true };
@@ -600,7 +600,8 @@
       if (!record.resuming) redo.forEach(z => { G.resetZone(z); z.found = true; });
       Object.assign(o, { returnKind: 'redo', overnight: true, resetLabels: redo.map(z => z.label),
         status: record.resuming ? o.status : 'accepted', quality: record.resuming ? o.quality : 0, req: null, asked: true,
-        packStep: record.resuming ? o.packStep : 0, warned: false, dueDay: record.day + 1 });
+        packStep: record.resuming ? o.packStep : 0, folds: record.resuming ? o.folds : 0,
+        taped: record.resuming ? o.taped : 0, warned: false, dueDay: record.day + 1 });
       const look = o.courier ? { ...CUSTOMERS[0].look, shirt: '#16867b', pants: '#22394b' } : { ...o.customer.look };
       ds.orders.unshift(o);
       ds.next++;
@@ -644,29 +645,15 @@
     const o = sp.order;
     if (sp.state !== 'parcel' || o.status !== 'ready') return;
     if (G.dayState.clock < 8 || atCounter()) { G.ui.toast('Gọi shipper sau 8:00 khi quầy trống.'); return; }
-    const steps = ['Đặt vào hộp', 'Dán băng keo', 'Dán nhãn', 'Trả đơn hàng'];
-    const m = G.ui.modal('<section class="packing" data-packing="' + o.id + '"><h2>Đóng gói · #' + o.id + '</h2><p>' + o.inst.name + ' → ' + o.customer.name + ' · Hạn ' + dueText(o) + '</p><div class="packdesk"><div class="parcel"></div></div><p class="packhint"></p><div class="row"><button id="packLater">Để sau</button><button class="primary" id="packNext"></button></div></section>');
-    const next = m.querySelector('#packNext');
-    function render() {
-      const n = o.packStep;
-      const box = m.querySelector('.parcel');
-      box.dataset.step = n;
-      box.innerHTML = n < 2 && o.after ? '<img alt="Món đã sửa" src="' + o.after + '">' : '';
-      if (n === 3) box.innerHTML = '<b>Gửi ' + o.customer.name + '<br>#' + o.id + '</b>';
-      m.querySelector('.packhint').textContent = n === 3 ? 'Đã đóng gói xong. Gọi shipper đến lấy nhé!' : 'Bước ' + (n + 1) + ' / 3';
-      next.textContent = steps[n];
-    }
-    m.querySelector('#packLater').onclick = () => { G.ui.closeModal(); Shop.panel(); };
-    next.onclick = () => {
-      if (sp.state !== 'parcel') return;
-      if (o.packStep < 3) { o.packStep++; G.sfx.click(); render(); return; }
+    G.openPacking(o, () => { G.ui.closeModal(); Shop.panel(); }, () => {
+      if (sp.state !== 'parcel' || o.status !== 'ready') return;
+      if (atCounter()) { G.ui.toast('Quầy đang bận. Hãy giao dịch xong rồi gọi shipper.', 'warn'); return; }
       G.ui.closeModal();
       sp.wait = 1.5;
       go(sp, POS.counter, 'toPickup');
       G.ui.toast('Đã gọi shipper. Bấm vào shipper ở quầy để giao kiện hàng.');
       Shop.panel();
-    };
-    render();
+    });
   }
   function openPickup(sp) {
     const o = sp.order, c = o.customer;
@@ -824,7 +811,7 @@
         const button = document.createElement('button');
         button.id = 'packOrder';
         button.className = 'primary';
-        button.textContent = parcel.order.packStep === 3 ? 'Trả đơn hàng' : 'Đóng gói';
+        button.textContent = parcel.order.packStep === 4 ? 'Trả đơn hàng' : 'Đóng gói';
         button.onclick = () => packOrder(parcel);
         today.append(button);
       }
@@ -839,14 +826,14 @@
       if (document.getElementById('prepTime')) { this.panel(); G.ui.toast('8:00 · Xưởng mở cửa!', 'good'); }
       G.checkParcel(ds);
       ds.spawnT -= dt;
-      if (ds.online?.status === 'inbound' && !atCounter() && !G.dialog.isOpen && ds.clock < 18) {
+      if (ds.online?.status === 'inbound' && !G.ui.modalOpen && !atCounter() && !G.dialog.isOpen && ds.clock < 18) {
         spawnCustomer(ds.online);
         this.panel();
       }
       // one walk-in customer in the shop at a time
       if (ds.clock < 18 && ds.spawnT <= 0 && ds.next < ds.orders.length && !ds.sprites.length) { spawnCustomer(ds.orders[ds.next++]); ds.spawnT = 6; this.panel(); }
       // ready customer walks to counter
-      if (!atCounter()) { const r = ds.sprites.find(s => ['seated', 'held'].includes(s.state) && s.order.status === 'ready'); if (r) { go(r, POS.counter, 'toPickup'); r.seat = -1; this.panel(); } }
+      if (!G.ui.modalOpen && !atCounter()) { const r = ds.sprites.find(s => ['seated', 'held'].includes(s.state) && s.order.status === 'ready'); if (r) { go(r, POS.counter, 'toPickup'); r.seat = -1; this.panel(); } }
       for (let i = ds.sprites.length - 1; i >= 0; i--) {
         const s = ds.sprites[i]; s.t += dt; if (s.bounce > 0) s.bounce = Math.max(0, s.bounce - dt);
         if (s.state === 'leave') {

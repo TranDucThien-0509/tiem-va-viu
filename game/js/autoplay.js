@@ -144,7 +144,21 @@
         if (G.scene !== G.Shop) continue;
         if (ds.online?.status === 'offer') { G.openOnline(); $('rejectOnline').click(); continue; }
         if ($('openNow')) { $('openNow').click(); continue; }
-        if ($('packOrder')) { $('packOrder').click(); for (let i = 0; i < 4 && $('packNext'); i++) $('packNext').click(); continue; }
+        if ($('packOrder')) {
+          $('packOrder').click();
+          const canvas = document.querySelector('.packing canvas');
+          if (!canvas) continue;
+          const b = canvas.getBoundingClientRect();
+          const stroke = (x,y,u,v) => {
+            const fire = (type,a,d) => canvas.dispatchEvent(new PointerEvent(type, { pointerId: 1, clientX: b.left+a*b.width/800, clientY: b.top+d*b.height/400 }));
+            fire('pointerdown',x,y);
+            for(let i=1;i<=20;i++) fire('pointermove',x+(u-x)*i/20,y+(v-y)*i/20);
+            fire('pointerup',u,v);
+          };
+          stroke(126,200,400,200); stroke(400,60,400,200); stroke(400,340,400,200);
+          stroke(148,200,565,200); stroke(672,201,462,259);
+          $('packSend')?.click(); continue;
+        }
         const c = ds.sprites.find(s => s.state === 'counter');
         if (c && (G.ITEMS[c.order.type].dress || G.ITEMS[c.order.type].suede)) { say('Bot chưa biết đánh giày âu, từ chối đơn'); G.Shop.down(c.x, c.foot - 250); await until(() => $('oNo'), 15000); await sleep(1200); $('oNo').click(); await sleep(1200); continue; }
         if (c) { say('Nhận đơn của ' + c.order.customer.name); G.Shop.down(c.x, c.foot - 250); await until(() => $('oYes'), 15000); await sleep(1800); $('oYes').click(); await sleep(1500); continue; }
