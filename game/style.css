@@ -430,6 +430,18 @@ button.wide { width: 100%; margin-top: 12px; }
 .mcart details:first-child { border-bottom: 1px solid #eee; }
 .mcart .arrival { display: block; }
 
+#onlineOrder { display: block; width: 100%; margin-top: 8px; background: #e1f2ed; color: #17584e; font-size: 13px; }
+.onlineOrders { padding: 6px 12px; }
+.onlineOrders h2 { margin-top: 14px !important; }
+.onlineOrders article { display: grid; grid-template-columns: 35% 1fr; gap: 20px; align-items: center; border-radius: 16px; background: #f4f7f6; padding: 16px; }
+.onlineOrders img { width: 100%; border-radius: 12px; }
+.onlineOrders h3 { margin: 6px 0; }
+.onlineOrders p { font-size: 14px; line-height: 1.45; }
+.onlineOrders article > div > small { color: #196957; font-weight: 700; }
+.prep p { margin: 8px 0; }
+.prep button { font-size: 13px; padding: 8px 12px; }
+#openNow { width: 100%; margin-top: 8px; }
+details.kin summary { cursor: pointer; font-weight: 700; }
 #packOrder { width: 100%; margin-top: 8px; }
 .packing { text-align: center; }
 .packdesk { height: 198px; display: grid; place-items: center; background: #e8dcc5; border-radius: 16px; }

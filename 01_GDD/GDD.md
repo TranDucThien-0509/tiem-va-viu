@@ -36,7 +36,7 @@
 ## 3. Core loop
 - **Vòng ngắn (10-60 giây):** cầm dụng cụ, thao tác, thấy món đồ đổi ngay dưới tay (bụi bay, màu hồi, bóng lên), nhận điểm chất lượng.
 - **Vòng trung (một đơn, 2-5 phút):** nhận đơn ở quầy → **kiểm tra món đồ** bằng kính lúp/đèn pin → sửa các hư hỏng đã tìm ra (tự quyết thứ tự với giày da) → gói hàng → khách xem trước/sau, phản ứng, trả tiền.
-- **Vòng ngày (khoảng 15-20 phút):** đồng hồ chạy từ 8:00 đến 18:00; quyết định nhận đơn nào, làm kỹ đến đâu trước giờ đóng cửa.
+- **Vòng ngày (khoảng 15-20 phút):** chuẩn bị từ 7:00, đón khách từ 8:00 đến 18:00, quyết định nhận đơn nào, làm kỹ đến đâu trước giờ đóng cửa.
 - **Vòng dài (nhiều ngày):** điểm nghề lên danh hiệu, tiệm đổi diện mạo, mở loại giày mới; khách quen quay lại kể chuyện hoặc mang theo hậu quả của lần sửa trước.
 
 ## 4. Cửa hàng (hub) - tương tác theo kiểu Good Pizza, Great Pizza
@@ -66,8 +66,8 @@ Cuốn sổ trên quầy (hoặc nút **Nhật ký** trên thanh trên cùng). T
 
 ## 4d. Làm lại, hẹn sửa lại và khiếu nại
 - **Làm lại trước khi giao:** mỗi việc đã xong có nút **Làm lại** (tháo đường khâu, gỡ đế, cạo sơn, tẩy tiếp, lau lớp xịt...). Tốn thêm vật tư và thời gian.
-- **Hẹn sửa lại:** khi khách không ưng (sai lời dặn hoặc dưới 70%), người chơi có thể hẹn khách mai quay lại để sửa miễn phí. Hôm sau khách đến đầu tiên; giao đúng: 80% tiền công, không boa, +0,15 uy tín.
-- **Khiếu nại:** giao món dưới 55% hoặc sai từ 2 lời dặn thì 60% khả năng khách mang đồ quay lại hôm sau với vẻ mặt bực, sửa miễn phí.
+- **Giữ đồ sửa lại.** Nếu đơn mới dưới 70% hoặc sai ý khách, xưởng giữ món đồ và lưu đơn. Từ 7:00 hôm sau, mở Đơn sửa để làm tiếp các chỗ chưa đạt. Khách không cần mang đồ đến lần nữa. Khi giao lại, xưởng nhận 80% tiền công và không có tiền boa.
+- Với đơn gửi qua shipper, đóng gói lại sau khi sửa và gọi shipper đến lấy.
 - **Hư lại sau khi giao** và **quay lại lấy đồ vì tiệm đóng cửa**: xem 4j.
 - Phiếu sửa chữa và thẻ đơn ghi rõ loại quay lại: *Hẹn sửa lại*, *Khách khiếu nại*, *Hư lại sau khi giao*, *Quay lại lấy đồ*.
 
@@ -116,7 +116,7 @@ Cuốn sổ trên quầy (hoặc nút **Nhật ký** trên thanh trên cùng). T
 | Chải dựng lông | **Bàn chải nylon**, chải tất cả cùng một chiều | Điểm theo % lông da cùng chiều; tự xong ở 95% |
 
 - **Luật quy trình da lộn:** đặt form trước; chải bụi trước khi tẩy; tẩy trước khi xịt màu; chải dựng lông là bước cuối; không dùng nước.
-- **Vật tư mới:** gôm da lộn (30k/3 lần), xịt phục màu (60k/2 lần); bộ khởi đầu tặng khi mở khóa.
+- **Vật tư mới:** gôm da lộn (18k/3 lần), xịt phục màu (36k/2 lần); bộ khởi đầu tặng khi mở khóa.
 
 ## 4h. Khay dụng cụ và cảm giác tay
 - **Khay gỗ** ở cạnh dưới màn hình thay cho các nút chọn. Bấm vào một dụng cụ để cầm lên (tiếng "cạch"), bấm lại để đặt xuống. Ô trên khay mờ đi khi dụng cụ đang ở trên tay.
@@ -157,7 +157,9 @@ Cuốn sổ trên quầy (hoặc nút **Nhật ký** trên thanh trên cùng). T
 - **Nâng cấp dụng cụ thấy được:** mua nâng cấp thì dụng cụ trên khay đổi hình. Bàn chải lông ngựa Đức có cán gỗ óc chó và biển "PRO"; khăn flannel có caro đỏ; bàn chải điện thay miếng bọt biển và rung khi cầm; kim cao cấp có lỗ mạ vàng; kẹp có đồng hồ lực.
 
 ## 4j. Giờ đóng cửa và hậu quả
-- **Đồng hồ ngày:** 8:00 → 18:00, chạy cả trong cửa hàng lẫn ở bàn làm việc (1 giờ trong game ≈ 108 giây thật; mỗi lần giao đồ +9 phút; mỗi lần tra cứu +10 giây). Ở bàn làm việc có đồng hồ góc dưới trái, chuyển đỏ từ 17:00.
+- **Đơn online.** Mỗi ngày có thêm một yêu cầu trên laptop. Người chơi xem ảnh, lời dặn, vật tư thiếu và tiền công dự kiến rồi nhận, từ chối hoặc xem sau. Từ 8:00, shipper giao đơn đã nhận khi quầy trống. Sau khi sửa, đóng gói và gọi shipper trước 12:00 ngày kế tiếp. Quá hạn tự hoàn hàng, trừ 30.000đ và 0,2 sao.
+- **Chuẩn bị từ 7:00 đến 8:00.** Kiểm tra kho, hàng vừa nhận và đơn sửa lại. Chọn Mở cửa ngay để chuyển tới 8:00.
+- **Đồng hồ ngày:** 7:00 → 18:00, chạy cả trong cửa hàng lẫn ở bàn làm việc (1 giờ trong game ≈ 108 giây thật; mỗi lần giao đồ +9 phút; mỗi lần tra cứu +10 giây). Ở bàn làm việc có đồng hồ góc dưới trái, chuyển đỏ từ 17:00.
 - **17:00** game nhắc còn 1 tiếng. **18:00** tiệm đóng cửa:
   - khách đang chờ ở quầy bỏ về;
   - khách chưa xuất hiện không tới nữa;
@@ -233,8 +235,9 @@ Camera có 3 khu: thảm cắt (món đồ ở giữa), khay pha màu (trái), m
 | Tiền boa | +15% giá gốc nếu chất lượng ≥ 85%, đúng ý, không bỏ sót |
 | Uy tín | +0,25 (≥85%), +0,08 (≥65%), -0,05 (≥45%), -0,2 (<45%); -0,1 mỗi lời dặn sai hoặc chỗ bỏ sót; -0,05 mỗi khách phải về vì đóng cửa |
 | Tiền thuê mỗi ngày | 100.000đ + 15.000đ × (ngày - 1), tối đa 220.000đ |
-| Vật tư tiêu hao | xà phòng 15k/3, tẩy dầu 30k/2, cồn 25k/2, keo giày 45k/2, keo 502 15k/2; đồ đánh giày: xà phòng yên ngựa 35k/3, nước giấm 15k/3, bột 20k/3, kem trám 40k/2, kem dưỡng 40k/3, xi sáp 45k/3, gôm 30k/3, xịt da lộn 60k/2 |
-| Mua một lần | chỉ 20k/màu, nhựa in 35k/loại (gồm vàng đồng, TPU dẻo), xi kem theo màu |
+| Vật tư tiêu hao | Xà phòng 9k/3 lần, tẩy dầu 18k/2, cồn 15k/2, keo giày 27k/2, keo 502 9k/2, xà phòng yên ngựa 21k/3, nước giấm 9k/3, bột 12k/3, xi sáp 27k/3, gôm 18k/3, xịt da lộn 36k/2 |
+| Vật tư theo màu | Chỉ 12k/4 lần, nhựa in 21k/3, xi kem 15k/4 |
+| Giao vật tư | Miễn phí lúc 7:00 ngày mai hoặc hỏa tốc 10k sau 10 phút trong game, nhận đặt đến 17:50 |
 | Nâng cấp | kim cao cấp 180k, bàn chải điện 200k, kẹp có đồng hồ 220k, máy in nhanh 250k, biển neon 400k (+1 khách/ngày), bàn chải lông ngựa Đức 160k (chải bụi nhanh hơn 30%), khăn flannel 150k (xoa nhanh hơn 40%) |
 | Số khách/ngày | 3 (ngày 1-2), 4 (từ ngày 3), +1 biển neon, +giày âu từ ngày 3, +Chelsea từ Thợ cả |
 

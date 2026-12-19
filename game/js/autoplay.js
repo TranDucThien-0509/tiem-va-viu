@@ -142,6 +142,8 @@
           continue;
         }
         if (G.scene !== G.Shop) continue;
+        if (ds.online?.status === 'offer') { G.openOnline(); $('rejectOnline').click(); continue; }
+        if ($('openNow')) { $('openNow').click(); continue; }
         if ($('packOrder')) { $('packOrder').click(); for (let i = 0; i < 4 && $('packNext'); i++) $('packNext').click(); continue; }
         const c = ds.sprites.find(s => s.state === 'counter');
         if (c && (G.ITEMS[c.order.type].dress || G.ITEMS[c.order.type].suede)) { say('Bot chưa biết đánh giày âu, từ chối đơn'); G.Shop.down(c.x, c.foot - 250); await until(() => $('oNo'), 15000); await sleep(1200); $('oNo').click(); await sleep(1200); continue; }

@@ -13,7 +13,8 @@
         <li><b>Dán & ép:</b> chọn keo phù hợp, phết dọc mép, rồi giữ chuột để siết kẹp trong vùng xanh.</li>
         <li><b>Đo & in 3D:</b> kéo thước kẹp đo nút bên cạnh, thiết kế nút trên máy in, chờ in xong rồi khâu nút vào áo.</li>
       </ul>
-      <p><b>Kho vật tư & laptop.</b> Mỗi vật tư (dung dịch, keo, chỉ, nhựa in, xi...) chỉ dùng được một số lần, xem còn bao nhiêu ở kho. Hết thì đặt hàng trên laptop ở quầy, chọn số lượng và cách giao, hàng tới theo hẹn. Chọn đúng màu sẽ được điểm cao hơn. Mục <b>Thiết bị</b> trên Xưởng Nhỏ Mart bán kim cao cấp, bàn chải điện, kẹp có đồng hồ, máy in nhanh và biển hiệu neon (thêm khách).</p>
+      <p><b>Đơn online.</b> Mỗi ngày có thêm một yêu cầu sửa trên laptop. Xem ảnh và lời dặn từ 7:00. Nếu nhận đơn, bấm vào shipper tại quầy từ 8:00 để nhận món. Sửa xong, đóng gói và gọi shipper trước 12:00 hôm sau.</p>
+      <p><b>Kho vật tư & laptop.</b> Mỗi vật tư (dung dịch, keo, chỉ, nhựa in, xi...) chỉ dùng được một số lần, xem còn bao nhiêu ở kho. Từ 7:00 đến 8:00, kiểm tra kho và đơn sửa trước khi mở cửa. Đặt trên laptop để nhận miễn phí lúc 7:00 hôm sau hoặc trả 10.000đ để nhận sau 10 phút trong game. Món khách chưa ưng được giữ tại xưởng để sửa lại vào ngày mai. Chọn đúng màu sẽ được điểm cao hơn. Mục <b>Thiết bị</b> trên Xưởng Nhỏ Mart bán kim cao cấp, bàn chải điện, kẹp có đồng hồ, máy in nhanh và biển hiệu neon (thêm khách).</p>
       <p><b>Yêu cầu đặc biệt.</b> Từ ngày 2, có khách <b>lấy gấp</b> (có đồng hồ đếm ngược), muốn <b>chỉ tương phản</b>, hoặc <b>khó tính</b> (thưởng/phạt theo chất lượng).</p>
       <p><b>Trả đồ & cuối ngày.</b> Khách ra quầy nhận đồ, xem ảnh trước/sau và trả tiền theo chất lượng. Cuối ngày trừ <b>tiền thuê mặt bằng</b>, nên hãy cân nhắc khi mua sắm.</p>
     </div><div class="row"><button class="primary" id="hOk">Đã hiểu</button></div>`;

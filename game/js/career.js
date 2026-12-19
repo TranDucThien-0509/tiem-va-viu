@@ -126,11 +126,17 @@
   C.fmtClock = h => `${Math.floor(h)}:${String(Math.floor((h % 1) * 60)).padStart(2, '0')}`;
   function closeShop(ds) {
     ds.closed = true; ds.next = ds.orders.length;
+    G.closeOnline(ds);
     let late = 0;
     ds.orders.forEach(o => { if (o.status === 'new') o.status = 'declined'; });
     ds.sprites.forEach(sp => {
       const o = sp.order;
       if (sp.state === 'counter' || sp.state === 'enter') { o.status = 'declined'; G.Shop.leave(sp); sp.say = { text: 'Tiệm đóng cửa rồi à... thôi để hôm khác.', until: G.time + 3 }; }
+      else if (sp.state === 'held' && o.status === 'accepted') {
+        G.keepRedoProgress(o);
+        o.status = 'carried';
+        G.Shop.leave(sp);
+      }
       else if (sp.state === 'seated' && o.status === 'accepted') {
         o.status = 'carried'; G.carry.push({ o, kind: 'late', ids: [] }); late++;
         G.Shop.leave(sp); sp.seat = -1; sp.look.mood = 'sad'; sp.say = { text: 'Chưa xong à... mai mình quay lại lấy vậy.', until: G.time + 3 };
@@ -208,6 +214,7 @@
       if (G.suede) G.suede.addToDay(s, ds, r);
       if (G.parts && s.showcase) G.parts.showcase(s, ds);
       else if (G.parts) ds.orders.forEach(o => { if (!o.returnKind && !o.sev) G.parts.enrich(o, r, s); });
+      G.restoreRedos(ds);
       // Restore only after generation so the existing item never gets new damage.
       for (const {o, sp, status} of parcels) {
         o.status = status;
@@ -217,6 +224,7 @@
         ds.sprites.push(sp);
         G.ui.toast('📦 Đơn #' + o.id + ' đang ở xưởng. ' + (status === 'ready' ? 'Tiếp tục đóng gói.' : 'Tiếp tục sửa tại bàn.'));
       }
+      G.createOnlineOrder(ds);
     };
     const shopUpd = G.Shop.update.bind(G.Shop);
     G.Shop.update = dt => { shopUpd(dt); const ds = G.dayState; if (!ds) return; clockWarn(ds); if (ds.clock >= 18 && G.fade.dir !== 1 && !ds.closed && !G.dialog.isOpen) closeShop(ds); };
