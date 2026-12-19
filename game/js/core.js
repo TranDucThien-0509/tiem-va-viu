@@ -269,7 +269,9 @@
     if (s.enter) s.enter(args || {});
   };
   G.fade = { a: 0, dir: 0, cb: null };
-  G.transition = cb => { if (G.fade.dir) return; G.fade.dir = 1; G.fade.cb = cb; };
+  // A visible button can be clicked while the new scene is fading in.
+  // Only reject a transition if another scene change is still pending.
+  G.transition = cb => { if (G.fade.dir === 1) return; G.fade.dir = 1; G.fade.cb = cb; };
   let last = performance.now();
   function frame(t) {
     const dt = Math.min(0.05, (t - last) / 1000); last = t; G.time += dt;
