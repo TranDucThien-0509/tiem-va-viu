@@ -206,6 +206,18 @@
     clear() { uiScene.innerHTML = ''; },
     el(html) { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; },
     add(html) { const e = G.ui.el(html); uiScene.appendChild(e); return e; },
+    laptop(inner, url) {
+      let card = modal.querySelector('.card.laptop');
+      if (!card) {
+        card = G.ui.modal('<div class="lap"><div class="lap-screen"><div class="br-bar"><span class="br-dots"><i></i><i></i><i></i></span><span class="br-url"></span><button id="lClose" class="br-x" aria-label="Đóng">×</button></div><div class="br-page"></div></div><div class="lap-base"></div></div>', 'laptop');
+        card.querySelector('#lClose').onclick = () => G.ui.closeModal();
+      }
+      card.querySelector('.br-url').textContent = url;
+      const page = card.querySelector('.br-page');
+      page.innerHTML = inner;
+      page.scrollTop = 0;
+      return card;
+    },
     modal(html, cls = '') { modal.innerHTML = `<div class="card ${cls}">${html}</div>`; modal.classList.add('show'); return modal.firstElementChild; },
     closeModal() { modal.classList.remove('show'); modal.innerHTML = ''; },
     get modalOpen() { return modal.classList.contains('show'); },

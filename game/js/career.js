@@ -147,10 +147,12 @@
   }
   C.drawBenchClock = c => {
     const ds = G.dayState; if (!ds) return;
-    const late = ds.clock >= 17, txt = C.fmtClock(ds.clock);
-    c.save(); c.fillStyle = late ? 'rgba(201,71,58,.92)' : 'rgba(251,244,230,.92)'; A.rr(c, 14, 676, 150, 30, 15); c.fill();
+    const o = G.Bench.order;
+    const parcel = o?.courier;
+    const late = ds.clock >= 17 || (parcel && o.warned), txt = C.fmtClock(ds.clock);
+    c.save(); c.fillStyle = late ? 'rgba(201,71,58,.92)' : 'rgba(251,244,230,.92)'; A.rr(c, 14, 676, parcel ? 210 : 150, 30, 15); c.fill();
     c.fillStyle = late ? '#fff' : '#3b2a1e'; c.font = `800 14px ${G.FONT}`; c.textAlign = 'left'; c.textBaseline = 'middle';
-    c.fillText('🕐 ' + txt, 26, 691); c.font = `600 10px ${G.FONT}`; c.fillText('· đóng 18:00', 92, 692); c.restore();
+    c.fillText('🕐 ' + txt, 26, 691); c.font = `600 10px ${G.FONT}`; c.fillText(parcel ? '· Hạn ' + G.parcelDueText(o) : '· đóng 18:00', 92, 692); c.restore();
   };
 
   // ---------- 8. delayed consequences + reactions at pickup ----------
@@ -193,6 +195,8 @@
     G.startDay = () => {
       const s = G.state; s.xp = s.xp || 0; s.cards = s.cards || [];
       applyGrowth();
+      const parcels = G.carry.filter(c => c.kind === 'parcel');
+      G.carry = G.carry.filter(c => c.kind !== 'parcel');
       baseStart();
       const ds = G.dayState, r = G.rng(s.day * 104729 + 7), l = C.level();
       growOrders(ds, r);
@@ -204,11 +208,20 @@
       if (G.suede) G.suede.addToDay(s, ds, r);
       if (G.parts && s.showcase) G.parts.showcase(s, ds);
       else if (G.parts) ds.orders.forEach(o => { if (!o.returnKind && !o.sev) G.parts.enrich(o, r, s); });
+      // Restore only after generation so the existing item never gets new damage.
+      for (const {o, sp, status} of parcels) {
+        o.status = status;
+        o.overnight = true;
+        ds.orders.unshift(o);
+        ds.next++;
+        ds.sprites.push(sp);
+        G.ui.toast('📦 Đơn #' + o.id + ' đang ở xưởng. ' + (status === 'ready' ? 'Tiếp tục đóng gói.' : 'Tiếp tục sửa tại bàn.'));
+      }
     };
     const shopUpd = G.Shop.update.bind(G.Shop);
-    G.Shop.update = dt => { shopUpd(dt); const ds = G.dayState; if (!ds) return; clockWarn(ds); if (ds.clock >= 18 && !ds.closed && !G.dialog.isOpen) closeShop(ds); };
+    G.Shop.update = dt => { shopUpd(dt); const ds = G.dayState; if (!ds) return; clockWarn(ds); if (ds.clock >= 18 && G.fade.dir !== 1 && !ds.closed && !G.dialog.isOpen) closeShop(ds); };
     const benchUpd = G.Bench.update.bind(G.Bench);
-    G.Bench.update = dt => { benchUpd(dt); clockWarn(G.dayState); };
+    G.Bench.update = dt => { benchUpd(dt); G.checkParcel(G.dayState); clockWarn(G.dayState); };
     const benchDraw = G.Bench.draw.bind(G.Bench);
     G.Bench.draw = c => { benchDraw(c); G.base(); C.drawBenchClock(c); };
   };

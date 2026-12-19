@@ -75,9 +75,6 @@
 
   // ---------- UI ----------
   let st = { q: '', results: null, art: null };
-  function chrome(inner, url) {
-    return `<div class="lap"><div class="lap-screen"><div class="br-bar"><span class="br-dots"><i></i><i></i><i></i></span><span class="br-url">${url}</span><button id="sClose" class="br-x">×</button></div><div class="br-page">${inner}</div></div><div class="lap-base"></div></div>`;
-  }
   const logo = big => `<div class="tn-logo ${big ? 'big' : ''}"><span class="tn-mag"></span><b class="tn-a">Tìm</b><b class="tn-b">Nhanh</b></div>`;
   const box = q => `<form class="tn-form" id="sForm"><input id="sQ" autocomplete="off" placeholder="Gõ điều bạn muốn tìm..." value="${(q || '').replace(/"/g, '&quot;')}"><button class="primary">Tìm</button></form>`;
   function render() {
@@ -91,8 +88,7 @@
     } else {
       inner = `<div class="tn-home">${logo(true)}${box('')}<div class="tn-sugg"><small>Gợi ý cho đơn đang làm</small>${suggestions().map(s => `<a class="tn-chip" data-q="${s}">${s}</a>`).join('')}</div></div>`;
     }
-    const m = G.ui.modal(chrome(inner, url), 'laptop');
-    m.querySelector('#sClose').onclick = () => { G.ui.closeModal(); };
+    const m = G.ui.laptop(inner, url);
     const f = m.querySelector('#sForm'); if (f) f.onsubmit = e => { e.preventDefault(); go(m.querySelector('#sQ').value); };
     m.querySelectorAll('[data-q]').forEach(c => (c.onclick = () => go(c.dataset.q)));
     m.querySelectorAll('[data-a]').forEach(r => (r.onclick = () => openArt(ART[r.dataset.a])));

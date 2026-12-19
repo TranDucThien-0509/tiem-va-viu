@@ -192,7 +192,7 @@
       G.log('complete', { order: this.order.id, item: it.type, quality: q });
       G.sfx.success();
       const ba = this.order.before ? `<div class="ba"><figure><img src="${this.order.before}"><figcaption>Trước</figcaption></figure><figure><img src="${this.order.after}"><figcaption>Sau</figcaption></figure></div>` : '';
-      const m = G.ui.modal(`<h2>Đã sửa xong ${it.name.toLowerCase()}</h2>${ba}<div class="qbig ${q >= 80 ? 'good' : q >= 55 ? 'mid' : 'bad'}">${G.grade(q)}</div><ul class="qlist">${fz.map(z => `<li><span>${z.label}</span><b>${G.grade(z.quality)}</b></li>`).join('')}</ul>${procHtml}${orderHtml}<p class="muted">Gói hàng xong. Khách <b>${this.order.customer.name}</b> sẽ ra quầy nhận đồ.</p><div class="row"><button class="primary" id="cOk">Về cửa hàng</button></div>`);
+      const m = G.ui.modal(`<h2>Đã sửa xong ${it.name.toLowerCase()}</h2>${ba}<div class="qbig ${q >= 80 ? 'good' : q >= 55 ? 'mid' : 'bad'}">${G.grade(q)}</div><ul class="qlist">${fz.map(z => `<li><span>${z.label}</span><b>${G.grade(z.quality)}</b></li>`).join('')}</ul>${procHtml}${orderHtml}<p class="muted">${this.order.courier ? 'Về cửa hàng, bấm <b>Đóng gói</b> rồi gọi shipper đến lấy.' : 'Khách sẽ ra quầy nhận đồ.'}</p><div class="row"><button class="primary" id="cOk">Về cửa hàng</button></div>`);
       m.querySelector('#cOk').onclick = () => { G.ui.closeModal(); G.transition(() => G.setScene(G.Shop)); };
     },
     // ---------- 5. diagnosis: magnifier + flashlight ----------
