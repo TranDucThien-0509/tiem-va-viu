@@ -17,7 +17,8 @@
     for (let k = 0; creases.length < 70 && k < 2000; k++) {
       const x = 60 + r() * 640, y = 80 + r() * 410;
       if (!tmp.isPointInPath(shape, x, y)) continue;
-      const a = -1.2 + r() * 2.4, L = 22 + r() * 34;
+      const a = -1.2 + r() * 2.4, L = 22 + r() * 34, ex = Math.cos(a) * (L / 2 + 5), ey = Math.sin(a) * (L / 2 + 5);
+      if (!tmp.isPointInPath(shape, x - ex, y - ey) || !tmp.isPointInPath(shape, x + ex, y + ey)) continue; // fully inside: no costly clipping needed
       creases.push({ x, y, a, L, bend: (r() - 0.5) * 14, w: 0.7 + r() * 0.3 });
     }
     return { id: 'iron', type: 'iron', task: 'iron', step: 4, label: 'Áo nhăn nhúm', creases, scorch: [], bbox: { x: 50, y: 60, w: 660, h: 440 }, pin: { x: 600, y: 300 }, done: false, quality: 0 };
@@ -25,12 +26,17 @@
   const flat = z => 1 - z.creases.reduce((a, c) => a + c.w, 0) / z.creases.length;
   J.flat = flat;
 
+  const creaseCache = {};
   const baseDraw = G.drawZones;
   G.drawZones = (c, it) => {
     baseDraw(c, it);
     for (const z of it.zones) {
       if (z.type !== 'iron') continue;
-      c.save(); c.clip(shape); c.lineCap = 'round';
+      c.save(); c.lineCap = 'round';
+      // redrawn only when the iron has changed something
+      const sum = z.creases.reduce((a, k) => a + k.w, 0), live = c; let cr = creaseCache;
+      if (cr.z !== z || cr.sum !== sum) {
+        cr.cv ||= A.makeCanvas(760 * 2, 520 * 2); c = cr.cv.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, 1520, 1040); c.setTransform(2, 0, 0, 2, 0, 0); c.lineCap = 'round'; cr.z = z; cr.sum = sum;
       for (const k of z.creases) {
         if (k.w < 0.03) continue;
         const dx = Math.cos(k.a) * k.L / 2, dy = Math.sin(k.a) * k.L / 2, nx = -Math.sin(k.a) * k.bend, ny = Math.cos(k.a) * k.bend;
@@ -38,6 +44,8 @@
         c.strokeStyle = `rgba(0,0,0,${0.32 * k.w})`; c.lineWidth = 3.4; c.stroke();
         c.translate(1.6, -1.6); c.strokeStyle = `rgba(255,255,255,${0.16 * k.w})`; c.lineWidth = 2; c.stroke(); c.translate(-1.6, 1.6);
       }
+      }
+      c = live; if (sum > 0.03) c.drawImage(cr.cv, 0, 0, 760, 520);
       for (const s of z.scorch) { const g = c.createRadialGradient(s.x, s.y, 2, s.x, s.y, 26); g.addColorStop(0, 'rgba(70,35,10,.7)'); g.addColorStop(1, 'rgba(70,35,10,0)'); c.fillStyle = g; c.beginPath(); c.ellipse(s.x, s.y, 30, 20, s.a, 0, 7); c.fill(); }
       c.restore();
     }

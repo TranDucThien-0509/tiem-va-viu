@@ -58,12 +58,13 @@
       c.drawImage(this.wood, 0, 0);
       this.items.forEach((o, i) => {
         c.save(); c.translate(o.x, o.y + Math.sin(G.time * 0.8 + i) * 4); c.rotate(o.r); c.scale(o.s, o.s); c.translate(-380, -260);
-        G.ITEMS[o.type].draw(c, o.inst); c.restore();
+        if (!o.pic) { o.pic = A.makeCanvas(900, 660); const x = o.pic.getContext('2d'); x.scale(1, 1); x.translate(70, 70); G.ITEMS[o.type].draw(x, o.inst); }
+        c.drawImage(o.pic, -70, -70); c.restore();
       });
       // spools & scissors decor
       [['#c9573f', 160, 140], ['#2f62b8', 230, 120], ['#e8b93c', 196, 190]].forEach(([col, x, y]) => { c.fillStyle = '#d7b98d'; A.circle(c, x, y, 30); c.fill(); c.fillStyle = col; A.circle(c, x, y, 24); c.fill(); c.fillStyle = '#a8865a'; A.circle(c, x, y, 8); c.fill(); });
-      const vg = c.createRadialGradient(640, 360, 120, 640, 360, 780); vg.addColorStop(0, 'rgba(20,10,4,.35)'); vg.addColorStop(1, 'rgba(20,10,4,.78)');
-      c.fillStyle = vg; c.fillRect(0, 0, G.W, G.H);
+      if (!this.vig) { this.vig = A.makeCanvas(640, 360); const v = this.vig.getContext('2d'), vg = v.createRadialGradient(320, 180, 60, 320, 180, 390); vg.addColorStop(0, 'rgba(20,10,4,.35)'); vg.addColorStop(1, 'rgba(20,10,4,.78)'); v.fillStyle = vg; v.fillRect(0, 0, 640, 360); }
+      c.drawImage(this.vig, 0, 0, G.W, G.H);
     },
   });
 
