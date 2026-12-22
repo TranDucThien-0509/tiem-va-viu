@@ -72,7 +72,7 @@
   // ---------- canvas ----------
   const stage = document.getElementById('stage');
   const canvas = (G.canvas = document.getElementById('game'));
-  const ctx = (G.ctx = canvas.getContext('2d'));
+  const ctx = (G.ctx = canvas.getContext('2d', { alpha: false }));
   G.pix = 1; G.quality = 1;
   function fit() {
     const s = Math.min(window.innerWidth / G.W, window.innerHeight / G.H);
@@ -238,7 +238,11 @@
     if (slow > 70 && G.quality > 0.55) { G.quality = Math.max(0.55, G.quality - 0.2); fit(); }
     slow = seen = 0;
   }
+  let shown = 0, shownPix = 0;
   function tick(dt) {
+    // behind an open window the scene is blurred out of attention anyway: 12 pictures a second are enough
+    if (G.ui.modalOpen && !G.fade.dir && G.scene && G.scene.update && shownPix === G.pix && G.time - shown < 0.08) { G.scene.update(dt); return; }
+    shown = G.time; shownPix = G.pix;
     G.base(); ctx.clearRect(0, 0, G.W, G.H);
     if (G.scene) { if (G.scene.update) G.scene.update(dt); G.base(); G.scene.draw(ctx); }
     const F = G.fade;

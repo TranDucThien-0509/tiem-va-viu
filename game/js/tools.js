@@ -280,8 +280,14 @@
       tr.lx = p.x; tr.press += ((b.ptrDown ? 1 : 0) - tr.press) * 0.35;
       const s = 1.35 - 0.08 * tr.press;
       c.save(); c.translate(p.x, p.y - 5 * (1 - tr.press)); c.rotate(tr.sway); c.scale(s, s);
-      c.shadowColor = 'rgba(20,10,5,.38)'; c.shadowBlur = 6; c.shadowOffsetX = 4 + 6 * (1 - tr.press); c.shadowOffsetY = 6 + 8 * (1 - tr.press);
-      i.art(c); c.restore();
+      // the tool with its soft shadow is one small picture, refreshed a few times a second (paint colour, vibrating brush)
+      const res = 1.35 * G.pix; let sp = tr.sp;
+      if (!sp || sp.k !== i.k || sp.res !== res || G.time - sp.t > 0.15) {
+        if (!sp || sp.res !== res) sp = tr.sp = { cv: G.art.makeCanvas(Math.ceil(260 * res), Math.ceil(240 * res)), res };
+        const x = sp.cv.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, sp.cv.width, sp.cv.height); x.setTransform(res, 0, 0, res, 130 * res, 150 * res);
+        x.save(); x.shadowColor = 'rgba(20,10,5,.38)'; x.shadowBlur = 6; x.shadowOffsetX = 7; x.shadowOffsetY = 10; i.art(x); x.restore(); sp.k = i.k; sp.t = G.time;
+      }
+      c.drawImage(sp.cv, -130, -150, 260, 240); c.restore();
     };
     return tr;
   };

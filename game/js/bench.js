@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const A = G.art, ST = G.ST;
-  let woodCanvas = null, worldCanvas = null; const still = {};
+  let woodCanvas = null, worldCanvas = null; const still = {}, moving = {}, glow = {};
   // quality is shown as a word, never a number
   G.grade = q => (q >= 90 ? 'Xuất sắc' : q >= 75 ? 'Tốt' : q >= 55 ? 'Tạm được' : 'Chưa đạt');
 
@@ -104,10 +104,17 @@
 
   // ---------- scene ----------
   const B = (G.Bench = {
+    // the big table picture is prepared ahead of time (on the menu), so the first visit to the bench does not stutter
+    warm() {
+      if (worldCanvas) return;
+      woodCanvas = A.wood(2800, 1100, { plank: 160, base: '#7d5333', seed: 21 });
+      worldCanvas = A.makeCanvas(woodCanvas.width, woodCanvas.height); const w = worldCanvas.getContext('2d'); w.drawImage(woodCanvas, 0, 0); drawMat(w); drawPaletteStation(w, null); drawBrush(w); drawPrinter(w, null, 'static'); drawDecor(w);
+      woodCanvas = null; // no longer needed: frees about 12 MB
+      G.base(); G.ctx.drawImage(worldCanvas, 0, 0, 1, 1); // hand it to the graphics card now
+    },
     enter({ order }) {
       this.order = order; this.inst = order.inst; this.task = null; this.parts = []; this.ptr = { x: 0, y: 0 }; this.ptrDown = false; this.ptrSpeed = 0;
       this.cam = { x: 1200, y: 560, z: 0.55, r: -0.08 }; this.camTo = null; this.hover = -1; this.printHead = null; this.tubeSqueeze = null; this.lastPtr = null;
-      if (!woodCanvas) woodCanvas = A.wood(2800, 1100, { plank: 160, base: '#7d5333', seed: 21 });
       G.hud.show(true);
       this.moveCam(ST.overview, 0.7);
       this.sheet();
@@ -347,9 +354,13 @@
       c.fillStyle = '#1c130d'; c.fillRect(0, 0, G.W, G.H);
       const cam = this.cam, view = x => { x.translate(640, 360); x.scale(cam.z, cam.z); x.rotate(cam.r); x.translate(-cam.x, -cam.y); };
       // everything that never moves is baked once into one picture (shadows are costly to redraw every frame)
-      if (!worldCanvas) { worldCanvas = A.makeCanvas(woodCanvas.width, woodCanvas.height); const w = worldCanvas.getContext('2d'); w.drawImage(woodCanvas, 0, 0); drawMat(w); drawPaletteStation(w, null); drawBrush(w); drawPrinter(w, null, 'static'); drawDecor(w); }
+      if (!worldCanvas) this.warm();
       const scene = x => { x.save(); view(x); x.drawImage(worldCanvas, 0, 0); x.translate(this.inst.ox, this.inst.oy); G.ITEMS[this.inst.type].draw(x, this.inst); x.restore(); };
-      if (this.camTo) scene(c);
+      if (this.camTo) {
+        const I = this.inst, sole = I.zones.find(q => q.id === 'sole'), prep = I.zones.find(q => q.id === 'prep'), sig = [this.order.id, I.type, I.color, sole ? sole.open : 0, prep ? prep.treeIn : 0].join();
+        if (moving.sig !== sig || moving.inst !== I) { moving.cv ||= A.makeCanvas(1720, 1240); const x = moving.cv.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, 1720, 1240); x.setTransform(2, 0, 0, 2, 100, 100); G.ITEMS[I.type].draw(x, I); moving.sig = sig; moving.inst = I; }
+        c.save(); view(c); c.drawImage(worldCanvas, 0, 0); c.drawImage(moving.cv, I.ox - 50, I.oy - 50, 860, 620); c.restore();
+      }
       else {
         // table + item only change when the camera or the item itself changes; the damage and tools are drawn live on top
         const I = this.inst, zz = id => I.zones.find(q => q.id === id), sole = zz('sole'), prep = zz('prep');
@@ -375,6 +386,9 @@
         else if (p.kind === 'ring') { c.strokeStyle = G.rgba(p.col, a); c.lineWidth = 1.2; A.circle(c, p.x, p.y, p.r * (1.8 - a)); c.stroke(); }
         else { c.fillStyle = G.rgba(p.col, a); A.circle(c, p.x, p.y, p.r); c.fill(); }
       }
+      c.restore();
+      const light = c => {
+      c.save(); view(c);
       // warm lamp light
       const lg = c.createRadialGradient(1200, 520, 100, 1200, 520, 900); lg.addColorStop(0, 'rgba(255,214,150,.10)'); lg.addColorStop(1, 'rgba(0,0,0,.28)');
       c.fillStyle = lg; c.fillRect(-200, -200, 2800, 1500);
@@ -384,6 +398,13 @@
       const vg = c.createRadialGradient(640, 360, 260 - vz * 60, 640, 360, 760);
       vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, `rgba(10,6,3,${0.45 + vz * 0.3})`);
       c.fillStyle = vg; c.fillRect(0, 0, G.W, G.H);
+      };
+      if (this.camTo) light(c);
+      else {
+        const sig = [cam.x, cam.y, cam.z, cam.r].join();
+        if (glow.sig !== sig) { glow.cv ||= A.makeCanvas(640, 360); const x = glow.cv.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, 640, 360); x.setTransform(0.5, 0, 0, 0.5, 0, 0); light(x); glow.sig = sig; }
+        c.drawImage(glow.cv, 0, 0, G.W, G.H);
+      }
       // pins
       if (!this.task && !this.camTo) {
         // bigger pins with a pulsing halo; every open job gets a label, placed so labels do not overlap
@@ -397,8 +418,8 @@
           c.fillStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.ellipse(0, 2, 8, 3.5, 0, 0, 7); c.fill();
           if (!z.done) { const ph = (G.time * 0.9 + n * 0.23) % 1; c.strokeStyle = G.rgba(col, 0.55 * (1 - ph)); c.lineWidth = 3; A.circle(c, 0, -34 + bob, 20 + ph * 14); c.stroke(); }
           c.translate(0, bob);
-          c.shadowColor = 'rgba(0,0,0,.45)'; c.shadowBlur = 10; c.shadowOffsetY = 3;
-          c.fillStyle = '#fffaf0'; c.beginPath(); c.moveTo(0, 0); c.lineTo(-10, -22); c.arc(0, -34, 20, Math.PI * 0.78, Math.PI * 2.22); c.closePath(); c.fill(); c.shadowColor = 'transparent';
+          c.fillStyle = 'rgba(0,0,0,.13)'; for (const g of [6, 3]) { c.beginPath(); c.arc(0, -31, 20 + g, 0, 7); c.fill(); }
+          c.fillStyle = '#fffaf0'; c.beginPath(); c.moveTo(0, 0); c.lineTo(-10, -22); c.arc(0, -34, 20, Math.PI * 0.78, Math.PI * 2.22); c.closePath(); c.fill();
           c.strokeStyle = 'rgba(59,42,30,.25)'; c.lineWidth = 1.5; c.stroke();
           c.fillStyle = col; A.circle(c, 0, -34, 16); c.fill();
           A.icon(c, z.done ? 'check' : z.task, 0, -34, 0.95, '#fff');

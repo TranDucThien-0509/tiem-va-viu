@@ -71,5 +71,6 @@
   // boot
   G.setScene(Menu);
   G.start();
+  setTimeout(() => G.Bench.warm(), 500);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => {});
 })();

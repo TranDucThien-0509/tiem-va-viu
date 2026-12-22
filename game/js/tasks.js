@@ -17,7 +17,7 @@
   const ST = G.ST;
   const ring = (c, x, y, r, col, w, t) => { const p = 1 + Math.sin(t * 6) * 0.15; c.strokeStyle = col; c.lineWidth = w; A.circle(c, x, y, r * p); c.stroke(); };
   const meter = (c, x, y, w, label, v, col = '#3f9a5b') => {
-    c.save(); c.fillStyle = 'rgba(251,244,230,.94)'; c.shadowColor = 'rgba(0,0,0,.3)'; c.shadowBlur = 10; A.rr(c, x, y, w, 50, 12); c.fill(); c.shadowColor = 'transparent';
+    c.save(); c.fillStyle = 'rgba(0,0,0,.1)'; for (const g of [5, 3, 1]) { A.rr(c, x - g, y - g + 2, w + g * 2, 50 + g * 2, 12 + g); c.fill(); } c.fillStyle = '#fbf4e6'; A.rr(c, x, y, w, 50, 12); c.fill();
     c.fillStyle = '#3b2a1e'; c.font = `600 13px ${G.FONT}`; c.textBaseline = 'top'; c.fillText(label, x + 14, y + 8);
     c.fillStyle = 'rgba(0,0,0,.12)'; A.rr(c, x + 14, y + 30, w - 28, 9, 5); c.fill();
     c.fillStyle = col; A.rr(c, x + 14, y + 30, Math.max(9, (w - 28) * G.clamp(v, 0, 1)), 9, 5); c.fill(); c.restore();

@@ -86,7 +86,7 @@ button.wide { width: 100%; margin-top: 12px; }
 .readout { font-family: "Consolas", monospace; background: #1f2a2a; color: #9ff0d4; padding: 6px 12px; border-radius: 8px; font-size: 18px; font-weight: 700; min-width: 110px; text-align: center; }
 
 /* modal */
-#modal { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(25,14,6,.55); backdrop-filter: blur(2px); z-index: 20; }
+#modal { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(25,14,6,.66); z-index: 20; }
 #modal.show { display: flex; animation: fadein .18s; }
 #modal .card { background: var(--paper); border-radius: 20px; padding: 24px 26px; width: 480px; max-height: 660px; overflow: auto; box-shadow: 0 30px 70px rgba(10,5,2,.6); animation: pop .22s cubic-bezier(.2,1.4,.4,1); }
 #modal .card.wide { width: 620px; }
