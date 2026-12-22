@@ -164,7 +164,8 @@ button.wide { width: 100%; margin-top: 12px; }
 
 /* dialogue (Good Pizza style) */
 #dialog { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); width: 980px; display: none; gap: 14px; align-items: flex-end; z-index: 18; }
-#dialog.show { display: flex; animation: tin .2s ease-out; }
+#dialog.show { display: flex; animation: dlgin .2s ease-out; }
+@keyframes dlgin { from { opacity: 0; transform: translate(-50%, 14px); } }
 .dlg-por .portrait { width: 150px; height: 164px; border-radius: 18px; border: 4px solid var(--paper); box-shadow: 0 10px 26px rgba(0,0,0,.4); }
 .dlg-box { flex: 1; background: var(--paper); border-radius: 18px; padding: 14px 20px 14px; box-shadow: 0 14px 36px rgba(20,10,4,.5); border: 1px solid rgba(120,80,40,.2); position: relative; }
 .dlg-name { position: absolute; top: -16px; left: 18px; background: var(--ink); color: #fbe6bf; font-weight: 800; padding: 4px 14px; border-radius: 999px; font-size: 15px; }
