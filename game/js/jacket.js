@@ -46,7 +46,7 @@
   // ===== STEP 4. IRON: glide the hot iron over the jacket; don't park it in one spot =====
   T.iron = (b, z) => {
     const t = { last: null, still: 0, sT: 0, mT: 0, fin: false, burnWarn: false, burned: false };
-    function finish() { if (t.fin) return; t.fin = true; const f = flat(z); b.finishTask(f * 100 - z.scorch.length * 25, `Phẳng ${Math.round(f * 100)}%${z.scorch.length ? `, ${z.scorch.length} vết cháy sém` : ''}.`); }
+    function finish() { if (t.fin) return; t.fin = true; const f = flat(z); if (f >= 0.95) z.creases.forEach(k => (k.w = 0)); b.finishTask(f * 100 - z.scorch.length * 25, `Phẳng ${Math.round(f * 100)}%${z.scorch.length ? `, ${z.scorch.length} vết cháy sém` : ''}.`); }
     const tr = G.mkTray(b, () => [{ k: 'iron', name: 'Bàn là hơi nước', sub: 'kéo trượt đều tay', icon: J.ironArt, art: J.ironArt }],
       { right: () => '<button class="primary" id="iDone">Xong</button>', after: el => (el.querySelector('#iDone').onclick = finish) });
     function glide(a, w) {

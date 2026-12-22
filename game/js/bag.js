@@ -20,7 +20,7 @@
     for (const z of it.zones) {
       if (z.type !== 'clasp') continue;
       c.save(); A.rr(c, CL.x, CL.y, CL.w, CL.h, 8); c.clip();
-      for (const q of z.cells) if (q.k > 0.02) { c.fillStyle = `rgba(52,58,36,${Math.min(0.92, q.k * 0.9)})`; c.fillRect(q.x, q.y, 4, 4); }
+      A.softCells(c, z.cells, 4, q => q.k > 0.02 ? [52, 58, 36, Math.min(0.92, q.k * 0.9)] : null);
       const s = shine(z);
       if (s > 0.5) { // fresh brass gleam
         const ph = (G.time * 0.6) % 1.6, gx = CL.x - 20 + ph * (CL.w + 40);
@@ -34,7 +34,7 @@
   // ===== STEP 4. POLISH: brass cream on a cloth, rub the clasp until it glows =====
   T.polish = (b, z) => {
     const t = { last: null, sT: 0, mT: 0, fin: false, used: false, spT: 0 };
-    function finish() { if (t.fin) return; t.fin = true; const s = shine(z); b.finishTask(s * 100, `Khóa sáng bóng ${Math.round(s * 100)}%.`); }
+    function finish() { if (t.fin) return; t.fin = true; const s = shine(z); if (s >= 0.95) z.cells.forEach(q => (q.k = 0)); b.finishTask(s * 100, `Khóa sáng bóng ${Math.round(s * 100)}%.`); }
     const tr = G.mkTray(b, () => [{ k: 'cloth', name: 'Khăn + kem đánh đồng', sub: 'chà cho sáng', art: c => G.TOOLART.cloth(c, '#e8d9a8') }],
       { right: () => '<button class="primary" id="pDone">Xong</button>', after: el => (el.querySelector('#pDone').onclick = finish) });
     function rub(a, w) {

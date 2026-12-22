@@ -231,7 +231,7 @@
 
   // small wooden clack / soft thud
   function snd(f, dur, vol, type) {
-    const a = G.audio; if (!a || !a.on || !a.ctx || !a.master) return;
+    const a = G.audio; if (!a || !a.on || !a.ctx || !a.master) return; vol *= 1.8;
     const t = a.ctx.currentTime, o = a.ctx.createOscillator(), g = a.ctx.createGain();
     o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 0.6, t + dur);
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
@@ -255,6 +255,13 @@
           else { if (opt.onPick && opt.onPick(i.k) === false) return; tr.held = i.k; G.toolSnd.pick(); }
           tr.render();
         };
+        // empty supply: the slot becomes an express order button
+        const st = btn.querySelector('[data-stock]');
+        if (st && G.stock(st.dataset.stock) <= 0) {
+          const coming = G.supply.coming(st.dataset.stock);
+          btn.disabled = false; btn.classList.add('empty'); st.textContent = coming ? 'Đang giao...' : 'Hết · đặt gấp';
+          btn.onclick = () => G.supply.rush(st.dataset.stock);
+        }
       });
       if (opt.after) opt.after(el);
       return el;

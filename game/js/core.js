@@ -73,13 +73,13 @@
   const stage = document.getElementById('stage');
   const canvas = (G.canvas = document.getElementById('game'));
   const ctx = (G.ctx = canvas.getContext('2d'));
-  G.pix = 1;
+  G.pix = 1; G.quality = 1;
   function fit() {
     const s = Math.min(window.innerWidth / G.W, window.innerHeight / G.H);
     G.scale = s;
     stage.style.transform = `translate(-50%,-50%) scale(${s})`;
     const dpr = window.devicePixelRatio || 1;
-    G.pix = Math.min(2.5, Math.max(1, s * dpr));
+    G.pix = Math.max(0.6, Math.min(1.75, Math.max(1, s * dpr)) * G.quality);
     canvas.width = Math.round(G.W * G.pix);
     canvas.height = Math.round(G.H * G.pix);
   }
@@ -105,57 +105,6 @@
   canvas.addEventListener('pointerup', up);
   canvas.addEventListener('pointercancel', up);
   canvas.addEventListener('contextmenu', e => e.preventDefault());
-
-  // ---------- audio (synth) ----------
-  const AU = (G.audio = { ctx: null, on: localStorage.getItem('tvv_sound') !== '0', master: null, noise: null });
-  AU.unlock = () => { getAC(); if (G.music) G.music.start(); };
-  function getAC() {
-    if (!AU.on) return null;
-    if (!AU.ctx) {
-      const C = window.AudioContext || window.webkitAudioContext; if (!C) return null;
-      const a = (AU.ctx = new C());
-      AU.master = a.createGain(); AU.master.gain.value = 0.55; AU.master.connect(a.destination);
-      const len = a.sampleRate; const b = a.createBuffer(1, len, a.sampleRate); const d = b.getChannelData(0);
-      for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
-      AU.noise = b;
-    }
-    if (AU.ctx.state === 'suspended') AU.ctx.resume();
-    return AU.ctx;
-  }
-  function tone(f, dur, type = 'sine', vol = 0.2, when = 0, slide = null) {
-    const a = getAC(); if (!a) return;
-    const t = a.currentTime + when, o = a.createOscillator(), g = a.createGain();
-    o.type = type; o.frequency.setValueAtTime(f, t);
-    if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + dur);
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g); g.connect(AU.master); o.start(t); o.stop(t + dur + 0.05);
-  }
-  function noise(dur, vol = 0.2, freq = 2000, type = 'bandpass', when = 0, q = 1) {
-    const a = getAC(); if (!a) return;
-    const t = a.currentTime + when, s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
-    s.buffer = AU.noise; f.type = type; f.frequency.value = freq; f.Q.value = q;
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    s.connect(f); f.connect(g); g.connect(AU.master); s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.05);
-  }
-  G.sfx = {
-    click() { tone(880, 0.06, 'triangle', 0.1); },
-    bell() { tone(1318, 1.0, 'sine', 0.14); tone(1760, 0.9, 'sine', 0.09, 0.13); },
-    cash() { [1046, 1318, 1568, 2093].forEach((f, i) => tone(f, 0.25, 'triangle', 0.11, i * 0.06)); noise(0.12, 0.08, 6000, 'highpass'); },
-    stitch() { tone(520 + Math.random() * 120, 0.05, 'square', 0.04); noise(0.04, 0.07, 4000); },
-    snap() { noise(0.25, 0.25, 1500); tone(320, 0.2, 'sawtooth', 0.07, 0, 80); },
-    scrub(v) { noise(0.09, 0.04 + 0.12 * v, 2200 + Math.random() * 1800, 'bandpass', 0, 0.8); },
-    drop() { tone(520, 0.14, 'sine', 0.12, 0, 1150); },
-    squeeze() { noise(0.25, 0.1, 450, 'lowpass'); },
-    pop() { tone(420, 0.09, 'sine', 0.14, 0, 900); },
-    success() { [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.32, 'triangle', 0.12, i * 0.09)); },
-    fail() { tone(300, 0.25, 'triangle', 0.12, 0, 190); },
-    whoosh() { noise(0.45, 0.06, 700, 'bandpass', 0, 0.6); },
-    step() { noise(0.05, 0.04, 260, 'lowpass'); },
-    printer() { tone(200 + Math.random() * 90, 0.08, 'square', 0.02); },
-    paint() { noise(0.1, 0.05, 900, 'lowpass'); },
-    clack() { tone(180, 0.08, 'triangle', 0.12); noise(0.05, 0.08, 1200); },
-    blip(p = 1) { tone((260 + Math.random() * 120) * p, 0.05, 'square', 0.025); },
-  };
 
   // ---------- forms of address ----------
   // every customer always calls themself the same way (lines are written with "mình"/"tôi") and always calls the player "tiệm";
@@ -222,6 +171,7 @@
     closeModal() { modal.classList.remove('show'); modal.innerHTML = ''; },
     get modalOpen() { return modal.classList.contains('show'); },
     toast(msg, kind = '') {
+      while (toastEl.children.length > 2) toastEl.firstChild.remove(); // never a wall of messages
       const d = document.createElement('div'); d.className = 'toast ' + kind; d.innerHTML = msg; toastEl.appendChild(d);
       setTimeout(() => d.classList.add('out'), 2800); setTimeout(() => d.remove(), 3400);
     },
@@ -248,8 +198,8 @@
         <div class="chip"><span class="lbl">Ngày</span><b>${s.day}</b></div>
         <div class="chip"><span class="lbl">Tiền</span><b id="hudMoney">${G.money(s.money)}</b></div>
         <div class="chip"><span class="lbl">Uy tín</span><b class="stars">${stars}</b></div>${G.career ? G.career.chip() : ''}</div>
-        <div class="hud-r"><button class="chipbtn jour ${G.journal && G.journal.unread ? 'dot' : ''}" id="hJour">Nhật ký</button><button class="chipbtn" id="hSearch">Tra cứu</button><button class="chipbtn" id="hMus">${G.music.on ? 'Nhạc: Bật' : 'Nhạc: Tắt'}</button><button class="chipbtn" id="hSnd">${AU.on ? 'Âm thanh: Bật' : 'Âm thanh: Tắt'}</button><button class="chipbtn" id="hMenu">Menu</button></div>`;
-      hudEl.querySelector('#hSnd').onclick = () => { AU.on = !AU.on; localStorage.setItem('tvv_sound', AU.on ? '1' : '0'); if (!AU.on) { G.music.stop(); if (AU.ctx) AU.ctx.suspend(); } else { getAC(); G.music.start(); } G.hud.render(); };
+        <div class="hud-r"><button class="chipbtn jour ${G.journal && G.journal.unread ? 'unread' : ''}" id="hJour">Nhật ký</button><button class="chipbtn" id="hSearch">Tra cứu</button><button class="chipbtn" id="hMus">${G.music.on ? 'Nhạc: Bật' : 'Nhạc: Tắt'}</button><button class="chipbtn" id="hSnd">${G.audio.on ? 'Âm thanh: Bật' : 'Âm thanh: Tắt'}</button><button class="chipbtn" id="hMenu">Menu</button></div>`;
+      hudEl.querySelector('#hSnd').onclick = () => { const AU = G.audio; AU.on = !AU.on; localStorage.setItem('tvv_sound', AU.on ? '1' : '0'); if (!AU.on) { G.music.stop(); if (AU.ctx) AU.ctx.suspend(); } else { AU.get(); G.music.start(); } G.hud.render(); };
       hudEl.querySelector('#hJour').onclick = () => G.journal.open(0);
       hudEl.querySelector('#hSearch').onclick = () => G.search.open();
       hudEl.querySelector('#hMus').onclick = () => { G.music.on = !G.music.on; localStorage.setItem('tvv_music', G.music.on ? '1' : '0'); if (G.music.on) G.music.start(); else G.music.stop(); G.hud.render(); };
@@ -274,14 +224,27 @@
   G.transition = cb => { if (G.fade.dir === 1) return; G.fade.dir = 1; G.fade.cb = cb; };
   let last = performance.now();
   function frame(t) {
-    const dt = Math.min(0.05, (t - last) / 1000); last = t; G.time += dt;
+    requestAnimationFrame(frame); // first, so an error below costs one frame instead of freezing the game
+    const gap = t - last, dt = Math.min(0.05, gap / 1000); last = t; G.time += dt;
+    tuneQuality(gap);
+    try { tick(dt); } catch (e) { fit(); /* also resets a half-finished canvas state */ if (!frame.err) { frame.err = true; console.error(e); G.log('error', { note: String(e && e.message) }); } }
+  }
+  // slow machine: draw fewer pixels instead of dropping frames
+  let slow = 0, seen = 0;
+  function tuneQuality(gap) {
+    if (document.hidden || gap > 400) { slow = seen = 0; return; }
+    seen++; if (gap > 24) slow++;
+    if (seen < 150) return;
+    if (slow > 70 && G.quality > 0.55) { G.quality = Math.max(0.55, G.quality - 0.2); fit(); }
+    slow = seen = 0;
+  }
+  function tick(dt) {
     G.base(); ctx.clearRect(0, 0, G.W, G.H);
     if (G.scene) { if (G.scene.update) G.scene.update(dt); G.base(); G.scene.draw(ctx); }
     const F = G.fade;
     if (F.dir === 1) { F.a += dt * 4; if (F.a >= 1) { F.a = 1; const cb = F.cb; F.cb = null; F.dir = -1; if (cb) cb(); } }
     else if (F.dir === -1) { F.a -= dt * 3; if (F.a <= 0) { F.a = 0; F.dir = 0; } }
     if (F.a > 0) { G.base(); ctx.fillStyle = `rgba(26,17,10,${F.a})`; ctx.fillRect(0, 0, G.W, G.H); }
-    requestAnimationFrame(frame);
   }
   G.start = () => requestAnimationFrame(frame);
 
@@ -312,41 +275,13 @@
     return true;
   };
 
-  // ---------- background music (procedural lo-fi) ----------
-  const MU = (G.music = { on: localStorage.getItem('tvv_music') !== '0', timer: null, step: 0, next: 0, bus: null });
-  const CH = [[57, 60, 64, 67], [53, 57, 60, 64], [55, 59, 62, 65], [52, 55, 59, 62]];
-  const mf = m => 440 * Math.pow(2, (m - 69) / 12);
-  function mnote(m, t, dur, type, vol) {
-    const a = AU.ctx, o = a.createOscillator(), g = a.createGain(), f = a.createBiquadFilter();
-    o.type = type; o.frequency.value = mf(m); f.type = 'lowpass'; f.frequency.value = 1800;
-    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.04); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(f); f.connect(g); g.connect(MU.bus); o.start(t); o.stop(t + dur + 0.05);
-  }
-  function mhat(t, vol) {
-    const a = AU.ctx, s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
-    s.buffer = AU.noise; f.type = 'highpass'; f.frequency.value = 7000;
-    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
-    s.connect(f); f.connect(g); g.connect(MU.bus); s.start(t, Math.random() * 0.5); s.stop(t + 0.08);
-  }
-  function msched() {
-    const a = AU.ctx; if (!a || !AU.on || !MU.on) return;
-    while (MU.next < a.currentTime + 0.35) {
-      const s = MU.step, t = MU.next, ch = CH[Math.floor(s / 8) % 4], beat = s % 8;
-      if (beat === 0) { ch.forEach(n => mnote(n, t, 2.9, 'triangle', 0.035)); mnote(ch[0] - 12, t, 1.4, 'sine', 0.11); }
-      if (beat === 4) mnote(ch[0] - 12, t, 1.2, 'sine', 0.08);
-      if (beat % 2 === 1 && Math.random() < 0.55) mnote(ch[(beat * 3) % 4] + 12, t, 0.6, 'sine', 0.028);
-      if (beat % 2 === 0) mhat(t, beat % 4 === 2 ? 0.03 : 0.015);
-      MU.step++; MU.next += 0.375;
+  G.save = () => {
+    if (!G.state || G.state.demo) return;
+    try { localStorage.setItem('tvv_save', JSON.stringify(G.state)); }
+    catch (_) { // storage full: keep the money and stock, drop the bulky carried items
+      try { localStorage.removeItem('tvv_log'); localStorage.setItem('tvv_save', JSON.stringify({ ...G.state, carry: [] })); } catch (e) { console.error(e); }
     }
-  }
-  MU.start = () => {
-    if (MU.timer || !AU.on || !MU.on) return;
-    const a = getAC(); if (!a) return;
-    if (!MU.bus) { MU.bus = a.createGain(); MU.bus.gain.value = 0.5; MU.bus.connect(AU.master); }
-    MU.next = a.currentTime + 0.15; MU.timer = setInterval(msched, 100);
   };
-  MU.stop = () => { clearInterval(MU.timer); MU.timer = null; };
-  G.save = () => { if (G.state && !G.state.demo) localStorage.setItem('tvv_save', JSON.stringify(G.state)); };
   G.load = () => { try { const s = JSON.parse(localStorage.getItem('tvv_save')); if (s && s.money != null) { s.upg = s.upg || {}; s.tut = s.tut || {}; s.mem = s.mem || {}; return s; } } catch (_) {} return null; };
   G.has = k => !!(G.state && G.state.upg && G.state.upg[k]);
   G.tutorial = (key, msg) => { if (!G.state || G.state.tut[key]) return; G.state.tut[key] = 1; G.ui.toast(msg, 'tip'); };

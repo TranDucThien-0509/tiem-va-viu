@@ -18,6 +18,7 @@
     navy: { name: 'Xanh navy', hex: '#28406e' }, black: { name: 'Đen', hex: '#1d1d22' }, white: { name: 'Trắng', hex: '#efeae0' },
     blue: { name: 'Xanh dương', hex: '#5a7fb8' }, tan: { name: 'Nâu bò', hex: '#9a5a26' }, brown: { name: 'Nâu đậm', hex: '#5a3826' },
     red: { name: 'Đỏ rượu', hex: '#8e2f32' }, olive: { name: 'Xanh rêu', hex: '#7a8a3a' },
+    cream: { name: 'Kem', hex: '#d5bd97' }, pink: { name: 'Hồng', hex: '#cf9492' },
   };
   G.FILAMENTS = {
     black: { name: 'Đen', hex: '#232327' }, white: { name: 'Trắng', hex: '#ecebe6' }, brown: { name: 'Nâu', hex: '#6a4630' },
@@ -77,6 +78,7 @@
       paintCanvas: A.makeCanvas(Math.ceil(bbox.w * RES), Math.ceil(bbox.h * RES)), done: false, quality: 0,
     };
   }
+  G.reviveZone = z => { if (z.type === 'fade') { z.path = polyPath(z.poly); z.meshTmp = null; } return z; };
   function zButton(x, y, ref, target, label = 'Mất nút áo', part = 'nút') {
     return { id: 'button', type: 'button', task: 'print', label, part, x, y, ref, target, placed: false, sewn: false, printed: null, threadHex: null, stitchedHoles: 0, bbox: { x: x - 34, y: y - 34, w: 68, h: 68 }, done: false, quality: 0 };
   }
@@ -347,7 +349,7 @@
       return it;
     },
   };
-  G.ITEMS.jacket.base = 180000; G.ITEMS.sneaker.base = 220000; G.ITEMS.bag.base = 260000;
+  G.ITEMS.jacket.base = 80000; G.ITEMS.sneaker.base = 95000; G.ITEMS.bag.base = 105000; G.ITEMS.teddy.base = 70000;
   G.snapshot = it => {
     const c = A.makeCanvas(380, 260), x = c.getContext('2d');
     x.fillStyle = '#2f5d4c'; x.fillRect(0, 0, 380, 260);
@@ -397,14 +399,20 @@
   // fresh paint on a mesh sneaker: put the knit dots and the upper's top-to-bottom shading back over the painted pixels, so it doesn't look like a flat patch
   function drawMeshOnPaint(c, z) {
     const pc = z.paintCanvas, R = z.RES, bb = z.bbox;
-    if (!z.meshTmp) z.meshTmp = A.makeCanvas(pc.width, pc.height);
-    const x = z.meshTmp.getContext('2d');
+    if (!z.meshTmp || !z.meshTmp.getContext) z.meshTmp = A.makeCanvas(pc.width, pc.height);
+    const x = z.meshTmp.getContext('2d'), leather = z.tex === 'leather';
     x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, pc.width, pc.height);
     x.setTransform(R, 0, 0, R, -bb.x * R, -bb.y * R);
-    x.fillStyle = A.mesh('rgba(0,0,0,0)'); x.fillRect(bb.x, bb.y, bb.w, bb.h);
-    const ug = x.createLinearGradient(0, 110, 0, 390); ug.addColorStop(0, 'rgba(255,255,255,.12)'); ug.addColorStop(0.6, 'rgba(0,0,0,0)'); ug.addColorStop(1, 'rgba(0,0,0,.25)');
-    x.fillStyle = ug; x.fillRect(bb.x, bb.y, bb.w, bb.h);
-    toeCap(x); x.fillStyle = 'rgba(255,255,255,.1)'; x.fill();
+    x.fillStyle = leather ? A.leather('rgba(0,0,0,0)') : A.mesh('rgba(0,0,0,0)'); x.fillRect(bb.x, bb.y, bb.w, bb.h);
+    if (leather) { // same shading as the bag body
+      const bg = x.createLinearGradient(112, 0, 648, 0); bg.addColorStop(0, 'rgba(0,0,0,.32)'); bg.addColorStop(0.12, 'rgba(0,0,0,.02)'); bg.addColorStop(0.5, 'rgba(255,255,255,.07)'); bg.addColorStop(0.88, 'rgba(0,0,0,.02)'); bg.addColorStop(1, 'rgba(0,0,0,.32)'); x.fillStyle = bg; x.fillRect(bb.x, bb.y, bb.w, bb.h);
+      const bv = x.createLinearGradient(0, 300, 0, 492); bv.addColorStop(0, 'rgba(0,0,0,0)'); bv.addColorStop(1, 'rgba(0,0,0,.25)'); x.fillStyle = bv; x.fillRect(bb.x, bb.y, bb.w, bb.h);
+      const lt = 'rgba(255,240,214,.5)'; stitchLine(x, [[150, 470], [148, 480], [612, 480], [630, 466]], lt, 1.3, [4, 4]); stitchLine(x, [[608, 206], [634, 460]], lt, 1.3, [4, 4]);
+    } else {
+      const ug = x.createLinearGradient(0, 110, 0, 390); ug.addColorStop(0, 'rgba(255,255,255,.12)'); ug.addColorStop(0.6, 'rgba(0,0,0,0)'); ug.addColorStop(1, 'rgba(0,0,0,.25)');
+      x.fillStyle = ug; x.fillRect(bb.x, bb.y, bb.w, bb.h);
+      toeCap(x); x.fillStyle = 'rgba(255,255,255,.1)'; x.fill();
+    }
     x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'destination-in'; x.drawImage(pc, 0, 0);
     c.drawImage(z.meshTmp, bb.x, bb.y, bb.w, bb.h);
   }
@@ -415,7 +423,8 @@
     c.strokeStyle = 'rgba(255,255,255,.4)'; c.lineWidth = 1.1; c.lineCap = 'round';
     z.scratches.forEach(s => A.line(c, s[0], s[1], s[2], s[3]));
     c.drawImage(z.paintCanvas, z.bbox.x, z.bbox.y, z.bbox.w, z.bbox.h);
-    if (z.tex === 'mesh') drawMeshOnPaint(c, z);
+    if (z.tex === 'mesh' || z.tex === 'leather') drawMeshOnPaint(c, z);
+    if (z.tex === 'leather') { c.restore(); return; }
     c.globalCompositeOperation = 'multiply'; c.globalAlpha = 0.35; c.fillStyle = A.texture(z.tex, '#dcdcdc'); c.fillRect(z.bbox.x, z.bbox.y, z.bbox.w, z.bbox.h);
     c.restore();
   }

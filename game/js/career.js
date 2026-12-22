@@ -36,6 +36,16 @@
     G.log('levelUp', { title: t.name, xp: s.xp });
   }
 
+  // the shop is finally yours: a short look back, then keep playing
+  C.win = () => {
+    const s = G.state; if (!s) return; if (G.ui.modalOpen || G.dialog.isOpen) return void setTimeout(C.win, 1500);
+    G.sfx.success(); setTimeout(() => G.sfx.sparkle(), 500); G.log('win', { day: s.day, jobs: s.stats.jobs });
+    const avg = s.stats.jobs ? s.stats.totalQ / s.stats.jobs : 0;
+    const m = G.ui.modal(`<div class="levelup"><small>NGÀY ${s.day}</small><h2>Xưởng Nhỏ là của bạn!</h2><div class="medal">★★★★★</div><p>Từ một tiệm thuê nhỏ, giờ bạn đã mua đứt mặt bằng. Cả xóm tới chúc mừng.</p>
+      <div class="paygrid"><div><small>Món đã sửa</small><b>${s.stats.jobs}</b></div><div><small>Tay nghề TB</small><b>${G.grade(avg)}</b></div><div><small>Tổng thu nhập</small><b>${G.money(s.stats.earned)}</b></div><div><small>Thiệp cảm ơn</small><b>${(s.cards || []).length}</b></div></div></div><div class="row"><button class="primary" id="lvOk">Chơi tiếp</button></div>`);
+    m.querySelector('#lvOk').onclick = () => G.ui.closeModal();
+  };
+
   // ---------- 11. thank-you wall ----------
   const CARD_TEXT = ['Cảm ơn tiệm đã cứu món đồ của mình!', 'Như mới mua về vậy, cảm ơn nhiều lắm!', 'Tay nghề đỉnh thật sự, sẽ quay lại!', 'Đồ cũ mà nhìn như mới, quá đã!', 'Cảm ơn vì đã làm đúng ý mình!'];
   const CARD_COL = ['#fff3c4', '#ffd9d0', '#d8ecff', '#dff3d8', '#f1e0ff'];
@@ -79,16 +89,19 @@
         c.fillStyle = col; c.beginPath(); c.moveTo(x - 22, 140); c.quadraticCurveTo(x - 24, 120, x - 14, 118); c.lineTo(x - 2, 124); c.quadraticCurveTo(x + 18, 128, x + 24, 136); c.lineTo(x + 24, 140); c.closePath(); c.fill();
         c.fillStyle = 'rgba(255,255,255,.35)'; c.beginPath(); c.ellipse(x + 14, 131, 6, 2, 0.3, 0, 7); c.fill();
       });
-      c.fillStyle = 'rgba(255,240,200,.9)'; for (let i = 0; i < 3; i++) { const t = (G.time * 0.7 + i * 0.33) % 1, a = Math.sin(t * Math.PI); c.globalAlpha = a; A.circle(c, 72 + i * 52, 126 - t * 6, 1.6); c.fill(); } c.globalAlpha = 1;
     }
     // level 4: brass sign overlay
     if (l >= 4) {
       const g = c.createLinearGradient(0, 74, 0, 144); g.addColorStop(0, '#f3d58a'); g.addColorStop(0.5, '#c99a3a'); g.addColorStop(1, '#8a6420');
       c.fillStyle = g; A.rr(c, 508, 74, 304, 70, 10); c.fill();
       c.fillStyle = '#3b2610'; c.font = `800 32px ${G.FONT}`; c.textAlign = 'center'; c.fillText('XƯỞNG NHỎ', 660, 116);
-      c.font = `700 12px ${G.FONT}`; c.fillText('NGHỆ NHÂN PHỤC CHẾ · KHÂU VÁ · ĐÁNH GIÀY', 660, 136);
-      const sx = 520 + ((G.time * 120) % 300); c.save(); A.rr(c, 508, 74, 304, 70, 10); c.clip(); const sg = c.createLinearGradient(sx - 20, 0, sx + 20, 0); sg.addColorStop(0, 'rgba(255,255,255,0)'); sg.addColorStop(0.5, 'rgba(255,255,255,.5)'); sg.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = sg; c.fillRect(sx - 20, 74, 40, 70); c.restore();
+      c.font = `700 12px ${G.FONT}`; c.fillText('NGHỆ NHÂN PHỤC CHẾ · KHÂU VÁ · ĐÁNH GIÀY', 660, 136, 284);
     }
+  };
+  C.drawFx = c => {
+    if (!G.state) return; const l = C.level();
+    if (l >= 2) { c.save(); c.fillStyle = 'rgba(255,240,200,.9)'; for (let i = 0; i < 3; i++) { const t = (G.time * 0.7 + i * 0.33) % 1; c.globalAlpha = Math.sin(t * Math.PI); A.circle(c, 72 + i * 52, 126 - t * 6, 1.6); c.fill(); } c.restore(); }
+    if (l >= 4) { const sx = 500 + ((G.time * 120) % 900); if (sx < 830) { c.save(); A.rr(c, 508, 74, 304, 70, 10); c.clip(); const sg = c.createLinearGradient(sx - 20, 0, sx + 20, 0); sg.addColorStop(0, 'rgba(255,255,255,0)'); sg.addColorStop(0.5, 'rgba(255,255,255,.4)'); sg.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = sg; c.fillRect(sx - 20, 74, 40, 70); c.restore(); } }
   };
 
   // ---------- 10. regulars grow up ----------
@@ -214,9 +227,12 @@
       if (G.suede) G.suede.addToDay(s, ds, r);
       if (G.parts && s.showcase) G.parts.showcase(s, ds);
       else if (G.parts) ds.orders.forEach(o => { if (!o.returnKind && !o.sev) G.parts.enrich(o, r, s); });
+      ds.orders = ds.orders.filter(o => !G.settled(o));
       G.restoreRedos(ds);
       // Restore only after generation so the existing item never gets new damage.
       for (const {o, sp, status} of parcels) {
+        o.key = 'p' + o.id;
+        if (G.settled(o)) continue;
         o.status = status;
         o.overnight = true;
         ds.orders.unshift(o);

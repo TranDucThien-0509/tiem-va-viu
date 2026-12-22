@@ -120,7 +120,7 @@
     if (has('stain')) { const wet = (z('stain').used || []).includes('water'); add(!wet, wet ? 'Dùng nước trên da lộn: da bị loang' : 'Không dùng nước trên da lộn'); if (wet) pen('stain', 15); }
     return out;
   }
-  G.ITEMS.chelsea = { name: 'Bốt Chelsea da lộn', base: 340000, suede: true, draw: drawBoot, make: makeBoot, checkProcedure };
+  G.ITEMS.chelsea = { name: 'Bốt Chelsea da lộn', base: 140000, suede: true, draw: drawBoot, make: makeBoot, checkProcedure };
   G.STAIN.gloss = { name: 'Bóng lì', hex: '#2a1d14' };
   const baseReset = G.resetZone;
   G.resetZone = z => {
@@ -139,7 +139,7 @@
 
   // ---------- sounds ----------
   function noise(dur, vol, freq, type) {
-    const a = G.audio; if (!a || !a.on || !a.ctx || !a.noise || !a.master) return;
+    const a = G.audio; if (!a || !a.on || !a.ctx || !a.noise || !a.master) return; vol *= type === 'highpass' ? 1.4 : 3; dur *= 1.3;
     const t = a.ctx.currentTime, s = a.ctx.createBufferSource(), f = a.ctx.createBiquadFilter(), g = a.ctx.createGain();
     s.buffer = a.noise; f.type = type; f.frequency.value = freq; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     s.connect(f); f.connect(g); g.connect(a.master); s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.05);
@@ -211,7 +211,7 @@
       update(dt) {
         if (b.ptrDown && t.used && tr.held && !b.camBusy() && G.usePercent('spray', dt * 2.5)) {
           const L = b.L(b.ptr), slow = (b.ptrSpeed || 0) < 60 ? 1.8 : 1;
-          z.cells.forEach(c => { const d = Math.hypot(c.x + 6 - L.x, c.y + 6 - L.y); if (d < 46) c.w += dt * 3.5 * slow * (1 - d / 46); });
+          z.cells.forEach(c => { const d = Math.hypot(c.x + 6 - L.x, c.y + 6 - L.y); if (d < 62) c.w += dt * 5 * slow * (1 - d / 62); });
           for (let k = 0; k < 3; k++) b.spawn({ x: b.ptr.x + (Math.random() - 0.5) * 50, y: b.ptr.y + (Math.random() - 0.5) * 30, vx: (Math.random() - 0.5) * 30, vy: -10, life: 0.7, r: 5 + Math.random() * 5, kind: 'puff', col: b.inst.color });
           t.hT += dt; if (t.hT > 0.1) { t.hT = 0; SND.hiss(); }
         }
@@ -258,7 +258,7 @@
     if (s.demo) { s.supplies.eraser = Math.max(3, s.supplies.eraser || 0); s.supplies.spray = Math.max(2, s.supplies.spray || 0); }
     const used = ds.orders.map(o => o.customer), cust = G.CUSTOMERS.find(c => !used.includes(c)) || G.pick(G.CUSTOMERS, r);
     const inst = G.makeItem('chelsea', { rng: r });
-    const o = { id: 5000 + s.day * 10 + ds.orders.length, type: 'chelsea', inst, customer: cust, text: G.pick(G.REQ.chelsea, r), story: G.pick(G.STORY.chelsea, r), base: G.ITEMS.chelsea.base, status: 'new', quality: 0, pay: 0, req: null, wishes: [], asked: false, deadline: 0, doneAt: 0 };
+    const o = { id: 5000 + s.day * 10 + ds.orders.length, key: 'suede', type: 'chelsea', inst, customer: cust, text: G.pick(G.REQ.chelsea, r), story: G.pick(G.STORY.chelsea, r), base: G.ITEMS.chelsea.base, status: 'new', quality: 0, pay: 0, req: null, wishes: [], asked: false, deadline: 0, doneAt: 0 };
     ds.orders.splice(Math.min(s.demo ? 2 : 1, ds.orders.length), 0, o);
   };
 })();

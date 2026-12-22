@@ -104,7 +104,7 @@
     const oneTool = (k, name, sub, art) => { tr = G.mkTray(b, () => [{ k, name, sub, art }]); tr.held = k; tr.render(); };
     function toMeasure() {
       t.phase = 'measure'; tr = null;
-      b.focusRect(it.ox + z.ref.x - 50, it.oy + z.ref.y - 40, 100, 80, { max: 4 });
+      { const y0 = beamY() - 34, w = tg.w * MM + 100; b.focusRect(it.ox + fixedX() - 40, it.oy + y0, w, z.ref.y + 24 - y0, { min: 1.4, max: 4 }); }
       b.hint(`<b>Đo ${K.part}</b><br>Kéo <b>hàm thước màu vàng</b> sang trái cho tới khi kẹp sát mép, rồi bấm <b>Ghi số đo</b>.`);
       const el = b.toolbar(`<div class="tgroup"><span class="tlabel">Thước kẹp điện tử</span><span class="readout" id="rd">${t.jaw.toFixed(1)} mm</span></div><div class="tgroup"><button class="primary" id="mRec">Ghi số đo</button></div>`);
       el.querySelector('#mRec').onclick = () => { if (t.jaw > tg.w + 3) { G.ui.toast('Hàm thước còn mở rộng quá, kẹp sát vào mép.'); return; } t.w = Math.round(t.jaw * 10) / 10; G.ui.toast(`Đã ghi số đo: <b>${t.w.toFixed(1)} mm</b>`); toDesign(); };
@@ -120,7 +120,7 @@
         <div class="tgroup"><button class="primary" id="pGo">In</button></div>`);
       el.querySelector('#s1').oninput = e => { t.w = +e.target.value; el.querySelector('#v1').textContent = t.w.toFixed(1); };
       el.querySelector('#s2').oninput = e => { t.l = +e.target.value; el.querySelector('#v2').textContent = t.l.toFixed(1); };
-      el.querySelectorAll('[data-f]').forEach(x => (x.onclick = () => { t.fil = x.dataset.f; G.ui.toast('Nhựa <b>' + G.FILAMENTS[t.fil].name + '</b>'); toDesign(); }));
+      el.querySelectorAll('[data-f]').forEach(x => { if (x.classList.contains('locked')) { x.disabled = false; x.onclick = () => G.supply.rush('fil:' + x.dataset.f); } else x.onclick = () => { t.fil = x.dataset.f; toDesign(); }; });
       el.refreshStock = toDesign;
       const cost = () => Math.round(G.clamp(t.w * t.l / 18, 4, 35));
       const button = el.querySelector('#pGo');
@@ -192,11 +192,11 @@
       update(dt) {
         if (t.phase === 'printing') {
           const previous = t.prog;
-          t.prog = Math.min(1, t.prog + dt / (G.has('printer') ? 2 : 4));
+          t.prog = Math.min(1, t.prog + dt / (G.has('printer') ? 1.2 : 2.6));
           G.usePercent('fil:' + t.fil, (Math.round(t.cost * t.prog * 1000) - Math.round(t.cost * previous * 1000)) / 1000);
           b.printHead = { x: ST.bed.x + Math.sin(G.time * 7) * 30, y: ST.bed.y - 20 - t.prog * 20 - 52 };
           if (G.time - t.sfxT > 0.11) { t.sfxT = G.time; G.sfx.printer(); }
-          if (t.prog >= 1) { t.phase = 'printed'; b.printHead = null; G.sfx.success(); setTimeout(toAttach, 600); }
+          if (t.prog >= 1) { t.phase = 'printed'; b.printHead = null; G.sfx.success(); setTimeout(toAttach, 350); }
         }
         if (t.phase === 'attach' && K.attach === 'crimp' && !b.camBusy() && tr && tr.held) {
           t.press = G.clamp((t.press || 0) + (b.ptrDown ? 0.7 : -0.6) * dt, 0, 1);
@@ -273,7 +273,8 @@
     if (!z.cells || z.applied) return;
     const PATH = G.dress && G.dress.upperPath ? G.dress.upperPath(it.style) : null; if (!PATH) return;
     c.save(); c.clip(PATH);
-    for (const cl of z.cells) { if (cl.s <= 0.02) continue; c.fillStyle = G.rgba(z.dyeHex || '#1d1b1a', Math.min(0.92, cl.s * 0.55)); c.fillRect(cl.x, cl.y, 14, 14); if (cl.s > 2.8) { c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(cl.x, cl.y, 14, 14); } }
+    const rgb = G.hex2rgb(z.dyeHex || '#1d1b1a');
+    A.softCells(c, z.cells, 14, cl => cl.s > 0.02 ? (cl.s > 2.8 ? [rgb[0] * 0.7, rgb[1] * 0.7, rgb[2] * 0.7, 0.95] : [...rgb, Math.min(0.92, cl.s * 0.55)]) : null);
     c.restore();
   }
   T.dye = (b, z) => {
@@ -294,7 +295,7 @@
         if (!b.ptrDown || !tr.held) return; const L = b.L(w);
         if (tr.held === 'strip') { strip.sum += 1; if (strip.sum > 120 && !z.stripped) { z.stripped = true; G.sfx.pop(); G.ui.toast('Đã tẩy lớp bóng cũ, da sẵn sàng ăn thuốc.', 'good'); tr.render(); } if (Math.random() < 0.3) b.spawn({ x: w.x, y: w.y, vx: 0, vy: -10, life: 0.6, r: 3, kind: 'bubble', col: '#ffffff' }); return; }
         const k = z.stripped ? 1 : 0.35;
-        z.cells.forEach(c => { const d = Math.hypot(c.x + 7 - L.x, c.y + 7 - L.y); if (d < 26) c.s = Math.min(3.2, c.s + 0.2 * k * (1 - d / 30)); });
+        z.cells.forEach(c => { const d = Math.hypot(c.x + 7 - L.x, c.y + 7 - L.y); if (d < 40) c.s = Math.min(3.2, c.s + 0.12 * k * (1 - d / 46)); });
       },
       update(dt) { t.mT += dt; if (t.mT > 0.3) { t.mT = 0; if (t.key && cov() >= 0.97 && !b.ptrDown) finish(); } },
       drawScreen(c) { meter(c, 1036, 104, 220, 'Phủ màu mới', cov(), want.hex); meter(c, 1036, 162, 220, 'Chỗ loang', Math.min(1, blot() * 4), '#6b3a26'); tr.cursor(c); },
@@ -330,8 +331,9 @@
 
   // ---------- A2 + A3: enrich an order (severity, layered dirt, accessories, services) ----------
   const LAYER = { ink: 'coffee', coffee: 'mud', mud: 'oil', oil: 'coffee', oldwax: 'salt', salt: 'oldwax', gloss: 'salt' };
-  function addLayer(z, r) {
-    const under = LAYER[z.stainType]; if (!under) return;
+  function addLayer(z, r, gentle) {
+    // "no strong chemicals" must stay possible: never hide oil or ink under a gentle-wash stain
+    const under = gentle ? { mud: 'coffee', coffee: 'mud' }[z.stainType] : LAYER[z.stainType]; if (!under) return;
     const lz = G.zStain(z.x, z.y, z.r, under, Math.floor(r() * 1e6));
     z.layers = [{ stainType: under, canvas: lz.canvas, initAlpha: lz.initAlpha }];
   }
@@ -343,12 +345,12 @@
     if (day >= 4 && !s.demo && r() < 0.08) sev = 'beyond';
     o.sev = sev; o.base = Math.round(o.base * P.SEV[sev].mult / 1000) * 1000;
     const st = it.zones.find(z => z.type === 'stain');
-    if (st && day >= 2 && (sev === 'heavy' || (sev === 'mid' && r() < 0.4))) addLayer(st, r);
+    if (st && day >= 2 && (sev === 'heavy' || (sev === 'mid' && r() < 0.4))) addLayer(st, r, (o.wishes || []).some(w => w.id === 'gentle'));
     const chance = sev === 'heavy' ? 1 : sev === 'mid' ? 0.55 : 0.25;
     const dress = type === 'oxford' || type === 'derby';
     if (day >= 2 || s.demo) {
-      if (type === 'sneaker' && r() < chance) it.zones.push(zPart('aglet', 'Dây giày mất đầu bọc', 580, 304, { x: 534, y: 306 }, { w: 4, l: 14, color: G.pick(['black', 'white'], r) }, { x: 584, y: 292 }));
-      if (type === 'bag' && r() < chance) it.zones.push(zPart('knob', 'Mất núm khóa cài', 380, 312, { x: 380, y: 312 }, { w: 14, l: 6, color: 'gold' }, { x: 380, y: 296 }));
+      if (type === 'sneaker' && r() < chance) swapIn(it, 'laces', zPart('aglet', 'Dây giày mất đầu bọc', 580, 304, { x: 534, y: 306 }, { w: 4, l: 14, color: G.pick(['black', 'white'], r) }, { x: 584, y: 292 }));
+      if (type === 'bag' && r() < chance) swapIn(it, 'clasp', zPart('knob', 'Mất núm khóa cài', 380, 312, { x: 380, y: 312 }, { w: 14, l: 6, color: 'gold' }, { x: 380, y: 296 }));
       // shoes get at most ONE extra service, so a single pair never piles up too many jobs
       if (dress || type === 'chelsea') {
         if (s.demo || r() < chance) it.zones.push(zHeel());
@@ -359,6 +361,8 @@
     if (sev === 'beyond' && BEYOND[type]) { const [x, y] = BEYOND_POS[type]; it.zones.push({ id: 'beyond', type: 'beyond', task: 'beyond', label: BEYOND[type], x, y, bbox: { x: x - 40, y: y - 30, w: 80, h: 60 }, pin: { x, y: y - 14 }, done: false, quality: 0 }); }
     trim(o, r);
   };
+  // an extra part replaces a small job instead of piling on top of it
+  const swapIn = (it, id, part) => { const i = it.zones.findIndex(z => z.id === id); i < 0 ? it.zones.push(part) : it.zones.splice(i, 1, part); };
   const zHeel = () => zPart('heeltip', 'Miếng gót mòn vẹt', 154.5, 431, { x: 154.5, y: 431 }, { w: 85, l: 6, color: 'tpu' }, { x: 154, y: 418 });
   const zStretch = () => ({ id: 'stretch', type: 'stretch', task: 'stretch', label: 'Giày chật, cần nong rộng', x: 520, y: 350, bbox: { x: 440, y: 300, w: 160, h: 100 }, pin: { x: 560, y: 330 }, done: false, quality: 0 });
   function zDye(it, r) {
@@ -366,12 +370,12 @@
     const cells = []; for (let y = 222; y < 404; y += 14) for (let x = 84; x < 748; x += 14) cells.push({ x, y, s: 0 });
     return { id: 'dye', type: 'dye', task: 'dye', label: `Khách muốn nhuộm sang màu ${DYES[want].name.toLowerCase()}`, want, cells, stripped: false, bbox: { x: 80, y: 218, w: 674, h: 222 }, pin: { x: 300, y: 300 }, done: false, quality: 0 };
   }
-  // keep the number of jobs per item small: light 4, mid 5, heavy 6 (shoes only; other items already have 3-5)
-  const CORE = { oxford: ['prep', 'dust', 'shine'], derby: ['prep', 'dust', 'shine'], chelsea: ['prep', 'dust', 'nap'] };
+  // keep the number of jobs per item small: at most 4 (shoes only; other items already have 3-4)
+  const CORE = { oxford: ['wash', 'cream', 'shine'], derby: ['wash', 'cream', 'shine'], chelsea: ['prep', 'dust', 'nap'] };
   const EXTRA = ['part', 'stretch', 'dye', 'beyond'];
   function trim(o, r, target) {
     const core = CORE[o.type]; if (!core) return;
-    const it = o.inst, max = target || { light: 4, mid: 5, heavy: 6, beyond: 5 }[o.sev] || 5, wish = (o.wishes || []).map(w => w.zoneId);
+    const it = o.inst, max = target || (o.sev === 'light' ? 3 : 4), wish = (o.wishes || []).map(w => w.zoneId);
     const removable = () => it.zones.filter(z => !core.includes(z.id) && !wish.includes(z.id) && !EXTRA.includes(z.type));
     while (it.zones.length > max && removable().length) { const z = G.pick(removable(), r); it.zones.splice(it.zones.indexOf(z), 1); }
   }
@@ -390,16 +394,16 @@
     const mk = (type, cust, sev, text) => ({ id: 7000 + ds.orders.length, type, inst: G.makeItem(type, { rng: r }), customer: cust, text, story: G.pick((G.STORY[type] || ['Món đồ này có cả một câu chuyện.']), r), base: G.ITEMS[type].base, status: 'new', quality: 0, pay: 0, req: null, wishes: [], asked: false, deadline: 0, doneAt: 0, sev });
     ds.orders = [];
     const derby = mk('derby', C[5], 'heavy', 'Đôi giày tây này mòn gót, mà tôi lại muốn nhuộm sang màu khác. Tiệm làm giúp tôi nhé.'); ds.orders.push(derby);
-    derby.inst.zones.push(zHeel()); const dy = zDye(derby.inst, r); if (dy) derby.inst.zones.push(dy); trim(derby, r, 6);
+    derby.inst.zones.push(zHeel()); const dy = zDye(derby.inst, r); if (dy) derby.inst.zones.push(dy); trim(derby, r, 4);
     const ox = mk('oxford', C[7], 'mid', 'Giày mới mua mà chật quá, đi đau chân. Tiệm nong rộng giúp tôi, sẵn làm sạch luôn.'); ds.orders.push(ox);
-    ox.inst.zones.push(zStretch()); trim(ox, r, 5);
+    ox.inst.zones.push(zStretch()); trim(ox, r, 4);
     const bag = mk('bag', C[1], 'heavy', 'Túi của mình mất cái núm khóa, lại dính bẩn mấy lớp chồng lên nhau. Tiệm xem giúp nhé!'); ds.orders.push(bag);
-    bag.inst.zones.push(zPart('knob', 'Mất núm khóa cài', 380, 312, { x: 380, y: 312 }, { w: 14, l: 6, color: 'gold' }, { x: 380, y: 296 }));
+    swapIn(bag.inst, 'clasp', zPart('knob', 'Mất núm khóa cài', 380, 312, { x: 380, y: 312 }, { w: 14, l: 6, color: 'gold' }, { x: 380, y: 296 }));
     const st = bag.inst.zones.find(z => z.type === 'stain'); if (st) addLayer(st, r);
     const sn = mk('sneaker', C[2], 'heavy', 'Giày chạy của anh tuột đầu dây, bẩn mấy lớp, đế lại bung. Làm giúp anh với!'); ds.orders.push(sn);
-    sn.inst.zones.push(zPart('aglet', 'Dây giày mất đầu bọc', 580, 304, { x: 534, y: 306 }, { w: 4, l: 14, color: 'white' }, { x: 584, y: 292 }));
+    swapIn(sn.inst, 'laces', zPart('aglet', 'Dây giày mất đầu bọc', 580, 304, { x: 534, y: 306 }, { w: 4, l: 14, color: 'white' }, { x: 584, y: 292 }));
     const st2 = sn.inst.zones.find(z => z.type === 'stain'); if (st2) addLayer(st2, r);
-    const ch = mk('chelsea', C[4], 'mid', G.REQ.chelsea[0]); ds.orders.push(ch); trim(ch, r, 5);
+    const ch = mk('chelsea', C[4], 'mid', G.REQ.chelsea[0]); ds.orders.push(ch); trim(ch, r, 4);
     const jk = mk('jacket', C[6], 'beyond', 'Áo khoác cũ của mình mục nhiều chỗ rồi... tiệm xem còn cứu được không?'); ds.orders.push(jk);
     const [bx, by] = BEYOND_POS.jacket; jk.inst.zones.push({ id: 'beyond', type: 'beyond', task: 'beyond', label: BEYOND.jacket, x: bx, y: by, bbox: { x: bx - 40, y: by - 30, w: 80, h: 60 }, pin: { x: bx, y: by - 14 }, done: false, quality: 0 });
     ds.orders.forEach(o => (o.base = Math.round(o.base * P.SEV[o.sev].mult / 1000) * 1000));

@@ -53,7 +53,7 @@
     const it = byKey(k), pct = G.stockPercent(k);
     if (!pct) {
       if (G.time >= warnAt) {
-        G.ui.toast('Hết ' + it.name + '. Đặt thêm trên laptop.', 'warn');
+        G.ui.toast('Hết ' + it.name + '.' + (G.scene === G.Bench ? ' Bấm vào ô đó trên khay để đặt gấp.' : ' Đặt thêm trên laptop.'), 'warn');
         warnAt = G.time + 2;
       }
       return false;
@@ -67,7 +67,8 @@
     }
     if (!left) {
       G.syncStock();
-      G.ui.toast('Đã dùng hết ' + it.name + '.', 'warn');
+      G.ui.toast('Đã dùng hết ' + it.name + '. Bấm vào ô đó trên khay để đặt gấp.', 'warn');
+      setTimeout(() => document.getElementById('bBar')?.refreshStock?.(), 0);
       warnAt = G.time + 2;
     } else if (Math.ceil(left / 100) < Math.ceil(pct / 100)) {
       G.ui.toast('Đã mở ' + unit(it) + ' mới · ' + it.name);
@@ -76,16 +77,16 @@
   };
   // day one: every supply is on the shelf, each with a limited count
   SP.init = s => {
-    if (!s || s.stockV >= 2) return s;
-    if (s.stockV === 1) {
-      G.PIG_ORDER.forEach(k => { s.supplies['paint:' + k] ??= 1; });
-      s.stockV = 2;
+    if (!s || s.stockV >= 3) return s;
+    if (s.stockV) { // older save: only add the supplies it does not know yet
+      ITEMS.forEach(it => { s.supplies[it.key] ??= Math.ceil(it.start / it.pack) * it.pack; });
+      s.stockV = 3;
       G.syncStock(s);
       return s;
     }
     s.supplies = s.supplies || {};
     ITEMS.forEach(it => { s.supplies[it.key] = Math.max(s.supplies[it.key] || 0, Math.ceil(it.start / it.pack) * it.pack); });
-    s.deliveries = s.deliveries || []; s.stockV = 2; G.syncStock(s);
+    s.deliveries = s.deliveries || []; s.stockV = 3; G.syncStock(s);
     return s;
   };
   const baseNew = G.newState; G.newState = () => SP.init(baseNew());
@@ -112,8 +113,8 @@
     }
     const missing = [];
     for (const [key, count] of need) {
-      const have = groups[key] ? ITEMS.reduce((n, it) => n + (it.key.startsWith(key + ':') ? G.stock(it.key) : 0), 0) : G.stock(key);
-      if (have < count) missing.push((groups[key] || byKey(key)?.name || key) + (have > 0 ? ' (sắp hết)' : ' (hết)'));
+      const have = groups[key] ? ITEMS.reduce((n, it) => n + (it.key.startsWith(key + ':') ? G.stockPercent(it.key) : 0), 0) : G.stockPercent(key);
+      if (have < count * 28) missing.push((groups[key] || byKey(key)?.name || key) + (have > 0 ? ' (sắp hết)' : ' (hết)'));
     }
     return missing;
   };
@@ -139,7 +140,7 @@
     if (!due.length) return;
     s.deliveries = s.deliveries.filter(d => !due.includes(d));
     due.forEach(d => d.items.forEach(([k, n]) => {
-      if (k.startsWith('upg:')) s.upg[k.slice(4)] = 1;
+      if (k.startsWith('upg:')) { s.upg[k.slice(4)] = 1; if (k === 'upg:deed') setTimeout(G.career.win, 700); }
       else { const it = byKey(k); s.supplies[k] = (s.supplies[k] || 0) + n * (it ? it.pack : 1); }
     }));
     G.dayState.receipts.push(...due);
@@ -151,6 +152,26 @@
     G.ui.toast(`📦 <b>Hàng từ Xưởng Nhỏ Mart đã tới!</b><br><small>${due.flatMap(d => d.items.map(([k, n]) => `${nameOf(k)} ×${n}`)).join(', ')}. Đã cất vào kho.</small>`, 'good');
     G.log('delivered', { n: due.length });
   };
+  // express order straight from the workbench (or an empty paint tube)
+  SP.coming = (k, today = true) => (G.state.deliveries || []).some(d => (!today || d.day <= G.state.day) && d.items.some(q => q[0] === k)); // an order for tomorrow does not help now
+  SP.rush = k => {
+    const it = byKey(k), s = G.state, cost = it.price + SHIP[1].fee;
+    if (SP.coming(k)) { G.ui.toast(`<b>${it.name}</b> đang trên đường tới, chờ một chút nhé.`); return; }
+    if (s.money < cost) { G.ui.toast(`Không đủ tiền đặt gấp ${it.name} (${G.money(cost)}).`, 'warn'); return; }
+    s.money -= cost; if (G.dayState) G.dayState.spent = (G.dayState.spent || 0) + cost;
+    (s.deliveries ||= []).push({ day: s.day, hour: Math.min(18, clock() + 10 / 60), items: [[k, 1]], ship: 'fast' });
+    G.log('rush', { item: k, cost }); G.sfx.cash(); G.save(); G.hud.render();
+    G.ui.toast(`Đã đặt gấp <b>${it.name}</b> · ${G.money(cost)}. Khoảng 20 giây nữa tới.`, 'good');
+    document.getElementById('bBar')?.refreshStock?.();
+  };
+  // what is worth restocking now
+  SP.low = () => ITEMS.filter(it => {
+    const s = G.state, k = it.key;
+    if (/^(saddle|vinegar|powder|wax|cream:)/.test(k) && !s.dressUnlocked) return false;
+    if (/^(eraser|spray)$/.test(k) && !s.suedeUnlocked) return false;
+    return G.stockPercent(k) <= 35 && !SP.coming(k, false);
+  });
+  SP.refill = () => { SP.low().forEach(it => { cart[it.key] = Math.max(1, cart[it.key] || 0); }); SP.openMart(0); document.querySelector('[data-info=cart]')?.setAttribute('open', ''); };
   const nameOf = k => k.startsWith('upg:') ? (G.UPGRADES.find(u => u.key === k.slice(4)) || {}).name : (byKey(k) || {}).name || k;
   // morning deliveries arrive when the shop opens; express ones during the day
   const baseStart = G.startDay; G.startDay = (...a) => { const r = baseStart(...a); G.syncStock(); SP.deliver(); return r; };
@@ -212,9 +233,10 @@
     const receipts = received.length ? '<details class="kin"><summary>Đã nhận hôm nay · ' + received.length + ' đơn</summary>' +
       received.map(d => '<div>' + d.items.map(([k, n]) => nameOf(k) + ' ×' + n).join(', ') + '</div>').join('') + '</details>' : '';
     const incoming = (s.deliveries || []).length ? `<div class="kin"><b>📦 Đang giao</b>${s.deliveries.map(d => `<div>${d.items.map(([k, n]) => `${nameOf(k)} ×${n}`).join(', ')} <small>· tới ${etaText(d)}</small></div>`).join('')}</div>` : '';
-    const m = G.ui.modal(`<div class="storeh"><h2>Kho vật tư</h2><span class="wallet">${G.money(s.money)}</span></div><p class="muted small">Phần trăm là lượng đang dùng. Số sau dấu + là số dự phòng còn nguyên. Hết sẽ tự mở tiếp.</p>${incoming}${receipts}<div class="kroom">${shelves}</div><div class="row"><button id="kMart">Mở laptop đặt hàng</button><button class="primary" id="kClose">Đóng</button></div>`, 'wide');
+    const m = G.ui.modal(`<div class="storeh"><h2>Kho vật tư</h2><span class="wallet">${G.money(s.money)}</span></div><p class="muted small">Phần trăm là lượng đang dùng. Số sau dấu + là số dự phòng còn nguyên. Hết sẽ tự mở tiếp.</p>${incoming}${receipts}<div class="kroom">${shelves}</div><div class="row">${SP.low().length ? `<button id="kRefill">Mua bù ${SP.low().length} món sắp hết</button>` : ''}<button id="kMart">Mở laptop đặt hàng</button><button class="primary" id="kClose">Đóng</button></div>`, 'wide');
     m.querySelector('#kClose').onclick = () => G.ui.closeModal();
     m.querySelector('#kMart').onclick = () => SP.openMart();
+    const rf = m.querySelector('#kRefill'); if (rf) rf.onclick = SP.refill;
   };
 
   // ---------- laptop: desktop with the search engine and the online shop ----------

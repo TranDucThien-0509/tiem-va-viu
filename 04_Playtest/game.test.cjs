@@ -377,3 +377,101 @@ for (const mode of ['accepted','ready','bench','onTime']) {
     }, mode);
   });
 }
+
+// ---- regressions found by the 20-day playtest (Dec 2026) ----
+scenario('Rework of a painted item keeps drawing after a reload (used to freeze the game)', async p => {
+  await p.evaluate(() => {
+    tap('#openNow');
+    advance();
+    const sp = G.dayState.sprites[0], o = sp.order;
+    o.inst = G.makeItem('bag', { rng: G.rng(3), easy: true });
+    o.type = 'bag';
+    o.before = o.after = G.snapshot(o.inst);
+    o.status = 'ready';
+    o.quality = 30;
+    o.wishes = [];
+    o.inst.zones.forEach(z => { z.done = z.found = true; z.quality = 30; });
+    sp.state = 'pickup';
+    G.Shop.down(sp.x, sp.foot - 250);
+  });
+  await p.click('#pLook');
+  await p.click('#pOk');
+  await p.evaluate(() => { G.state.day++; G.save(); });
+  await p.reload();
+  await p.click('#mCont');
+  await p.click('#prepOrders');
+  await p.click('[data-go]');
+  await p.waitForFunction(() => G.scene === G.Bench && !G.fade.dir && !G.Bench.camTo);
+  const before = await p.evaluate(() => {
+    const z = G.Bench.inst.zones.find(z => z.type === 'fade');
+    check(z.path instanceof Path2D, 'paint outline lost');
+    G.Bench.draw(G.ctx);
+    G.Bench.startTask(z);
+    return G.time;
+  });
+  await p.waitForFunction(t => G.time > t + 0.3, before);
+});
+
+scenario('Every fabric has a thread that can hide the seam, and gentle washing is always possible', async p => {
+  await p.evaluate(() => {
+    for (let seed = 1; seed < 160; seed++) {
+      for (const type of ['jacket', 'bag', 'teddy']) {
+        const z = G.makeItem(type, { rng: G.rng(seed) }).zones.find(z => z.type === 'tear');
+        check(Object.values(G.THREADS).some(t => G.deltaE(t.hex, z.fabricHex) < 20), type + ' ' + z.fabricHex);
+      }
+      const type = ['jacket', 'bag', 'teddy'][seed % 3], inst = G.makeItem(type, { rng: G.rng(seed) }), st = inst.zones.find(z => z.type === 'stain');
+      const o = { type, inst, base: 1000, wishes: [{ id: 'gentle', zoneId: 'stain' }] };
+      if (!['mud', 'coffee'].includes(st.stainType)) continue;
+      G.parts.enrich(o, G.rng(seed * 7), { day: 9 });
+      check(!(st.layers || []).some(l => ['oil', 'ink'].includes(l.stainType)), 'harsh stain under a gentle wash');
+      check(inst.zones.filter(z => z.type !== 'beyond').length <= 4, 'too many jobs');
+    }
+  });
+});
+
+scenario('Empty supply can be ordered from the bench and arrives there', async p => {
+  await p.evaluate(() => {
+    G.dayState.clock = 9;
+    G.state.supplies.glue_shoe = 0;
+    (G.state.deliveries ||= []).push({ day: G.state.day + 1, hour: 7, items: [['glue_shoe', 1]], ship: 'std' });
+    work('glue');
+    const money = G.state.money;
+    tap('[data-k=glue_shoe].empty');
+    check(G.state.money === money - 37000, 'express price');
+    tap('[data-k=glue_shoe]');
+    check(G.state.money === money - 37000, 'charged twice');
+    advance(400);
+    check(G.stockPercent('glue_shoe') === 100 && !document.querySelector('.ttool.empty'), 'arrival');
+  });
+});
+
+scenario('Reloading cannot replay paid orders and keeps customers who return tomorrow', async p => {
+  await p.evaluate(() => {
+    tap('#openNow');
+    advance();
+    const sp = G.dayState.sprites[0], o = sp.order;
+    o.before = o.after = G.snapshot(o.inst);
+    o.status = 'ready'; o.quality = 95; o.wishes = [];
+    o.inst.zones.forEach(z => { z.done = z.found = true; z.quality = 95; });
+    sp.state = 'pickup';
+    G.Shop.down(sp.x, sp.foot - 250);
+  });
+  await p.click('#pLook');
+  await p.click('#pOk');
+  const money = await p.evaluate(() => {
+    const o = G.dayState.orders[1];
+    G.carry.push({ o, kind: 'late', ids: [] });
+    G.packCarry();
+    G.save();
+    return G.state.money;
+  });
+  await p.reload();
+  await p.click('#mCont');
+  await p.waitForFunction(() => G.scene === G.Shop);
+  await p.evaluate(money => {
+    const ds = G.dayState;
+    check(G.state.money === money, 'money');
+    check(!ds.orders.some(o => o.key === 'w0'), 'paid order came back');
+    check(ds.orders[0].returnKind === 'late' && ds.orders[0].customer === G.CUSTOMERS.find(c => c.name === ds.orders[0].customer.name), 'returning customer lost');
+  }, money);
+});

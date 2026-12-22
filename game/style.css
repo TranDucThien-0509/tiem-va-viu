@@ -230,7 +230,7 @@ button.wide { width: 100%; margin-top: 12px; }
 .jst img { width: 100%; border-radius: 2px; display: block; margin-bottom: 6px; }
 .jst p { margin: 4px 0 0; font-size: 12.5px; font-style: italic; color: #5a4636; }
 .jhint { margin-top: 6px; font-size: 12px; background: #e6f4ef; color: #2f7d72; border-radius: 8px; padding: 4px 8px; font-weight: 600; }
-.chipbtn.jour.dot::after { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #e0503a; margin-left: 6px; vertical-align: middle; }
+.chipbtn.jour.unread::after { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #e0503a; margin-left: 6px; vertical-align: middle; }
 
 /* laptop + Tìm Nhanh browser */
 #modal .card.laptop { width: 900px; max-height: 680px; padding: 0; background: transparent; box-shadow: none; overflow: visible; }
@@ -442,7 +442,8 @@ button.wide { width: 100%; margin-top: 12px; }
 .onlineOrders h3 { margin: 6px 0; }
 .onlineOrders p { font-size: 14px; line-height: 1.45; }
 .onlineOrders article > div > small { color: #196957; font-weight: 700; }
-.prep p { margin: 8px 0; }
+.prep { max-width: 620px; } .prep #prepSummary { color: var(--muted); font-size: 12.5px; margin-left: 8px; } .prow2 { display: flex; gap: 8px; margin-top: 9px; } .prow2 button { white-space: nowrap; }
+.cnt { display: inline-block; min-width: 17px; padding: 0 4px; border-radius: 99px; background: #c9473a; color: #fff; font: 800 11px/17px inherit; text-align: center; margin-left: 4px; }
 .prep button { font-size: 13px; padding: 8px 12px; }
 #openNow { width: 100%; margin-top: 8px; }
 details.kin summary { cursor: pointer; font-weight: 700; }
@@ -459,3 +460,13 @@ details.kin summary { cursor: pointer; font-weight: 700; }
 .packFoot { margin-top: 14px; }
 .packFoot strong { flex: 1; font-size: 14px; }
 .packFoot button:disabled { opacity: .45; cursor: default; }
+
+/* messages never cover the instructions of the job in progress */
+#stage:has(#bHint) #toast { top: 152px; }
+/* an empty supply on the tray is an express-order button */
+.ttool.empty { opacity: 1; background: rgba(201,71,58,.35); } .ttool.empty canvas { opacity: .35; } .ttool.empty [data-stock] { color: #ffe0b0; font-weight: 800; }
+.ttool span { white-space: normal; } .ttool { overflow: hidden; }
+.tool.sq.locked { opacity: .55; cursor: pointer; }
+.tray:has(.ttool:nth-child(9)) { gap: 6px; } .tray:has(.ttool:nth-child(9)) .ttool { width: 82px; }
+.goal { display: flex; align-items: center; gap: 10px; background: var(--paper2); border-radius: 12px; padding: 8px 14px; margin: 8px 0; font-size: 13px; } .goal > i { flex: 1; height: 9px; border-radius: 9px; background: rgba(0,0,0,.12); overflow: hidden; } .goal > i > i { display: block; height: 100%; border-radius: 9px; background: linear-gradient(90deg, #e8b93c, #d9932f); }
+.prow2 { align-items: center; } .prow2 button { height: 36px; box-sizing: border-box; margin: 0; }

@@ -10,8 +10,8 @@
     burgundy: { name: 'Đỏ rượu', hex: '#5e1f22' }, neutral: { name: 'Không màu', hex: '#ece6d6' },
   };
   const STYLES = {
-    oxford: { name: 'Giày Oxford', base: 320000, colors: [{ name: 'đen', hex: '#22201f' }, { name: 'nâu sẫm', hex: '#3f2619' }], stain: 'oldwax' },
-    derby: { name: 'Giày Derby', base: 300000, colors: [{ name: 'nâu sẫm', hex: '#4a2c1c' }, { name: 'nâu bò', hex: '#7a4a2a' }], stain: 'salt' },
+    oxford: { name: 'Giày Oxford', base: 130000, colors: [{ name: 'đen', hex: '#22201f' }, { name: 'nâu sẫm', hex: '#3f2619' }], stain: 'oldwax' },
+    derby: { name: 'Giày Derby', base: 125000, colors: [{ name: 'nâu sẫm', hex: '#4a2c1c' }, { name: 'nâu bò', hex: '#7a4a2a' }], stain: 'salt' },
   };
   const REG = { toe: { x: 684, y: 372, rx: 56, ry: 28 }, heel: { x: 118, y: 336, rx: 32, ry: 56 }, flex: { x: 520, y: 340, rx: 50, ry: 26 } };
   const inEll = (e, x, y) => ((x - e.x) / e.rx) ** 2 + ((y - e.y) / e.ry) ** 2 <= 1;
@@ -129,30 +129,20 @@
       if (z.type === 'wash') {
         c.save(); c.clip(P);
         const salt = z.stainKind === 'salt';
-        for (const cl of z.cells) {
-          if (cl.d > 0.02) { c.fillStyle = `rgba(168,156,136,${Math.min(0.4, cl.d * 0.32)})`; A.circle(c, cl.x + 6, cl.y + 6, 9.5); c.fill(); }
-          if (cl.s > 0.02) { c.fillStyle = salt ? `rgba(244,240,230,${Math.min(0.7, cl.s * 0.55)})` : `rgba(40,30,22,${Math.min(0.55, cl.s * 0.45)})`; A.circle(c, cl.x + 6, cl.y + 6, 9.5); c.fill(); }
-        }
+        A.softCells(c, z.cells, 12, cl => cl.d > 0.02 ? [168, 156, 136, Math.min(0.62, cl.d * 0.5)] : null);
+        A.softCells(c, z.cells, 12, cl => cl.s > 0.02 ? (salt ? [244, 240, 230, Math.min(0.85, cl.s * 0.8)] : [40, 30, 22, Math.min(0.7, cl.s * 0.65)]) : null);
         c.restore();
         // welt dust line
         const wd = z.cells.filter(q => q.y > 384).reduce((a, q) => a + q.d, 0) / Math.max(1, z.cells.filter(q => q.y > 384).length);
         if (wd > 0.03) { c.fillStyle = `rgba(170,160,140,${Math.min(0.85, wd)})`; c.fillRect(94, 395, 644, 9); }
         c.save(); c.clip(P);
-        for (const cl of z.cells) {
-          if (cl.f < 0.05) continue; const r = 4 + Math.min(1, cl.f) * 6, ox = ((cl.x * 7) % 5) - 2, oy = ((cl.y * 3) % 5) - 2;
-          c.fillStyle = `rgba(255,255,255,${Math.min(0.92, cl.f * 0.8)})`; A.circle(c, cl.x + 6 + ox, cl.y + 6 + oy, r); c.fill();
-          c.strokeStyle = `rgba(200,220,235,${Math.min(0.5, cl.f * 0.4)})`; c.lineWidth = 0.8; c.stroke();
-          if (cl.f > 0.6) { c.fillStyle = 'rgba(255,255,255,.95)'; A.circle(c, cl.x + 4 + ox, cl.y + 3 + oy, 1.4); c.fill(); }
-        }
+        A.foam(c, z.cells, 12);
         c.restore();
       } else if (z.type === 'cream') {
         c.save(); c.clip(P);
         const bad = z.creamKey && !z.creamOk;
-        for (const cl of z.cells) {
-          const k = Math.min(1, cl.m / cl.t), a = 0.16 * (1 - k);
-          if (a > 0.01) { c.fillStyle = `rgba(214,204,186,${a * 0.75})`; A.circle(c, cl.x + 6, cl.y + 6, 9.5); c.fill(); }
-          if (bad && cl.m > 0.1) { c.fillStyle = G.rgba(z.creamHex, Math.min(0.35, cl.m * 0.24)); A.circle(c, cl.x + 6, cl.y + 6, 9.5); c.fill(); }
-        }
+        A.softCells(c, z.cells, 12, cl => { const a = 0.26 * (1 - Math.min(1, cl.m / cl.t)); return a > 0.01 ? [214, 204, 186, a] : null; });
+        if (bad) { const rgb = G.hex2rgb(z.creamHex); A.softCells(c, z.cells, 12, cl => cl.m > 0.1 ? [...rgb, Math.min(0.55, cl.m * 0.4)] : null); }
         c.restore();
         for (const sc of z.scuffs) { const a = 0.75 * (1 - sc.p); if (a < 0.02) continue; c.strokeStyle = `rgba(214,200,176,${a})`; c.lineWidth = 1.4; c.lineCap = 'round'; for (let k = -1; k <= 1; k++) A.line(c, sc.x + k * 2, sc.y + k * 3, sc.x + Math.cos(sc.a) * sc.l + k * 2, sc.y + Math.sin(sc.a) * sc.l + k * 3); }
       } else if (z.type === 'shine') {
@@ -198,10 +188,10 @@
       if (n < 2) return;
       const e = REG[k], ph = ((G.time * 0.45 + i * 0.5) % 1.7);
       if (ph < 1) {
-        const x = e.x - e.rx + ph * e.rx * 2, a = Math.min(0.75, 0.12 + 0.07 * n + 0.25 * sz.buff);
+        const x = e.x - e.rx + ph * e.rx * 2, a = Math.min(0.3, 0.05 + 0.03 * n + 0.1 * sz.buff) * Math.sin(ph * Math.PI);
         c.save(); c.beginPath(); c.ellipse(e.x, e.y, e.rx, e.ry, 0, 0, 7); c.clip();
-        const g = c.createLinearGradient(x - 16, 0, x + 16, 0); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.5, `rgba(255,255,255,${a})`); g.addColorStop(1, 'rgba(255,255,255,0)');
-        c.fillStyle = g; c.translate(x, e.y); c.rotate(0.35); c.translate(-x, -e.y); c.fillRect(x - 16, e.y - e.ry * 1.6, 32, e.ry * 3.2); c.restore();
+        const g = c.createLinearGradient(x - 24, 0, x + 24, 0); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.5, `rgba(255,255,255,${a})`); g.addColorStop(1, 'rgba(255,255,255,0)');
+        c.fillStyle = g; c.translate(x, e.y); c.rotate(0.35); c.translate(-x, -e.y); c.fillRect(x - 24, e.y - e.ry * 1.6, 48, e.ry * 3.2); c.restore();
       }
       if (n >= 4) for (let j = 0; j < 3; j++) {
         const p = (G.time * 1.1 + j * 0.37 + i * 0.2) % 1, s = Math.sin(p * Math.PI) * (2 + n * 0.6), px = e.x + Math.cos(j * 2.1 + i) * e.rx * 0.5, py = e.y - e.ry * 0.35 + Math.sin(j * 1.7) * e.ry * 0.25;
@@ -227,7 +217,7 @@
       const s0 = salt ? (dd < 1.1 ? Math.max(0, 1 - Math.abs(dd - 0.8) * 3.2) + (dd < 0.55 ? 0.25 : 0) : 0) : (dd < 1 ? 0.9 * (1 - dd * dd) + rr() * 0.3 : 0);
       return { x, y, d: d0, s: s0, d0, s0, f: 0 };
     });
-    it.zones.push({ id: 'wash', type: 'wash', task: 'wash', step: 1, stainKind: salt ? 'salt' : 'oldwax', label: salt ? 'Bụi bẩn, vết muối ố nước' : 'Bụi bẩn, xi cũ đóng mảng', cells: wash, bbox: { ...BOX }, pin: pin(salt ? 430 : 640, 330), done: false, quality: 0 });
+    it.zones.push({ id: 'wash', type: 'wash', task: 'wash', step: 1, stainKind: salt ? 'salt' : 'oldwax', label: salt ? 'Bụi bẩn, vết muối ố nước' : 'Bụi bẩn, xi cũ đóng mảng', cells: wash, bbox: { ...BOX }, pin: pin(salt ? 430 : 480, 336), done: false, quality: 0 });
     // step 2: dry, faded leather + scuffs
     const cells = grid.map(({ x, y }) => ({ x, y, m: 0, t: inEll(REG.flex, x + 6, y + 6) ? 1.3 : 1 }));
     const scuffs = [[676, 360, -0.3], [704, 380, 0.4], [648, 384, -0.1], [106, 320, 1.2], [116, 360, 0.9], [520, 350, 0.2]].map(([x, y, a]) => ({ x, y, a, l: 18 + r() * 10, p: 0 }));
@@ -281,13 +271,13 @@
   const AUX = {
     ok: () => G.audio.on && G.audio.ctx && G.audio.noise && G.audio.master,
     noise(dur, vol, freq, type = 'bandpass', q = 1) {
-      if (!AUX.ok()) return; const a = G.audio.ctx, t = a.currentTime, s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
+      if (!AUX.ok()) return; vol *= type === 'highpass' ? 1.4 : 3; dur *= 1.3; const a = G.audio.ctx, t = a.currentTime, s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
       s.buffer = G.audio.noise; f.type = type; f.frequency.value = freq; f.Q.value = q;
       g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
       s.connect(f); f.connect(g); g.connect(G.audio.master); s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.05);
     },
     tone(f0, dur, vol, type = 'sine', f1 = null, when = 0) {
-      if (!AUX.ok()) return; const a = G.audio.ctx, t = a.currentTime + when, o = a.createOscillator(), g = a.createGain();
+      if (!AUX.ok()) return; vol *= 1.4; const a = G.audio.ctx, t = a.currentTime + when, o = a.createOscillator(), g = a.createGain();
       o.type = type; o.frequency.setValueAtTime(f0, t); if (f1) o.frequency.exponentialRampToValueAtTime(f1, t + dur);
       g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
       o.connect(g); g.connect(G.audio.master); o.start(t); o.stop(t + dur + 0.05);
@@ -327,6 +317,7 @@
     function finish() {
       if (t.fin) return; t.fin = true;
       const cl = washClean(z), fl = foamLeft(z);
+      if (cl >= 0.93) z.cells.forEach(c => { c.d = c.s = 0; }); z.cells.forEach(c => (c.f = 0));
       b.finishTask(cl * 100 - fl * 30, `Sạch ${Math.round(cl * 100)}%${fl > 0.03 ? `, còn bọt ${Math.round(fl * 100)}%` : ''}.`);
     }
     const tr = G.mkTray(b, () => [
@@ -425,12 +416,12 @@
           z.creamHex = G.CREAMS[t.key].hex;
           tr.render();
         }
-        z.cells.forEach(c => { const d = Math.hypot(c.x + 6 - L.x, c.y + 6 - L.y); if (d < 40) c.m = Math.min(1.8, c.m + 0.2 * e * pw * (1 - d / 48)); });
-        z.scuffs.forEach(s => { const mx = s.x + Math.cos(s.a) * s.l / 2, my = s.y + Math.sin(s.a) * s.l / 2; if (Math.hypot(L.x - mx, L.y - my) < 32) s.p = Math.min(1, s.p + 0.08 * e * pw); });
+        z.cells.forEach(c => { const d = Math.hypot(c.x + 6 - L.x, c.y + 6 - L.y); if (d < 48) c.m = Math.min(1.8, c.m + 0.24 * e * pw * (1 - d / 58)); });
+        z.scuffs.forEach(s => { const mx = s.x + Math.cos(s.a) * s.l / 2, my = s.y + Math.sin(s.a) * s.l / 2; if (Math.hypot(L.x - mx, L.y - my) < 40) s.p = Math.min(1, s.p + 0.08 * e * pw); });
         if (Math.random() < 0.25) b.spawn({ x: w.x, y: w.y, vx: 0, vy: 0, life: 0.5, r: 3, kind: 'ring', col: z.creamHex || '#f3e2b8' });
       },
       update(dt) { t.mT += dt; if (t.mT > 0.25) { t.mT = 0; const r = document.getElementById('rnd'); if (r && t.key) r.innerHTML = roundTag(t.eff); if (t.key && creamCov(z) >= 0.97 && scuffCov(z) >= 0.97 && !b.ptrDown) { SND.sparkle(); finish(); } } },
-      drawWorld(c) { if (!tr.held) return; const w = b.ptr; c.strokeStyle = 'rgba(255,255,255,.3)'; c.lineWidth = 1.2 / b.cam.z; A.circle(c, w.x, w.y, 36); c.stroke(); },
+      drawWorld(c) { if (!tr.held) return; const w = b.ptr; c.strokeStyle = 'rgba(255,255,255,.3)'; c.lineWidth = 1.2 / b.cam.z; A.circle(c, w.x, w.y, 44); c.stroke(); },
       drawScreen(c) { meter(c, 1036, 104, 220, 'Da được lên màu', creamCov(z), '#6b3a26'); meter(c, 1036, 162, 220, 'Hết vết trầy', scuffCov(z), '#8a5a34'); tr.cursor(c); },
     };
   };
@@ -536,7 +527,7 @@
         if (pouring && G.usePercent('powder', dt * 2.5)) {
           t.idle = 0;
           const p = S(b.ptr); let tot = 0, cov = 0;
-          cells.forEach(c => { const d = Math.hypot(c.x + 9 - p.x, c.y + 9 - p.y); if (d < 80) c.l += dt * 3.2 * (1 - d / 80); tot++; if (c.l >= 0.5) cov++; });
+          cells.forEach(c => { const d = Math.hypot(c.x + 9 - p.x, c.y + 9 - p.y); if (d < 110) c.l += dt * 4.2 * (1 - d / 110); tot++; if (c.l >= 0.5) cov++; });
           t.cov = cov / tot;
           if (Math.random() < 0.6) b.spawn({ x: b.ptr.x + (Math.random() - 0.5) * 6, y: b.ptr.y, vx: 0, vy: 30, life: 0.4, r: 1, kind: 'dot', col: '#ffffff' });
           if (G.time - (t.sT || 0) > 0.11) { t.sT = G.time; SND.shh(); }
@@ -544,7 +535,7 @@
           t.idle += dt;
           if (t.idle > 0.8) { t.phase = 'wait'; t.wait = 0; t.initSum = cells.reduce((a, c) => a + c.l, 0); b.hint('Đủ bột rồi. Chờ bột hút ẩm và khử mùi...'); }
         }
-        if (t.phase === 'wait') { t.wait += dt; t.odor = Math.max(0, 1 - t.wait / 2.5); if (t.wait >= 2.5) { t.phase = 'shake'; t.clumps = cells.filter(c => c.l > 2.6).length; G.sfx.pop(); b.hint('<b>Lắc giày</b><br>Cầm <b>tay</b> trên khay, giữ chuột và <b>rê qua lại thật nhanh</b> để đổ hết bột ra.'); } }
+        if (t.phase === 'wait') { t.wait += dt; t.odor = Math.max(0, 1 - t.wait / 1.2); if (t.wait >= 1.2) { t.phase = 'shake'; t.clumps = cells.filter(c => c.l > 2.6).length; G.sfx.pop(); b.hint('<b>Lắc giày</b><br>Cầm <b>tay</b> trên khay, giữ chuột và <b>rê qua lại thật nhanh</b> để đổ hết bột ra.'); } }
         if (t.phase === 'shake') {
           const rem = cells.reduce((a, c) => a + c.l, 0) / Math.max(0.01, t.initSum);
           if (rem < 0.05) { t.phase = 'done'; const q = t.cov * 55 + (1 - t.clumps / cells.length) * 15 + 30; G.sfx.success(); b.finishTask(q, `Phủ bột ${Math.round(t.cov * 100)}%, vón cục ${t.clumps} chỗ. Hết mùi.`); }

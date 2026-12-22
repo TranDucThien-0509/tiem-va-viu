@@ -7,7 +7,7 @@
   // Workbench stations (world coordinates)
   G.ST = {
     overview: { x: 1200, y: 575, z: 1.05, r: 0 },
-    palette: { x: 450, y: 570, z: 1.12, r: 0 },
+    palette: { x: 606, y: 522, z: 1.05, r: 0 },
     printer: { x: 2080, y: 540, z: 1.22, r: 0 },
     tubes: G.PIG_ORDER.map((k, i) => ({ k, x: 200 + i * 65, y: 372 })),
     dish: { x: 330, y: 605, rx: 92, ry: 70 },
@@ -49,7 +49,7 @@
       { id: 'water', name: 'Nước sạch', hex: '#8fc6e8' },
       { id: 'alcohol', name: 'Cồn', sup: 'alcohol', hex: '#b8a6e8' },
     ] : CL0;
-    const BR = z.cleanerSet === 'leather' || z.cleanerSet === 'suede' ? 22 : 13;
+    const BR = z.cleanerSet === 'leather' || z.cleanerSet === 'suede' ? 22 : 18;
     const t = { z, chosen: null, wrong: 0, smear: 0, last: null, sfxT: 0, measureT: 0, remain: z.remaining, warned: false, scrubbed: 0 };
     let sctx = z.canvas.getContext('2d', { willReadFrequently: true });
     const TA = G.TOOLART, short = n => n.replace('Xà phòng yên ngựa', 'Xà phòng yên').replace('Nước pha giấm', 'Nước giấm');
@@ -78,7 +78,7 @@
         t.applied = true;
       }
       sctx.save(); sctx.globalCompositeOperation = 'destination-out'; sctx.lineCap = 'round'; sctx.lineWidth = BR * 2 * R;
-      sctx.strokeStyle = `rgba(0,0,0,${Math.min(1, e * (z.cleanerSet === 'leather' || z.cleanerSet === 'suede' ? 1.8 : 1) * (G.has('brush') ? 0.3 : 0.2) * (0.35 + Math.min(d, 30) / 30))})`;
+      sctx.strokeStyle = `rgba(0,0,0,${Math.min(1, e * (z.cleanerSet === 'leather' || z.cleanerSet === 'suede' ? 1.8 : 1) * (G.has('brush') ? 0.75 : 0.5) * (0.35 + Math.min(d, 30) / 30))})`;
       sctx.beginPath(); sctx.moveTo((L.x - ox) * R, (L.y - oy) * R); sctx.lineTo((M.x - ox) * R + 0.01, (M.y - oy) * R); sctx.stroke(); sctx.restore();
       if (z.stainType === 'ink' && t.chosen === 'water') {
         const px = Math.round((M.x - ox) * R), py = Math.round((M.y - oy) * R);
@@ -109,10 +109,12 @@
       up() { t.last = null; },
       update(dt) {
         t.measureT += dt; if (t.measureT > 0.25) { t.measureT = 0; t.remain = G.clamp(G.alphaSum(z.canvas) / z.initAlpha, 0, 1.5);
+          if (t.applied && !(z.layers || []).length && t.remain < 0.05 && !b.ptrDown) { sctx.clearRect(0, 0, z.canvas.width, z.canvas.height); G.sfx.sparkle(); finish(); return; }
           if (z.layers && z.layers.length && t.remain < 0.1 && !b.ptrDown) {
             const L = z.layers.shift(); z.peeled = (z.peeled || 0) + 1;
             Object.assign(z, { stainType: L.stainType, canvas: L.canvas, initAlpha: L.initAlpha }); sctx = z.canvas.getContext('2d', { willReadFrequently: true }); t.remain = 1; t.warned = false; t.scrubbed = 0;
             G.sfx.pop(); for (let k = 0; k < 8; k++) b.spawn({ x: b.inst.ox + z.x + (Math.random() - 0.5) * z.r, y: b.inst.oy + z.y + (Math.random() - 0.5) * z.r, vx: 0, vy: -10, life: 0.8, r: 3, kind: 'star' });
+            document.querySelector('#bBar .ttool.held')?.click(); // put the sponge down: the next stain may need another cleaner
             G.ui.toast(`Lớp trên sạch rồi, nhưng bên dưới còn <b>vết ${G.STAIN[z.stainType].name.toLowerCase()}</b>! Có thể phải đổi dung dịch.`, 'tip'); bar();
           }
         }
@@ -148,6 +150,7 @@
     function addDrop(k) {
       if (t.phase !== 'mix') return;
       if (total() >= 16) { G.ui.toast('Đĩa pha đã đầy. Đổ bỏ để pha lại.'); return; }
+      if (!G.stock('paint:' + k)) { G.supply.rush('paint:' + k); return; }
       if (!G.usePercent('paint:' + k, 2)) return;
       const tb = ST.tubes.find(q => q.k === k);
       t.falling.push({ k, x: tb.x, y: tb.y + 108, vy: 0, tx: ST.dish.x + (Math.random() - 0.5) * 40, ty: ST.dish.y + (Math.random() - 0.5) * 24 });
@@ -178,7 +181,7 @@
       t.phase = 'apply';
       b.focusZone(z, { r: -0.12 });
       b.hint(`<b>${z.label}</b><br>Tô kín vùng bị phai bằng màu vừa pha.${z.hideTarget ? '' : ` Độ khớp màu: <b>${match()}%</b>.`}`);
-      const doneFn = () => { const cov = coverage(); z.mixHex = t.mix; if (match() >= 85) G.journal.addColor(z.wishColorName || (b.inst.colorName.charAt(0).toUpperCase() + b.inst.colorName.slice(1) + ' · ' + b.inst.name.toLowerCase()), { ...t.drops }, t.mix, 'Pha cho ' + b.order.customer.name); b.finishTask(match() * 0.7 + cov * 30 - t.hints * 5, `Khớp màu ${match()}%, phủ ${Math.round(cov * 100)}%.`); };
+      const doneFn = () => { const cov = coverage(); z.mixHex = t.mix; if (cov > 0.94) { const pc = z.paintCanvas.getContext('2d'), R = z.RES; pc.save(); pc.globalCompositeOperation = 'destination-over'; pc.setTransform(R, 0, 0, R, -z.bbox.x * R, -z.bbox.y * R); pc.fillStyle = t.mix; pc.fill(z.path); pc.restore(); } if (match() >= 85) G.journal.addColor(z.wishColorName || (b.inst.colorName.charAt(0).toUpperCase() + b.inst.colorName.slice(1) + ' · ' + b.inst.name.toLowerCase()), { ...t.drops }, t.mix, 'Pha cho ' + b.order.customer.name); b.finishTask(match() * 0.7 + cov * 30 - t.hints * 5, `Khớp màu ${match()}%, phủ ${Math.round(cov * 100)}%.`); };
       tr = G.mkTray(b, () => [
         { k: 'brush', name: 'Cọ vẽ', sub: z.hideTarget ? 'màu tự pha' : 'khớp ' + match() + '%', art: c => TA.paintbrush(c, t.mix) },
         { k: 'dish', name: 'Đĩa pha màu', sub: 'quay lại pha', icon: c => TA.dish(c, t.mix), art: c => TA.dish(c, t.mix) },
@@ -275,12 +278,16 @@
       if (t.threadQ < 70) G.ui.toast(contrast ? 'Khách muốn <b>chỉ tương phản</b>, màu này còn quá giống màu vải.' : 'Chỉ này lệch màu khá nhiều, đường khâu sẽ bị lộ. Lần sau có thể đặt chỉ hợp màu hơn trên <b>laptop</b>.', 'tip');
       b.hint(`<b>${z.label}</b> · chỉ <b>${G.THREADS[k].name}</b><br>Giữ chuột và đưa mũi kim lần lượt qua các điểm sáng. Đi quá nhanh, chỉ sẽ <b>đứt</b>.`);
     }
-    function tryHit(w) {
+    function tryHit(w, now = false) {
       if (t.phase !== 'stitch' || t.i >= targets.length) return;
-      const L = b.L(w), p = tpos(targets[t.i]), d = Math.hypot(L.x - p.x, L.y - p.y);
-      if (d <= TOL) {
+      const L = b.L(w), p = tpos(targets[t.i]), A0 = t.lp || L, dx = L.x - A0.x, dy = L.y - A0.y, k = G.clamp(((p.x - A0.x) * dx + (p.y - A0.y) * dy) / (dx * dx + dy * dy || 1), 0, 1);
+      const pass = Math.hypot(A0.x + dx * k - p.x, A0.y + dy * k - p.y), d = Math.hypot(L.x - p.x, L.y - p.y);
+      t.lp = L;
+      if (pass <= TOL) t.best = Math.min(t.best ?? 99, pass);
+      const away = d > (t.near ?? 99) + 0.2; t.near = d;
+      if (t.best != null && (now || t.best <= 2 || away)) {
         if (!G.usePercent('thread:' + z.threadKey, 1)) return;
-        t.err += d; z.stitches.push(targets[t.i]); t.i++; G.sfx.stitch();
+        t.err += t.best; t.best = null; t.near = null; t.wait = 0; z.stitches.push(targets[t.i]); t.i++; G.sfx.stitch();
         b.spawn({ x: w.x, y: w.y, vx: 0, vy: 0, life: 0.35, r: 6, kind: 'ring', col: '#fff3c4' });
         if (t.i >= targets.length) { t.phase = 'pull'; b.hint('Kéo chỉ: <b>giữ chuột và kéo ra xa</b> để siết đường khâu, vết rách sẽ khép lại.'); }
       }
@@ -294,7 +301,7 @@
       hideCursor: () => !!tr.held,
       begin() { b.focusZone(z, { r: rot, max: 3.2 }); if (z.wish) b.hint(`<b>${z.label}</b><br>Khách dặn: <i>“${z.wish}”</i><br>Lấy <b>cuộn chỉ</b> trên khay cho đúng ý khách.`); else b.hint(b.order && b.order.req === 'contrast' ? `<b>${z.label}</b><br>Khách muốn <b>chỉ tương phản</b>: chọn màu chỉ thật khác màu vải để đường khâu nổi bật.` : `<b>${z.label}</b><br>Chọn màu chỉ gần với màu vải nhất để đường khâu không bị lộ.`); threadBar(); z.stitches = []; z.open = 1; },
       abort() { z.stitches = []; z.open = 1; },
-      down(w) { t.lastMove = performance.now(); if (t.phase === 'pull') { t.pullStart = w; return; } if (!tr.need()) return; tryHit(w); },
+      down(w) { t.lastMove = performance.now(); if (t.phase === 'pull') { t.pullStart = w; return; } if (!tr.need()) return; t.lp = null; t.best = t.near = null; tryHit(w, true); },
       move(w) {
         if (!b.ptrDown) return;
         const now = performance.now(), dtm = Math.max(0.001, (now - t.lastMove) / 1000); t.lastMove = now;
@@ -304,11 +311,11 @@
           if (t.tension >= 1) snap(); else tryHit(w);
         } else if (t.phase === 'pull' && t.pullStart) {
           const pull = G.clamp((Math.hypot(w.x - t.pullStart.x, w.y - t.pullStart.y) * b.cam.z) / 200, 0, 1); z.open = Math.min(z.open, 1 - pull);
-          if (z.open <= 0.03) { z.open = 0; G.sfx.pop(); const n = targets.length; const q = (100 - (t.err / n) * 4 - t.snaps * 9) * 0.75 + t.threadQ * 0.25; b.finishTask(q, `Đứt chỉ ${t.snaps} lần, hợp màu ${Math.round(t.threadQ)}%.`); }
+          if (z.open <= 0.03) { z.open = 0; G.sfx.pop(); const n = targets.length; const q = (100 - Math.max(0, t.err / n - 1) * 5 - t.snaps * 9) * 0.75 + t.threadQ * 0.25; b.finishTask(q, `Đứt chỉ ${t.snaps} lần, hợp màu ${Math.round(t.threadQ)}%.`); }
         }
       },
       up() { t.pullStart = null; },
-      update(dt) { t.tension = Math.max(0, t.tension - dt * 0.45); t.flash = Math.max(0, t.flash - dt * 2); },
+      update(dt) { if (t.phase === 'stitch' && t.best != null && b.ptrDown) { t.wait = (t.wait || 0) + dt; if (t.wait > 0.15) tryHit(b.ptr, true); } t.tension = Math.max(0, t.tension - dt * 0.45); t.flash = Math.max(0, t.flash - dt * 2); },
       drawWorld(c) {
         const it = b.inst; c.save(); c.translate(it.ox, it.oy);
         if (t.phase === 'stitch') {
@@ -384,7 +391,7 @@
       update(dt) {
         if (t.phase !== 'clamp' || b.camBusy()) return;
         // pressure rises slower near the top, so a little too much is easy to correct
-        if (b.ptrDown) t.pressure += dt * (t.pressure < BAND[1] ? 0.45 : 0.18); else t.pressure -= dt * 0.5;
+        if (b.ptrDown) t.pressure += dt * (t.pressure < BAND[1] ? 0.45 : 0.08); else t.pressure -= dt * 0.5;
         t.pressure = G.clamp(t.pressure, 0, 1);
         // a bit over the green band still bonds (only slower); only real over-pressure makes glue ooze
         if (t.pressure >= BAND[0]) t.inBand += dt; // over-pressing still bonds; it only squeezes glue out
@@ -462,7 +469,7 @@
       el.querySelector('#sD').oninput = e => { t.d = +e.target.value; el.querySelector('#vD').textContent = t.d.toFixed(1); };
       el.querySelector('#sT').oninput = e => { t.th = +e.target.value; el.querySelector('#vT').textContent = t.th.toFixed(1); };
       el.querySelectorAll('[data-h]').forEach(x => (x.onclick = () => { t.holes = +x.dataset.h; designBar(); }));
-      el.querySelectorAll('[data-f]').forEach(x => (x.onclick = () => { t.fil = x.dataset.f; designBar(); }));
+      el.querySelectorAll('[data-f]').forEach(x => { if (x.classList.contains('locked')) { x.disabled = false; x.onclick = () => G.supply.rush('fil:' + x.dataset.f); } else x.onclick = () => { t.fil = x.dataset.f; designBar(); }; });
       el.refreshStock = designBar;
       const cost = () => Math.round(G.clamp(t.d * t.d * t.th / 60, 4, 35));
       const button = el.querySelector('#pGo');
@@ -528,12 +535,12 @@
       update(dt) {
         if (t.phase === 'printing') {
           const previous = t.prog;
-          t.prog = Math.min(1, t.prog + dt / (G.has('printer') ? 2.5 : 5));
+          t.prog = Math.min(1, t.prog + dt / (G.has('printer') ? 1.4 : 3));
           G.usePercent('fil:' + t.fil, (Math.round(t.cost * t.prog * 1000) - Math.round(t.cost * previous * 1000)) / 1000);
           const h = t.th * MM * 5 * t.prog, ax = Math.sin(G.time * 7) * ((t.d * MM) / 2) * 5 * 0.8;
           b.printHead = { x: ST.bed.x + ax, y: ST.bed.y - h - 52 };
           if (G.time - t.sfxT > 0.11) { t.sfxT = G.time; G.sfx.printer(); }
-          if (t.prog >= 1) { t.phase = 'printed'; b.printHead = null; G.sfx.success(); setTimeout(toAttach, 700); }
+          if (t.prog >= 1) { t.phase = 'printed'; b.printHead = null; G.sfx.success(); setTimeout(toAttach, 350); }
         }
       },
       drawWorld(c) {

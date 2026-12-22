@@ -37,13 +37,12 @@
         for (const front of [false, true]) {
           c.save();
           if (front && ang >= 0.002) { c.translate(P[0], P[1]); c.rotate(ang); c.translate(-P[0], -P[1]); }
-          midsole(c); c.clip();
-          for (const q of z.cells) {
-            if ((q.x >= 440) !== front) continue;
-            if (q.yl > 0.02) { c.fillStyle = G.rgba(YELLOW, Math.min(0.5, q.yl * 0.42)); A.circle(c, q.x + 4.5, q.y + 4.5, 7.5); c.fill(); }
-            if (q.md > 0.02) { c.fillStyle = G.rgba(MUD, Math.min(0.7, q.md * 0.6)); A.circle(c, q.x + 4.5 + ((q.y * 7) % 5) - 2, q.y + 4.5 + ((q.x * 3) % 5) - 2, 6.5); c.fill(); }
-            if (q.foam > 0.05) { c.fillStyle = `rgba(255,255,255,${Math.min(0.9, q.foam)})`; A.circle(c, q.x + 4.5, q.y + 4.5, 3 + q.foam * 3); c.fill(); }
-          }
+          midsole(c); c.clip(); c.beginPath(); front ? c.rect(440, 340, 320, 110) : c.rect(40, 340, 400, 110); c.clip();
+          const yel = G.hex2rgb(YELLOW), mud = G.hex2rgb(MUD);
+          A.softCells(c, z.cells, 9, q => q.yl > 0.02 ? [...yel, Math.min(0.72, q.yl * 0.62)] : null);
+          A.softCells(c, z.cells, 9, q => q.md > 0.02 ? [...mud, Math.min(0.88, q.md * 0.9)] : null);
+          z.cells.forEach(q => { q.f = q.foam || 0; });
+          A.foam(c, z.cells, 9);
           c.restore();
         }
       }
@@ -108,7 +107,7 @@
   // ===== STEP 2. SCRUB: old toothbrush back and forth, yellowed rubber comes out white =====
   T.scrub = (b, z) => {
     const t = { last: null, dir: 0, sT: 0, mT: 0, fin: false, spT: 0 };
-    function finish() { if (t.fin) return; t.fin = true; const cl = soleClean(z); z.cells.forEach(q => (q.foam = 0)); b.finishTask(cl * 100, `Đế sạch ${Math.round(cl * 100)}%.`); }
+    function finish() { if (t.fin) return; t.fin = true; const cl = soleClean(z); z.cells.forEach(q => { q.foam = 0; if (cl >= 0.95) q.yl = q.md = 0; }); b.finishTask(cl * 100, `Đế sạch ${Math.round(cl * 100)}%.`); }
     const tr = G.mkTray(b, () => [{ k: 'brush', name: 'Bàn chải đánh răng cũ', sub: 'chấm xà phòng', art: G.TOOLART.welt }],
       { right: () => '<button class="primary" id="scDone">Xong</button>', after: el => (el.querySelector('#scDone').onclick = finish) });
     function work(a, w) {

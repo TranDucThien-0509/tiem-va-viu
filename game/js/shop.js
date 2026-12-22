@@ -8,7 +8,7 @@
   const seatPos = i => ({ x: SEATS[i], foot: FOOT + 6, sc: 0.92 });
   // no walking: a customer pops out and pops in at the new spot ('leave' = say goodbye, then vanish as the door opens)
   // they fade in while rising up, then bob down and settle (and fade out the same way)
-  const FADE = 2.4; // per second: about 0.4 s
+  const FADE = 3.2; // per second: about 0.3 s
   function go(sp, to, state) {
     sp.state = state;
     if (state === 'leave') { sp.lt = 0; return; }
@@ -47,9 +47,13 @@
     { key: 'sign', name: 'Biển hiệu đèn neon', desc: 'Tiệm nổi bật hơn: thêm 1 khách mỗi ngày', price: 400000 },
     { key: 'brush2', name: 'Bàn chải lông ngựa Đức', desc: 'Đầu chải to hơn, chải bụi giày nhanh hơn 30%', price: 160000 },
     { key: 'cloth2', name: 'Khăn flannel đánh giày', desc: 'Xoa kem dưỡng, xi kem, xi sáp ăn nhanh hơn 40%', price: 150000 },
+    { key: 'coffee', name: 'Máy pha cà phê mời khách', desc: 'Khách ngồi chờ vui hơn: tiền boa gấp đôi', price: 550000 },
+    { key: 'cat', name: 'Nhận nuôi mèo tiệm', desc: 'Bé mèo ngủ trên quầy, uy tín tăng nhanh hơn một nửa', price: 900000 },
+    { key: 'deed', name: 'Mua đứt mặt bằng', desc: 'Mục tiêu lớn nhất: xưởng là của bạn, từ nay chỉ còn trả tiền điện nước', price: 5000000 },
   ];
   G.UPGRADES = UPGRADES;
-  G.rent = day => 100000 + 15000 * Math.min(day - 1, 8);
+  G.rent = day => (G.has('deed') ? 40000 : 80000 + 18000 * Math.min(day - 1, 16));
+  const GOAL = 5000000;
   const STORY = {
     jacket: ['Trong túi áo có tờ giấy nhỏ: “Chúc con học tốt - mẹ.”', 'Mặt trong cổ áo có thêu tên viết tắt, đã sờn chỉ.', 'Trong túi ngực còn một tấm vé xem phim từ năm ngoái.'],
     sneaker: ['Dưới lót giày có dòng chữ: “Về đích lần đầu - 2019.”', 'Dây giày được buộc kiểu nút đôi rất chặt, như thói quen nhiều năm.', 'Đế giày còn dính chút cát biển từ chuyến đi nào đó.'],
@@ -80,6 +84,7 @@
     else {
       types = G.shuffle(ALL, r).slice(0, 3);
       if (s.day >= 3) types.push(G.pick(ALL, r));
+      if (s.day >= 4 && s.rep >= 4.3) types.push(G.pick(ALL, r)); // a good name brings one more customer
       if (G.has('sign')) types.push(G.pick(ALL, r));
     }
     if (G.dress) G.dress.addToDay(s, types, r);
@@ -94,10 +99,11 @@
     G.dayState = {
       day: s.day, receipts: s.receipts,
       orders: types.map((type, i) => {
+        const key = 'w' + i;
         const inst = G.makeItem(type, { rng: r, easy });
         const req = !easy && r() < 0.3 ? G.pick(reqKeys, r) : null;
         const wishes = pickWishes(inst, r, easy ? 1 : r() < 0.55 ? 1 : 2, easy);
-        return { id: ++orderSeq, type, inst, customer: people[i % people.length], text: G.pick(REQ[type], r), story: G.pick(STORY[type], r), base: G.ITEMS[type].base, status: 'new', quality: 0, pay: 0, req, wishes, asked: false, deadline: 0, doneAt: 0 };
+        return { id: ++orderSeq, key, type, inst, customer: people[i % people.length], text: G.pick(REQ[type], r), story: G.pick(STORY[type], r), base: G.ITEMS[type].base, status: 'new', quality: 0, pay: 0, req, wishes, asked: false, deadline: 0, doneAt: 0 };
       }),
       next: 0, sprites: [], spawnT: 1.2, earned: 0, served: 0, qsum: 0, clock: 7, ended: false, elapsed: 0, spent: 0,
     };
@@ -107,7 +113,7 @@
       const o = c.o; o.inst.zones.forEach(z => { if (c.ids.includes(z.id)) G.resetZone(z); });
       o.resetLabels = o.inst.zones.filter(z => c.ids.includes(z.id)).map(z => z.label);
       if (c.kind === 'late') o.resetLabels = o.inst.zones.filter(z => !z.done && z.found !== false).map(z => z.label);
-      Object.assign(o, { returnKind: c.kind, returnText: c.text || '', status: 'new', quality: 0, req: null, deadline: 0, doneAt: 0, asked: true });
+      Object.assign(o, { key: 'c' + o.id, returnKind: c.kind, returnText: c.text || '', status: 'new', quality: 0, req: null, deadline: 0, doneAt: 0, asked: true });
       G.dayState.orders.unshift(o);
     });
     G.REQS = REQS;
@@ -134,7 +140,7 @@
     ds.sprites.splice(ds.sprites.indexOf(sp), 1);
     if (hours <= 0) {
       o.status = 'returned';
-      removeRedo(o);
+      removeRedo(o); settle(o);
       ds.returnFees = (ds.returnFees || 0) + RETURN_FEE;
       s.money -= RETURN_FEE;
       s.rep = Math.max(0, s.rep - REP_LOSS);
@@ -167,11 +173,12 @@
     const inst = G.makeItem(type, { rng: r, easy });
     const people = CUSTOMERS.filter(c => !ds.orders.some(o => o.customer.name === c.name));
     ds.online = {
-      id: ++orderSeq, type, inst, customer: G.pick(people.length ? people : CUSTOMERS, r),
+      id: ++orderSeq, key: 'online', type, inst, customer: G.pick(people.length ? people : CUSTOMERS, r),
       text: G.pick(REQ[type], r), story: G.pick(STORY[type], r), base: G.ITEMS[type].base,
       wishes: pickWishes(inst, r, 1, easy), status: 'offer', online: true, courier: true,
       dueDay: ds.day + 1, quality: 0, pay: 0, req: null, asked: true, deadline: 0, doneAt: 0
     };
+    if (G.settled(ds.online)) ds.online.status = 'declined';
   };
   const onlineStatus = {
     offer: 'Đơn mới', inbound: 'Đang chờ shipper', arriving: 'Shipper tại quầy',
@@ -233,7 +240,7 @@
     }
     order.packStep = order.folds = order.taped = 0;
     order.status = 'arriving';
-    const sp = { order, ...POS.counter, t: Math.random() * 10, seat: -1, wait: 0.75, alpha: 0, look: { ...order.customer.look, carry: true } };
+    const sp = { order, ...POS.counter, t: Math.random() * 10, seat: -1, wait: 0.35, alpha: 0, look: { ...order.customer.look, carry: true } };
     if (order.courier) sp.look = { ...CUSTOMERS[0].look, shirt: '#16867b', pants: '#22394b', carry: true };
     go(sp, POS.counter, 'enter');
     G.dayState.sprites.push(sp); G.sfx.bell(); Shop.doorT = 1.6;
@@ -368,7 +375,7 @@
     // lamp
     c.strokeStyle = '#3b3f45'; c.lineWidth = 5; c.lineCap = 'round'; A.line(c, 1100, 414, 1080, 340); A.line(c, 1080, 340, 1050, 300);
     c.fillStyle = '#c9573f'; c.save(); c.translate(1050, 300); c.rotate(0.5); c.beginPath(); c.moveTo(-16, 0); c.lineTo(16, 0); c.lineTo(10, -18); c.lineTo(-10, -18); c.closePath(); c.fill(); c.restore();
-    c.save(); c.globalCompositeOperation = 'lighter'; const lg = c.createRadialGradient(1040, 320, 4, 1010, 400, 120); lg.addColorStop(0, 'rgba(255,220,150,.25)'); lg.addColorStop(1, 'rgba(255,220,150,0)'); c.fillStyle = lg; c.fillRect(890, 290, 240, 130); c.restore();
+    c.save(); c.globalCompositeOperation = 'lighter'; const lg = c.createRadialGradient(1040, 320, 4, 1010, 400, 120); lg.addColorStop(0, 'rgba(255,220,150,.11)'); lg.addColorStop(1, 'rgba(255,220,150,0)'); c.fillStyle = lg; c.fillRect(890, 290, 240, 130); c.restore();
     // supply shelf
     c.fillStyle = '#5c3a22'; c.fillRect(1146, 96, 12, 444); c.fillRect(1262, 96, 12, 444);
     c.fillStyle = '#6e4428'; [96, 196, 296, 396, 496].forEach(y => c.fillRect(1146, y, 128, 10));
@@ -378,6 +385,34 @@
     }
     c.fillStyle = '#fffaf0'; A.rr(c, 1170, 108, 82, 26, 5); c.fill(); c.fillStyle = '#3b2a1e'; c.font = `800 11px ${G.FONT}`; c.textAlign = 'center'; c.fillText('VẬT TƯ', 1211, 125);
     if (G.career) G.career.drawRoom(c, ds);
+    if (G.has('coffee')) drawCoffee(c);
+  }
+  function drawCoffee(c) {
+    // side table + espresso machine for waiting customers
+    c.fillStyle = '#5c3a22'; c.fillRect(480, 470, 7, 60); c.fillRect(553, 470, 7, 60);
+    c.fillStyle = '#8f5a34'; A.rr(c, 470, 462, 100, 10, 4); c.fill();
+    c.fillStyle = '#b8433a'; A.rr(c, 488, 404, 50, 58, 7); c.fill(); c.fillStyle = '#d9665b'; A.rr(c, 488, 404, 50, 14, 7); c.fill();
+    c.fillStyle = '#2b2f34'; A.rr(c, 494, 426, 38, 26, 3); c.fill(); c.fillStyle = '#c9ced4'; c.fillRect(507, 426, 12, 7); c.fillRect(492, 452, 42, 5);
+    c.fillStyle = '#fffaf0'; A.rr(c, 506, 441, 13, 11, 3); c.fill(); c.fillStyle = '#4a2c18'; c.fillRect(508, 442, 9, 2);
+    c.fillStyle = '#ffd36b'; A.circle(c, 498, 411, 2.4); c.fill(); c.fillStyle = '#9ff0d4'; A.circle(c, 506, 411, 2.4); c.fill();
+    for (const [x, y] of [[546, 451], [557, 451], [551, 441]]) { c.fillStyle = '#fffaf0'; A.rr(c, x - 5, y, 11, 11, 3); c.fill(); c.strokeStyle = 'rgba(0,0,0,.15)'; c.lineWidth = 1; c.stroke(); }
+  }
+  // the shop cat, asleep on the counter
+  function drawCat(c, x, y, t) {
+    const br = Math.sin(t * 1.6) * 1.3, o = '#b8702f', col = '#e59a4c', lt = '#fbe6c8';
+    c.save(); c.translate(x, y); c.lineJoin = c.lineCap = 'round';
+    c.fillStyle = 'rgba(0,0,0,.22)'; c.beginPath(); c.ellipse(0, 1, 50, 6, 0, 0, 7); c.fill();
+    c.strokeStyle = o; c.lineWidth = 13; c.beginPath(); c.moveTo(38, -10); c.quadraticCurveTo(58, -4, 40, -3); c.quadraticCurveTo(18, -1, 2, -4); c.stroke(); c.strokeStyle = col; c.lineWidth = 9; c.stroke();
+    c.fillStyle = col; c.strokeStyle = o; c.lineWidth = 2.4; c.beginPath(); c.ellipse(6, -19 - br / 2, 40, 19 + br, 0, 0, 7); c.fill(); c.stroke();
+    c.lineWidth = 3; for (const k of [0, 12, 24]) { c.beginPath(); c.moveTo(8 + k, -37 - br + k * 0.12); c.quadraticCurveTo(12 + k, -31, 9 + k, -25); c.stroke(); }
+    c.save(); c.translate(-28, -20 - br * 0.4); c.lineWidth = 2.4;
+    for (const s of [-1, 1]) { c.fillStyle = col; c.beginPath(); c.moveTo(s * 17, -8); c.lineTo(s * 15, -25 + (s > 0 && t % 7 < 0.18 ? 4 : 0)); c.lineTo(s * 4, -16); c.closePath(); c.fill(); c.stroke(); c.fillStyle = '#f0a9a0'; c.beginPath(); c.moveTo(s * 14, -10); c.lineTo(s * 13.5, -19); c.lineTo(s * 7, -14); c.closePath(); c.fill(); }
+    c.fillStyle = col; c.beginPath(); c.ellipse(0, 0, 20, 17, 0, 0, 7); c.fill(); c.stroke(); c.fillStyle = lt; c.beginPath(); c.ellipse(0, 7, 10, 7, 0, 0, 7); c.fill();
+    c.strokeStyle = '#5a3418'; c.lineWidth = 2; for (const s of [-1, 1]) { c.beginPath(); c.arc(s * 8, -1, 4, 0.25, Math.PI - 0.25); c.stroke(); }
+    c.fillStyle = '#d9655a'; c.beginPath(); c.ellipse(0, 4, 2.2, 1.6, 0, 0, 7); c.fill(); c.lineWidth = 1.4; c.beginPath(); c.arc(-2.4, 6, 2.4, 0, Math.PI); c.arc(2.4, 6, 2.4, 0, Math.PI); c.stroke();
+    c.restore();
+    c.fillStyle = 'rgba(90,60,40,.55)'; for (let k = 0; k < 2; k++) { const p = (t * 0.28 + k * 0.5) % 1; c.globalAlpha = Math.sin(p * Math.PI) * 0.8; c.font = `800 ${11 + p * 6}px ${G.FONT}`; c.fillText('z', -44 - p * 10, -42 - p * 24); }
+    c.restore();
   }
   function drawSupply(c, x, y, [kind, col]) {
     c.save(); c.translate(x, y);
@@ -390,7 +425,15 @@
   }
   // ---------- front counter (the player stands behind it, facing the customer) ----------
   const CT = { x0: 150, x1: 1130, top: 578, S: 1.3 };
-  let counterCanvas = null, vignetteCanvas = null;
+  // full-screen pictures that do not change are drawn once per screen size, then reused
+  const bakes = {};
+  function baked(c, name, draw, stale) {
+    let b = bakes[name];
+    if (!b || b.pix !== G.pix) { b = bakes[name] = { cv: A.makeCanvas(Math.round(G.W * G.pix), Math.round(G.H * G.pix)), pix: G.pix, t: -9 }; stale = true; }
+    if (stale || b.t === -9) { const x = b.cv.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, b.cv.width, b.cv.height); x.setTransform(G.pix, 0, 0, G.pix, 0, 0); draw(x); b.t = G.time; }
+    c.drawImage(b.cv, 0, 0, G.W, G.H);
+    return b;
+  }
   // place an old-layout prop (drawn around oldX on a surface at y=446) onto the front counter at newX
   const onCounter = (c, oldX, newX, fn) => { c.save(); c.translate(newX - oldX * CT.S, CT.top - 446 * CT.S); c.scale(CT.S, CT.S); fn(); c.restore(); };
   const mapRect = (r, oldX, newX) => ({ ...r, x: newX + (r.x - oldX) * CT.S, y: CT.top + (r.y - 446) * CT.S, w: r.w * CT.S, h: r.h * CT.S });
@@ -542,7 +585,7 @@
   function orderCard(o) {
     const missing = G.supply.shortages(o);
     const it = o.inst;
-    return `<div class="dcard"><b>${it.name}</b> · màu ${it.colorName}${o.courier ? `<div class="req sm"><b>Gọi shipper trước ${dueText(o)}</b><span>Quá hạn tự hoàn, mất ${penalty()}.</span></div>` : ""}${o.req ? `<div class="req sm"><b>${REQS[o.req].name}</b><span>${REQS[o.req].desc}</span></div>` : ''}${o.wishes.filter(w => G.journal.knownWish(w.id)).map(w => `<div class="jhint">Nhật ký: “${w.text}” → ${G.journal.knownWish(w.id).meaning}</div>`).join('')}${o.returnKind ? `<div class="req sm"><b>${G.career.RETURN_NAME[o.returnKind]}</b><span>${o.returnKind === 'late' ? 'Làm tiếp: ' : 'Chỉ cần làm lại: '}${o.resetLabels.join(', ')}. ${o.returnKind === 'redo' ? 'Trả 80% tiền công, không có tiền boa.' : o.returnKind === 'late' ? 'Trả đủ tiền công, không có tiền boa.' : 'Khách đã trả tiền hôm trước, sửa miễn phí.'}</span></div>` : ''}${missing.length ? `<div class="req sm"><b>Thiếu vật tư đề xuất</b><span>${missing.join(", ")}. Có thể đặt thêm trên laptop.</span></div>` : ""}<small>Tiền công ${G.money(o.base * 0.4)} – ${G.money(o.base * 1.15)} tùy tay nghề và có làm đúng ý khách không</small></div>`;
+    return `<div class="dcard"><b>${it.name}</b> · màu ${it.colorName}${o.courier ? `<div class="req sm"><b>Gọi shipper trước ${dueText(o)}</b><span>Quá hạn tự hoàn, mất ${penalty()}.</span></div>` : ""}${o.req ? `<div class="req sm"><b>${REQS[o.req].name}</b><span>${REQS[o.req].desc}</span></div>` : ''}${o.wishes.filter(w => G.journal.knownWish(w.id)).map(w => `<div class="jhint">Nhật ký: “${w.text}” → ${G.journal.knownWish(w.id).meaning}</div>`).join('')}${o.returnKind ? `<div class="req sm"><b>${G.career.RETURN_NAME[o.returnKind]}</b><span>${o.returnKind === 'late' ? 'Làm tiếp: ' : 'Chỉ cần làm lại: '}${o.resetLabels.join(', ')}. ${o.returnKind === 'redo' ? 'Trả 80% tiền công, không có tiền boa.' : o.returnKind === 'late' ? 'Trả đủ tiền công, không có tiền boa.' : 'Khách đã trả tiền hôm trước, sửa miễn phí.'}</span></div>` : ''}${missing.length ? `<div class="req sm"><b>Thiếu vật tư đề xuất</b><span>${missing.join(", ")}. Có thể đặt thêm trên laptop.</span></div>` : ""}<small>Tiền công ${G.money(o.base * 0.2)} – ${G.money(o.base * 1.15)} tùy tay nghề và có làm đúng ý khách không</small></div>`;
   }
   function openReturn(sp) {
     const o = sp.order, c = o.customer, labels = o.resetLabels.join(', ').toLowerCase(), redo = o.returnKind === 'redo';
@@ -562,7 +605,7 @@
       if (z.quality < 70 || z.found === false || (extra.fails && z.type === 'cream' && !z.creamOk)) ids.add(z.id);
     }
     if (!ids.size && zones.length) ids.add(zones.reduce((a,b) => a.quality <= b.quality ? a : b).id);
-    G.dialog.close();
+    G.dialog.close(); settle(o);
     o.status = 'carried';
     const day = G.state.day + 1;
     const saved = snapshotRedo(o);
@@ -593,19 +636,36 @@
   function removeRedo(o) {
     if (o.returnKind === 'redo') G.state.redos = G.state.redos.filter(r => r.id !== o.id);
   }
+  function reviveOrder(saved) {
+    const o = JSON.parse(saved, (key, v) => {
+      if (!v?.png) return v;
+      const canvas = A.makeCanvas(v.width, v.height), image = new Image();
+      image.onload = () => canvas.getContext('2d').drawImage(image, 0, 0);
+      image.src = v.png;
+      return canvas;
+    });
+    o.customer = CUSTOMERS.find(c => c.name === o.customer.name) || o.customer;
+    o.inst.zones.forEach(G.reviveZone);
+    return o;
+  }
+  // customers who come back tomorrow and parcels kept overnight are part of the save
+  G.packCarry = () => { G.state.carry = G.carry.map(c => ({ kind: c.kind, ids: c.ids, text: c.text, status: c.status, saved: snapshotRedo(c.o) })); };
+  G.unpackCarry = s => (s.carry || []).map(c => {
+    const o = reviveOrder(c.saved); orderSeq = Math.max(orderSeq, o.id);
+    const out = { kind: c.kind, ids: c.ids || [], text: c.text, status: c.status, o };
+    if (c.kind === 'parcel') out.sp = { order: o, ...POS.counter, look: { ...CUSTOMERS[0].look, shirt: '#16867b', pants: '#22394b' }, state: 'parcel', alpha: 0, t: 0, seat: -1 };
+    return out;
+  });
+  // orders already finished today do not come again when the page is reloaded
+  G.settled = o => !!(G.state.settled && G.state.settled.day === G.state.day && G.state.settled.keys.includes(o.key));
+  const settle = o => { const s = G.state; if (!o.key) return; if (!s.settled || s.settled.day !== s.day) s.settled = { day: s.day, keys: [] }; s.settled.keys.push(o.key); };
   G.restoreRedos = ds => {
     for (const record of G.state.redos || []) {
       if (record.day > G.state.day || ds.orders.some(o => o.id === record.id && o.returnKind === 'redo')) continue;
-      const o = JSON.parse(record.saved, (key, v) => {
-        if (!v?.png) return v;
-        const canvas = A.makeCanvas(v.width, v.height), image = new Image();
-        image.onload = () => canvas.getContext('2d').drawImage(image, 0, 0);
-        image.src = v.png;
-        return canvas;
-      });
+      const o = reviveOrder(record.saved);
       const redo = o.inst.zones.filter(z => record.ids.includes(z.id));
       if (!record.resuming) redo.forEach(z => { G.resetZone(z); z.found = true; });
-      Object.assign(o, { returnKind: 'redo', overnight: true, resetLabels: redo.map(z => z.label),
+      Object.assign(o, { key: 'r' + o.id, returnKind: 'redo', overnight: true, resetLabels: redo.map(z => z.label),
         status: record.resuming ? o.status : 'accepted', quality: record.resuming ? o.quality : 0, req: null, asked: true,
         packStep: record.resuming ? o.packStep : 0, folds: record.resuming ? o.folds : 0,
         taped: record.resuming ? o.taped : 0, warned: false, dueDay: record.day + 1 });
@@ -643,10 +703,10 @@
     Shop.panel();
   }
   function decline(sp) {
-    const o = sp.order; G.dialog.close();
+    const o = sp.order; G.dialog.close(); settle(o);
     o.status = 'declined'; go(sp, POS.door, 'leave'); sp.look.mood = 'sad';
     sp.say = { text: 'Tiếc ghê... thôi mình đi tiệm khác vậy.', until: G.time + 2.5 };
-    G.state.rep = Math.max(0, G.state.rep - 0.05); G.hud.render();
+    G.state.rep = Math.max(0, G.state.rep - 0.05); G.hud.render(); G.save();
   }
   function packOrder(sp) {
     const o = sp.order;
@@ -683,8 +743,8 @@
     if (o.req === 'vip' && q >= 85) notes.push('Khách VIP rất ưng: trả gấp rưỡi');
     if (G.career.level()) notes.push(`Danh hiệu ${G.career.title()}: +${5 * G.career.level()}% tiền công`);
     if (o.returnKind === 'redo') { mult *= 0.8; notes.push('Sửa lại theo hẹn: 80% tiền công'); }
-    let pay = Math.round((o.base * (0.4 + 0.6 * (q / 100)) * mult * G.career.payMult(o)) / 1000) * 1000;
-    let tip = q >= 85 && !fails.length && !ex.fails && !o.returnKind ? Math.round((o.base * 0.15) / 1000) * 1000 : 0;
+    let pay = Math.round((o.base * (0.2 + 0.8 * (q / 100)) * mult * G.career.payMult(o)) / 1000) * 1000;
+    let tip = q >= 85 && !fails.length && !ex.fails && !o.returnKind ? Math.round((o.base * 0.15 * (G.has('coffee') ? 2 : 1)) / 1000) * 1000 : 0;
     if (o.returnKind === 'complaint' || o.returnKind === 'conseq') { pay = 0; notes.push('Khách đã thanh toán hôm trước'); }
     let rep = fails.length ? -0.1 * fails.length + (q >= 85 ? 0.1 : 0) : q >= 85 ? 0.25 : q >= 65 ? 0.08 : q >= 45 ? -0.05 : -0.2;
     if (o.returnKind) rep = !fails.length && q >= 75 ? (o.returnKind === 'complaint' ? 0.1 : 0.15) : -0.15;
@@ -710,10 +770,11 @@
   function pay2(sp, pay, tip, rep, q, failCount) {
     G.dialog.close();
     const o = sp.order, s = G.state, ds = G.dayState, m = memOf(o.customer.name);
+    if (rep > 0) rep *= Math.max(0.08, (5 - s.rep) / 3) * (G.has('cat') ? 1.5 : 1);
     s.money += pay + tip; s.rep = G.clamp(s.rep + rep, 0, 5); s.stats.jobs++; s.stats.totalQ += q; s.stats.earned += pay + tip;
     ds.earned += pay + tip; ds.served++; ds.qsum += q; ds.clock = Math.min(18, ds.clock + 0.15);
     m.visits++; m.lastQ = q; m.lastItem = o.inst.name; m.lastMet = failCount === 0; G.journal.addStory(o);
-    removeRedo(o);
+    removeRedo(o); settle(o);
     o.status = 'done'; o.pay = pay + tip; go(sp, POS.door, 'leave');
     G.career.onPickup(o, q, failCount);
     if (o.courier) { sp.look.carry = true; sp.say = { text: 'Đã nhận kiện hàng!', until: G.time + 2 }; }
@@ -767,9 +828,9 @@
     const redoCount = (s.redos || []).length;
     G.log('dayEnd', { served: ds.served, avgQ: avg, earned: ds.earned, spent: ds.spent, returnFees: ds.returnFees || 0, rent, net, money: s.money, rep: +s.rep.toFixed(2), playSeconds: Math.round(ds.elapsed) });
     const m = G.ui.modal(`<h2>Đóng cửa · ngày ${s.day}</h2><div class="paygrid"><div><small>Đơn đã giao</small><b>${ds.served}</b></div><div><small>Chất lượng TB</small><b>${avg ? G.grade(avg) : '—'}</b></div><div><small>Uy tín</small><b>${s.rep.toFixed(1)} ★</b></div><div><small>Thời gian</small><b>${Math.floor(ds.elapsed / 60)}:${String(Math.round(ds.elapsed % 60)).padStart(2, '0')}</b></div></div>
-      <table class="ledger"><tr><td>Tiền công & tiền boa</td><td class="up">+${G.money(ds.earned)}</td></tr><tr><td>Mua vật tư & nâng cấp</td><td class="down">-${G.money(ds.spent)}</td></tr>${ds.returnFees ? `<tr><td>Phí hoàn đơn quá hạn</td><td class="down">-${G.money(ds.returnFees)}</td></tr>` : ""}<tr><td>Tiền thuê mặt bằng, điện nước</td><td class="down">-${G.money(rent)}</td></tr><tr class="tot"><td>Lãi trong ngày</td><td class="${net >= 0 ? 'up' : 'down'}">${net >= 0 ? '+' : ''}${G.money(net)}</td></tr><tr><td>Tiền trong két</td><td><b>${G.money(s.money)}</b></td></tr></table>
+      <table class="ledger"><tr><td>Tiền công & tiền boa</td><td class="up">+${G.money(ds.earned)}</td></tr><tr><td>Mua vật tư & nâng cấp</td><td class="down">-${G.money(ds.spent)}</td></tr>${ds.returnFees ? `<tr><td>Phí hoàn đơn quá hạn</td><td class="down">-${G.money(ds.returnFees)}</td></tr>` : ""}<tr><td>Tiền thuê mặt bằng, điện nước</td><td class="down">-${G.money(rent)}</td></tr><tr class="tot"><td>Lãi trong ngày</td><td class="${net >= 0 ? 'up' : 'down'}">${net >= 0 ? '+' : ''}${G.money(net)}</td></tr><tr><td>Tiền trong két</td><td><b>${G.money(s.money)}</b></td></tr></table>${G.has('deed') ? '' : `<div class="goal"><span>Mục tiêu: mua đứt mặt bằng</span><i><i style="width:${G.clamp(s.money / GOAL * 100, 1, 100)}%"></i></i><b>${G.money(Math.max(0, s.money))} / ${G.money(GOAL)}</b></div>`}
       ${redoCount ? `<p class="reqnote">Giữ tại xưởng: ${redoCount} đơn sửa lại. Xem ở Đơn sửa lúc 7:00.</p>` : ""}${parcels.map(({o}) => `<p class="reqnote">📦 #${o.id} · ${o.inst.name} giữ tại xưởng. Hạn gọi shipper ${dueText(o)}.</p>`).join("")}${visitors ? `<p class="reqnote">Ngày mai có ${visitors} khách quay lại để tiệm sửa lại đồ.</p>` : ''}<p class="muted">${s.money < 0 ? '<b>Tiệm đang âm tiền!</b> Hãy làm thật kỹ để được tiền boa, và cân nhắc trước khi mua vật tư.' : 'Ngày mai khách sẽ mang tới đồ khó hơn, có khách còn yêu cầu đặc biệt. Nhớ xem <b>kho vật tư</b> và đặt hàng trên laptop trước, hàng cần thời gian giao.'}</p><div class="row"><button class="primary" id="dNext">Sang ngày mới · 7:00</button></div>`, 'wide');
-    m.querySelector('#dNext').onclick = () => { G.ui.closeModal(); s.day++; G.save(); G.transition(() => { G.startDay(); G.setScene(Shop); }); };
+    m.querySelector('#dNext').onclick = () => { G.ui.closeModal(); s.day++; G.packCarry(); G.save(); G.transition(() => { G.startDay(); G.setScene(Shop); }); };
   }
 
   // ---------- scene ----------
@@ -799,7 +860,7 @@
       const ds = G.dayState, act = ds.orders.filter(o => ['accepted', 'ready'].includes(o.status));
       const timer = o => { if (o.courier && ds.sprites.some(sp => sp.order === o && sp.state === 'parcel')) return `<span class="rush ${o.dueDay === G.state.day ? 'hot' : ''}">Hạn ${dueText(o)}</span>`; if (o.req !== 'rush' || o.status !== 'accepted') return ''; const left = Math.max(0, Math.round(o.deadline - ds.elapsed)); return `<span class="rush ${left < 60 ? 'hot' : ''}">⏱ ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}</span>`; };
       if (ds.clock < 8) {
-        const prep = G.ui.add('<div class="panel today prep"><small>CHUẨN BỊ · <span id="prepTime"></span> → 8:00</small><p id="prepSummary"></p><div><button id="prepStock">Kho vật tư</button> <button id="prepOrders">Đơn sửa</button></div><button id="openNow" class="primary">Mở cửa ngay · 8:00</button></div>');
+        const prep = G.ui.add('<div class="panel today prep"><small>CHUẨN BỊ · <span id="prepTime"></span> → 8:00</small> <span id="prepSummary"></span><div class="prow2"><button id="openNow" class="primary">Mở cửa ngay · 8:00</button><button id="prepStock">Kho vật tư</button><button id="prepOrders">Đơn sửa</button></div></div>');
         prep.querySelector('#prepStock').onclick = () => G.supply.openStorage();
         prep.querySelector('#prepOrders').onclick = openBoard;
         prep.querySelector('#openNow').onclick = () => {
@@ -807,7 +868,8 @@
           G.supply.deliver();
           this.panel();
         };
-        onlineButton(prep, ds);
+        const low = G.supply.low().length; if (low) prep.querySelector('#prepStock').innerHTML = `Kho vật tư <i class="cnt">${low}</i>`;
+        onlineButton(prep.querySelector('.prow2'), ds);
         updatePrep(ds);
         return;
       }
@@ -845,8 +907,8 @@
         const s = ds.sprites[i]; s.t += dt; if (s.bounce > 0) s.bounce = Math.max(0, s.bounce - dt);
         if (s.state === 'leave') {
           s.lt += dt;
-          if (s.lt > 1.1) { if (!s.doorDone) { s.doorDone = true; this.doorT = 1.2; G.sfx.bell(); } s.alpha = Math.max(0, s.alpha - dt * FADE * 0.8); }
-          if (s.lt > 1.1 && s.alpha <= 0) { ds.sprites.splice(i, 1); if (!ds.sprites.length) ds.spawnT = Math.max(ds.spawnT, 2); this.panel(); }
+          if (s.lt > 0.8) { if (!s.doorDone) { s.doorDone = true; this.doorT = 1.2; G.sfx.bell(); } s.alpha = Math.max(0, s.alpha - dt * FADE * 0.8); }
+          if (s.lt > 0.8 && s.alpha <= 0) { ds.sprites.splice(i, 1); if (!ds.sprites.length) ds.spawnT = Math.min(ds.spawnT, 0.7); this.panel(); }
           continue;
         }
         if (s.to) {
@@ -899,8 +961,11 @@
       else if (h.kind === 'wall') G.career.openWall();
     },
     draw(c) {
-      const ds = G.dayState;
-      drawRoom(c, ds);
+      const ds = G.dayState, rb = bakes.room;
+      // the room only needs a fresh drawing when the door moves, or four times a second for the clock, board and clouds
+      baked(c, 'room', x => drawRoom(x, ds), !rb || rb.ds !== ds || this.doorT > 0 || this.wasOpen || G.time - rb.t > 0.25);
+      bakes.room.ds = ds; this.wasOpen = this.doorT > 0;
+      if (G.career) G.career.drawFx(c);
       const sprites = ds ? ds.sprites.filter(s => s.alpha > 0) : [];
       // fading customers are drawn on their own layer first, so overlapping shapes don't show through each other
       const person = (s, pose) => {
@@ -916,12 +981,13 @@
       // seated (behind bench seat front)
       // bench seat first, then the seated customer on top of it (front view: knees come toward the viewer)
       c.fillStyle = '#7a4a2a'; A.rr(c, 206, 488, 248, 16, 4); c.fill(); c.fillStyle = '#5c3a22'; c.fillRect(214, 504, 10, 66); c.fillRect(436, 504, 10, 66);
-      sprites.filter(s => s.state === 'seated').forEach(s => person(s, 'sit'));
+      const sits = s => s.state === 'seated' || (s.state === 'toSeat' && !s.moving);
+      sprites.filter(sits).forEach(s => person(s, 'sit'));
       // walkers / at counter
-      sprites.filter(s => s.state !== 'seated').sort((a, b) => a.foot - b.foot).forEach(s => person(s, 'stand'));
+      sprites.filter(s => !sits(s)).sort((a, b) => a.foot - b.foot).forEach(s => person(s, 'stand'));
       // the counter and the vignette never change: drawn once, then reused (their shadows are costly every frame)
-      if (!counterCanvas) { counterCanvas = A.makeCanvas(G.W, G.H); drawCounter(counterCanvas.getContext('2d')); }
-      c.drawImage(counterCanvas, 0, 0);
+      baked(c, 'counter', drawCounter);
+      if (G.has('cat')) drawCat(c, 552, CT.top - 2, G.time);
       sprites.forEach(s => {
         if (s.state !== 'counter' && !(s.order.courier && s.state === 'pickup')) return;
         c.save(); c.globalAlpha = s.alpha;
@@ -951,8 +1017,7 @@
         c.fillStyle = '#3b2a1e'; A.rr(c, lx, h.y - 34, w, 28, 14); c.fill(); c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(h.label, h.x + h.w / 2, h.y - 20); c.textBaseline = 'alphabetic';
       }
       // vignette
-      if (!vignetteCanvas) { vignetteCanvas = A.makeCanvas(G.W, G.H); const v = vignetteCanvas.getContext('2d'), vg = v.createRadialGradient(640, 380, 300, 640, 380, 820); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(25,12,4,.42)'); v.fillStyle = vg; v.fillRect(0, 0, G.W, G.H); }
-      c.drawImage(vignetteCanvas, 0, 0);
+      baked(c, 'vignette', v => { const vg = v.createRadialGradient(640, 380, 300, 640, 380, 820); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(25,12,4,.42)'); v.fillStyle = vg; v.fillRect(0, 0, G.W, G.H); });
     },
   });
 })();

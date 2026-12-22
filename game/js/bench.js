@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const A = G.art, ST = G.ST;
-  let woodCanvas = null, worldCanvas = null;
+  let woodCanvas = null, worldCanvas = null; const still = {};
   // quality is shown as a word, never a number
   G.grade = q => (q >= 90 ? 'Xuất sắc' : q >= 75 ? 'Tốt' : q >= 55 ? 'Tạm được' : 'Chưa đạt');
 
@@ -37,18 +37,20 @@
       c.fillStyle = '#e9ebee'; c.beginPath(); c.moveTo(-20 + sq / 3, 0); c.lineTo(20 - sq / 3, 0); c.lineTo(15 - sq / 2, 82); c.lineTo(-15 + sq / 2, 82); c.closePath(); c.fill(); c.restore();
       c.fillStyle = '#b5bcc4'; c.fillRect(-20, -4, 40, 8);
       c.fillStyle = col; c.fillRect(-17 + sq / 3, 22, 34 - (sq * 2) / 3, 34);
-      c.fillStyle = 'rgba(255,255,255,.85)'; c.font = `700 10px ${G.FONT}`; c.textAlign = 'center'; c.fillText(G.PIGMENTS[tb.k].name.toUpperCase(), 0, 43);
+      c.fillStyle = tb.k === 'white' || tb.k === 'yellow' ? '#3b2a1e' : 'rgba(255,255,255,.9)'; c.font = `700 10px ${G.FONT}`; c.textAlign = 'center'; c.fillText(G.PIGMENTS[tb.k].name.toUpperCase(), 0, 43);
       c.fillStyle = '#413229'; c.font = `800 10px ${G.FONT}`;
       c.fillText(G.stockLabel('paint:' + tb.k), 0, 71, 32);
       c.fillStyle = '#5b6168'; A.rr(c, -9, 82, 18, 14, 3); c.fill();
       c.fillStyle = col; A.rr(c, -4, 96, 8, 7, 2); c.fill();
       c.restore();
     });
-    // swatch card
+  }
+  function drawCard(c) {
     const C = ST.card;
     c.save(); c.shadowColor = 'rgba(0,0,0,.35)'; c.shadowBlur = 10; c.shadowOffsetY = 4; c.fillStyle = '#fffaf0'; A.rr(c, C.x, C.y, C.w, C.h, 10); c.fill(); c.restore();
     c.fillStyle = '#6b5a48'; c.font = `700 12px ${G.FONT}`; c.textAlign = 'left'; c.fillText('MÀU GỐC', C.x + 18, C.y + 24); c.fillText('MÀU PHA', C.x + 126, C.y + 24);
-    // brush & rag
+  }
+  function drawBrush(c) {
     c.save(); c.translate(620, 790); c.rotate(1.1); c.fillStyle = '#b5683a'; A.rr(c, -5, -90, 10, 120, 4); c.fill(); c.fillStyle = '#c0c6cc'; c.fillRect(-6, 30, 12, 16); c.fillStyle = '#3b2a1e'; c.beginPath(); c.moveTo(-6, 46); c.quadraticCurveTo(0, 70, 6, 46); c.fill(); c.restore();
   }
   // part: 'static' = frame, bed and spool (baked once); 'dyn' = rail, moving head and filament (every frame)
@@ -107,7 +109,7 @@
       this.cam = { x: 1200, y: 560, z: 0.55, r: -0.08 }; this.camTo = null; this.hover = -1; this.printHead = null; this.tubeSqueeze = null; this.lastPtr = null;
       if (!woodCanvas) woodCanvas = A.wood(2800, 1100, { plank: 160, base: '#7d5333', seed: 21 });
       G.hud.show(true);
-      this.moveCam(ST.overview, 1.0);
+      this.moveCam(ST.overview, 0.7);
       this.sheet();
       // the customer already told us what's wrong: every damage is listed right away (no magnifier/flashlight hunt)
       if (!this.inst.inspected) { this.inst.inspected = true; this.inst.zones.forEach(z => (z.found = true)); }
@@ -117,8 +119,8 @@
     // camera
     moveCam(to, dur = 0.8, cb) { this.camFrom = { ...this.cam }; this.camTo = { x: to.x, y: to.y, z: to.z, r: to.r || 0 }; this.camT = 0; this.camDur = dur; this.camCb = cb; G.sfx.whoosh(); },
     camBusy() { return !!this.camTo; },
-    view(name, cb) { this.moveCam(ST[name], 0.9, cb); },
-    focusRect(x, y, w, h, o = {}) { const zz = G.clamp(Math.min(880 / w, 470 / h), o.min || 1.6, o.max || 3.4); this.moveCam({ x: x + w / 2, y: y + h / 2 + 18 / zz, z: zz, r: o.r || 0 }, o.dur || 0.85, o.cb); },
+    view(name, cb) { this.moveCam(ST[name], 0.6, cb); },
+    focusRect(x, y, w, h, o = {}) { const zz = G.clamp(Math.min(880 / w, 470 / h), o.min || 1.6, o.max || 3.4); this.moveCam({ x: x + w / 2, y: y + h / 2 + 18 / zz, z: zz, r: o.r || 0 }, o.dur || 0.55, o.cb); },
     focusZone(z, o = {}) { const it = this.inst; this.focusRect(it.ox + z.bbox.x, it.oy + z.bbox.y, z.bbox.w, z.bbox.h, o); },
     toWorld(sx, sy) { const c = this.cam, dx = (sx - 640) / c.z, dy = (sy - 360) / c.z, cs = Math.cos(c.r), sn = Math.sin(c.r); return { x: c.x + dx * cs + dy * sn, y: c.y - dx * sn + dy * cs }; },
     toScreen(wx, wy) { const c = this.cam, dx = wx - c.x, dy = wy - c.y, cs = Math.cos(c.r), sn = Math.sin(c.r); return { x: 640 + (dx * cs - dy * sn) * c.z, y: 360 + (dx * sn + dy * cs) * c.z }; },
@@ -160,6 +162,7 @@
       if (this.camTo) return;
       G.ui.clear();
       if ((this.order.wishes || []).length) G.ui.add(`<div class="panel wishcard">${this.wishHtml()}</div>`);
+      document.querySelectorAll('.toast.tip').forEach(q => q.remove()); // old tips must not cover the work
       this.taskStart = performance.now();
       this.task = G.TASKS[z.task](this, z);
       const ab = G.ui.add('<button class="backbtn" id="bAbort">Bỏ dở</button>');
@@ -174,7 +177,7 @@
       const nt = (note || '').split(/(?<=[.,])\s*/).filter(s => !/\d\s*%/.test(s)).join(' ').replace(/,\s*$/, '.').trim();
       G.ui.toast(`<b>${z.label}</b> · <b>${G.grade(z.quality)}</b>${nt ? `<br><small>${nt}</small>` : ''}`, z.quality >= 80 ? 'good' : z.quality >= 55 ? '' : 'warn');
       this.ptrDown = false;
-      setTimeout(() => { this.moveCam(ST.overview, 0.9); this.sheet(); }, 450);
+      setTimeout(() => { this.moveCam(ST.overview, 0.6); this.sheet(); }, 300);
     },
     complete() {
       const it = this.inst, proc = G.ITEMS[it.type].checkProcedure ? G.ITEMS[it.type].checkProcedure(it) : null;
@@ -342,15 +345,27 @@
     },
     draw(c) {
       c.fillStyle = '#1c130d'; c.fillRect(0, 0, G.W, G.H);
-      const cam = this.cam;
-      c.save(); c.translate(640, 360); c.scale(cam.z, cam.z); c.rotate(cam.r); c.translate(-cam.x, -cam.y);
+      const cam = this.cam, view = x => { x.translate(640, 360); x.scale(cam.z, cam.z); x.rotate(cam.r); x.translate(-cam.x, -cam.y); };
       // everything that never moves is baked once into one picture (shadows are costly to redraw every frame)
-      if (!worldCanvas) { worldCanvas = A.makeCanvas(woodCanvas.width, woodCanvas.height); const w = worldCanvas.getContext('2d'); w.drawImage(woodCanvas, 0, 0); drawMat(w); drawPaletteStation(w, null); drawPrinter(w, null, 'static'); drawDecor(w); }
-      c.drawImage(worldCanvas, 0, 0);
+      if (!worldCanvas) { worldCanvas = A.makeCanvas(woodCanvas.width, woodCanvas.height); const w = worldCanvas.getContext('2d'); w.drawImage(woodCanvas, 0, 0); drawMat(w); drawPaletteStation(w, null); drawBrush(w); drawPrinter(w, null, 'static'); drawDecor(w); }
+      const scene = x => { x.save(); view(x); x.drawImage(worldCanvas, 0, 0); x.translate(this.inst.ox, this.inst.oy); G.ITEMS[this.inst.type].draw(x, this.inst); x.restore(); };
+      if (this.camTo) scene(c);
+      else {
+        // table + item only change when the camera or the item itself changes; the damage and tools are drawn live on top
+        const I = this.inst, zz = id => I.zones.find(q => q.id === id), sole = zz('sole'), prep = zz('prep');
+        const sig = [G.pix, cam.x, cam.y, cam.z, cam.r, I.type, this.order.id, I.color, sole ? sole.open : 0, prep ? prep.treeIn : 0].join();
+        if (still.sig !== sig || still.inst !== I) {
+          const w = Math.round(G.W * G.pix), h = Math.round(G.H * G.pix); if (!still.cv || still.cv.width !== w || still.cv.height !== h) still.cv = A.makeCanvas(w, h);
+          const x = still.cv.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = '#1c130d'; x.fillRect(0, 0, w, h); x.setTransform(G.pix, 0, 0, G.pix, 0, 0); scene(x); still.sig = sig; still.inst = I;
+        }
+        c.drawImage(still.cv, 0, 0, G.W, G.H);
+      }
+      c.save(); view(c);
       if (this.tubeSqueeze) drawPaletteStation(c, this.tubeSqueeze);
-      drawPrinter(c, this.printHead, 'dyn');
+      if (this.task && this.task.z && this.task.z.type === 'fade') drawCard(c); // only while mixing paint, so it does not stick out behind other jobs
+      if (this.task || this.camTo) drawPrinter(c, this.printHead, 'dyn');
       const it = this.inst;
-      c.save(); c.translate(it.ox, it.oy); G.ITEMS[it.type].draw(c, it); G.drawZones(c, it); c.restore();
+      c.save(); c.translate(it.ox, it.oy); G.drawZones(c, it); c.restore();
       if (this.task && this.task.drawWorld) this.task.drawWorld(c);
       for (const p of this.parts) {
         const a = p.life / p.max;
@@ -390,11 +405,12 @@
           c.restore();
           if (!z.done || hov) labels.push({ z, p: { x: p.x, y: p.y + bob * s - 34 * s }, hov });
         });
+        vis.forEach(({ z }) => { const p = this.pinPos(z); placed.push({ x: p.x - 20, y: p.y - 56, w: 40, h: 56 }); }); // labels keep clear of every pin
         c.font = `700 13px ${G.FONT}`;
         const lab = (z, hov) => (z.done && hov ? 'Đã xong: ' + z.label : z.label);
         labels.forEach(({ z, p, hov }) => {
-          const w = c.measureText(lab(z, hov)).width + 22, h = 26, tries = [[26, -13], [-26 - w, -13], [26, -42], [26, 16], [-26 - w, -42], [-26 - w, 16]];
-          let r = null; for (const [dx, dy] of tries) { const q = { x: p.x + dx, y: p.y + dy, w, h }; if (!overlaps(q) || hov) { r = q; break; } }
+          const w = c.measureText(lab(z, hov)).width + 22, h = 26, tries = [[26, -13], [-26 - w, -13], [26, -42], [26, 16], [-26 - w, -42], [-26 - w, 16], [-w / 2, 38], [-w / 2, -52], [-20, 66]];
+          let r = null; for (const [dx, dy] of tries) { const q = { x: p.x + dx, y: p.y + dy, w, h }; if (q.x < 318) continue; /* the paper covers the left side */ if (!overlaps(q) || hov) { r = q; break; } }
           if (!r) return; placed.push(r);
           c.fillStyle = hov ? '#3b2a1e' : 'rgba(59,42,30,.9)'; A.rr(c, r.x, r.y, w, h, 13); c.fill();
           c.fillStyle = '#fff'; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillText(lab(z, hov), r.x + 11, r.y + h / 2 + 0.5); c.textBaseline = 'alphabetic';

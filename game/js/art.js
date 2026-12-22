@@ -43,6 +43,40 @@
       x.beginPath(); x.moveTo(px, py); x.lineTo(px + Math.cos(a) * L, py + Math.sin(a) * L); x.stroke();
     }
   });
+  // paint a grid of cells ({x, y} on a regular grid of `step` px) as one soft picture; fn(cell) -> [r, g, b, alpha] or null
+  const softBuf = {};
+  A.softCells = (ctx, cells, step, fn) => {
+    if (!cells.length) return;
+    let g = cells.grid;
+    if (!g) {
+      let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const q of cells) { x0 = Math.min(x0, q.x); y0 = Math.min(y0, q.y); x1 = Math.max(x1, q.x); y1 = Math.max(y1, q.y); }
+      g = { x: x0 - step, y: y0 - step, w: Math.round((x1 - x0) / step) + 3, h: Math.round((y1 - y0) / step) + 3 };
+      g.idx = cells.map(q => Math.round((q.y - g.y) / step) * g.w + Math.round((q.x - g.x) / step));
+      // empty neighbours copy a filled one, so the colour does not fade out along the outline
+      const has = new Set(g.idx); g.edge = [];
+      for (const i of [...has]) for (const d of [-1, 1, -g.w, g.w, -g.w - 1, -g.w + 1, g.w - 1, g.w + 1]) if (!has.has(i + d)) { has.add(i + d); g.edge.push([i + d, i]); }
+      Object.defineProperty(cells, 'grid', { value: g, enumerable: false });
+    }
+    const key = g.w + 'x' + g.h, b = (softBuf[key] ??= (() => { const c = A.makeCanvas(g.w, g.h), x = c.getContext('2d'); return { c, x, img: x.createImageData(g.w, g.h) }; })()), D = b.img.data;
+    D.fill(0);
+    let any = false;
+    for (let k = 0; k < cells.length; k++) { const v = fn(cells[k]); if (!v) continue; any = true; const i = g.idx[k] * 4; D[i] = v[0]; D[i + 1] = v[1]; D[i + 2] = v[2]; D[i + 3] = v[3] * 255; }
+    if (!any) return;
+    for (const [to, from] of g.edge) { const i = to * 4, j = from * 4; if (i < 0 || i >= D.length) continue; D[i] = D[j]; D[i + 1] = D[j + 1]; D[i + 2] = D[j + 2]; D[i + 3] = D[j + 3]; }
+    b.x.putImageData(b.img, 0, 0);
+    ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(b.c, g.x, g.y, g.w * step, g.h * step); ctx.restore();
+  };
+  // soap foam: a soft white body with loose bubbles of different sizes on top
+  A.foam = (ctx, cells, step) => {
+    A.softCells(ctx, cells, step, q => q.f > 0.03 ? [250, 252, 255, Math.min(0.94, q.f * 0.8)] : null);
+    ctx.lineWidth = 0.8;
+    for (let i = 0; i < cells.length; i++) {
+      const q = cells[i]; if (!(q.f > 0.25)) continue; const h = (i * 2654435761) >>> 0; if (h % 3) continue;
+      const r = (1.5 + (h >>> 8) % 5) * step / 12, x = q.x + ((h >>> 12) % 13) * step / 12, y = q.y + ((h >>> 17) % 13) * step / 12;
+      ctx.fillStyle = 'rgba(255,255,255,.55)'; A.circle(ctx, x, y, r); ctx.fill(); ctx.strokeStyle = 'rgba(150,185,210,.55)'; ctx.stroke();
+      ctx.fillStyle = '#fff'; A.circle(ctx, x - r * 0.35, y - r * 0.35, r * 0.28); ctx.fill();
+    }
+  };
   A.texture = (kind, hex) => (kind === 'leather' ? A.leather(hex) : kind === 'mesh' ? A.mesh(hex) : A.denim(hex));
 
   A.wood = (w, h, o = {}) => {
