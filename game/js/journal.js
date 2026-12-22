@@ -103,6 +103,7 @@
       <div class="jtabs">${tabs.map((t, i) => `<button class="jtab t${i} ${i === tab ? 'active' : ''}" data-t="${i}">${t}</button>`).join('')}</div></div>`, 'journal');
     m.querySelectorAll('[data-t]').forEach(b => (b.onclick = () => J.open(+b.dataset.t)));
     m.querySelector('#jClose').onclick = () => G.ui.closeModal();
+    G.ui.paged(m.querySelector('.jbody'));
     m.querySelectorAll('.jpor[data-i]').forEach(el => el.appendChild(G.art.portrait(G.CUSTOMERS[+el.dataset.i].look)));
   };
   // recipe picker used from the paint station

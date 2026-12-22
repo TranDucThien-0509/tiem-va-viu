@@ -41,6 +41,9 @@ function scenario(name, run) {
           G.Bench.camTo = null;
           return z;
         };
+        // customers come by themselves: hold them back to look at one thing at a time, or let the next one in
+        window.quiet = () => { const ds = G.dayState; ds.sprites = ds.sprites.filter(s => s.order.returnKind === 'redo'); ds.spawnT = 1e9; };
+        window.letIn = () => { G.dayState.spawnT = 0; };
         window.world = ({x,y}) => ({x:x + G.Bench.inst.ox, y:y + G.Bench.inst.oy});
       });
       await page.goto(url, {timeout: 45000});
@@ -50,6 +53,7 @@ function scenario(name, run) {
         G.state.tut = {shop:1, first:1, accept:1, bench:1};
         G.setScene(G.Shop);
         G.ui.closeModal();
+        quiet();
       });
       await run(page);
       assert.deepEqual(errors, []);
@@ -59,10 +63,10 @@ function scenario(name, run) {
   });
 }
 
-scenario('Laptop, morning preparation, prices, shipping and receipts', async p => {
+scenario('Laptop, open from the start, prices, shipping and receipts', async p => {
   await p.evaluate(() => {
     const ds = G.dayState;
-    check(ds.clock < 8 && !ds.sprites.length, 'prep');
+    check(ds.clock >= 8 && !document.querySelector('#openNow'), 'no preparation hour');
     G.supply.openLaptop();
     const icons = [...document.querySelectorAll('.dic')];
     check(icons.length === 3 && new Set(icons.map(i => i.offsetWidth + ':' + i.offsetHeight)).size === 1, 'icons');
@@ -95,8 +99,6 @@ scenario('Laptop, morning preparation, prices, shipping and receipts', async p =
     advance(3);
     check(G.stockPercent('soap') === stock + 100 && !ds.sprites.length, 'express arrival');
     tap('#lClose');
-    tap('#openNow');
-    check(ds.clock === 8, 'open now');
     ds.clock = 17.9;
     G.supply.openMart();
     check(document.querySelector('[value=fast]').disabled, 'late express');
@@ -227,9 +229,6 @@ scenario('Online request, manual packing, resume, courier pickup and payment', a
   await p.evaluate(() => {
     const ds = G.dayState, o = ds.online;
     advance();
-    check(o.status === 'inbound' && !ds.sprites.length, 'delivery before opening');
-    tap('#openNow');
-    advance();
     const sp = ds.sprites[0];
     G.Shop.down(sp.x, sp.foot-250);
     check(sp.state === 'parcel' && o.status === 'accepted', 'receive shipment');
@@ -290,6 +289,7 @@ scenario('Online request, manual packing, resume, courier pickup and payment', a
   await p.evaluate(() => {
     const ds = G.dayState;
     check(ds.online.status === 'done' && ds.served === 1 && ds.earned > 0, 'payment');
+    letIn();
     advance(145);
     check(ds.sprites[0].state === 'counter' && !ds.sprites[0].order.online, 'walk-in after shipment');
   });
@@ -297,7 +297,7 @@ scenario('Online request, manual packing, resume, courier pickup and payment', a
 
 scenario('Rework survives reload and customer returns only for pickup', async p => {
   await p.evaluate(() => {
-    tap('#openNow');
+    letIn();
     advance();
     const sp = G.dayState.sprites[0], o = sp.order;
     o.before = o.after = G.snapshot(o.inst);
@@ -317,7 +317,9 @@ scenario('Rework survives reload and customer returns only for pickup', async p 
   });
   await p.reload();
   await p.click('#mCont');
-  await p.click('#prepOrders');
+  await p.waitForFunction(() => G.scene === G.Shop && !G.fade.dir);
+  await p.evaluate(() => quiet());
+  await p.click('#dayOrders');
   await p.click('[data-go]');
   await p.waitForFunction(() => G.scene === G.Bench && !G.fade.dir);
   await p.evaluate(() => {
@@ -327,8 +329,7 @@ scenario('Rework survives reload and customer returns only for pickup', async p 
     o.quality = 90;
     G.setScene(G.Shop);
     advance(2);
-    check(sp.state === 'held', 'early pickup');
-    tap('#openNow');
+    check(['held', 'toPickup'].includes(sp.state), 'waits at the workshop');
     advance();
     check(sp.state === 'pickup', 'pickup without resubmission');
     G.Shop.down(sp.x,sp.foot-250);
@@ -344,7 +345,6 @@ for (const mode of ['accepted','ready','bench','onTime']) {
       const ds = G.dayState;
       tap('#onlineOrder');
       tap('#takeOnline');
-      tap('#openNow');
       advance();
       const sp = ds.sprites[0], o = sp.order;
       G.Shop.down(sp.x,sp.foot-250);
@@ -381,7 +381,7 @@ for (const mode of ['accepted','ready','bench','onTime']) {
 // ---- regressions found by the 20-day playtest (Dec 2026) ----
 scenario('Rework of a painted item keeps drawing after a reload (used to freeze the game)', async p => {
   await p.evaluate(() => {
-    tap('#openNow');
+    letIn();
     advance();
     const sp = G.dayState.sprites[0], o = sp.order;
     o.inst = G.makeItem('bag', { rng: G.rng(3), easy: true });
@@ -399,7 +399,9 @@ scenario('Rework of a painted item keeps drawing after a reload (used to freeze 
   await p.evaluate(() => { G.state.day++; G.save(); });
   await p.reload();
   await p.click('#mCont');
-  await p.click('#prepOrders');
+  await p.waitForFunction(() => G.scene === G.Shop && !G.fade.dir);
+  await p.evaluate(() => quiet());
+  await p.click('#dayOrders');
   await p.click('[data-go]');
   await p.waitForFunction(() => G.scene === G.Bench && !G.fade.dir && !G.Bench.camTo);
   const before = await p.evaluate(() => {
@@ -447,7 +449,7 @@ scenario('Empty supply can be ordered from the bench and arrives there', async p
 
 scenario('Reloading cannot replay paid orders and keeps customers who return tomorrow', async p => {
   await p.evaluate(() => {
-    tap('#openNow');
+    letIn();
     advance();
     const sp = G.dayState.sprites[0], o = sp.order;
     o.before = o.after = G.snapshot(o.inst);
@@ -474,4 +476,99 @@ scenario('Reloading cannot replay paid orders and keeps customers who return tom
     check(!ds.orders.some(o => o.key === 'w0'), 'paid order came back');
     check(ds.orders[0].returnKind === 'late' && ds.orders[0].customer === G.CUSTOMERS.find(c => c.name === ds.orders[0].customer.name), 'returning customer lost');
   }, money);
+});
+
+// ---- December 2026: three customers at once, no scrollbars ----
+scenario('Up to three customers wait together and any of them can be served first', async p => {
+  await p.evaluate(() => {
+    const ds = G.dayState, extra = ds.orders[0];
+    for (let i = 0; i < 3; i++) ds.orders.push({ ...extra, id: 900 + i, key: 'x' + i, status: 'new' });
+    const seats = new Set();
+    for (let i = 0; i < 3; i++) {
+      letIn();
+      advance(80);
+      const sp = ds.sprites.find(s => s.state === 'counter');
+      check(sp && ds.sprites.filter(s => s.state === 'counter').length === 1, 'one at the counter ' + i);
+      G.Shop.down(sp.x, sp.foot - 250);
+      check(document.querySelector('#oYes') || G.dialog.typing, 'talks ' + i);
+      G.dialog.typing && document.querySelector('.dlg-box').click();
+      tap('#oYes');
+      if (sp.seat >= 0) { check(!seats.has(sp.seat), 'shared seat'); seats.add(sp.seat); }
+    }
+    letIn();
+    advance(120);
+    check(ds.orders.filter(o => o.status === 'accepted').length === 3 && !ds.sprites.some(s => s.state === 'counter'), 'a fourth customer came in');
+    const last = ds.sprites.find(s => s.seat === Math.max(...seats)), o = last.order;
+    o.before = o.after = G.snapshot(o.inst); o.status = 'ready'; o.quality = 95; o.wishes = [];
+    o.inst.zones.forEach(z => { z.done = z.found = true; z.quality = 95; });
+    advance(60);
+    check(last.state === 'pickup', 'the ready one comes first');
+    G.Shop.down(last.x, last.foot - 250);
+  });
+  await p.click('#pLook');
+  await p.click('#pOk');
+  await p.evaluate(() => { letIn(); advance(120); check(G.dayState.sprites.some(s => s.state === 'counter'), 'a free place is filled again'); });
+});
+
+scenario('No scrollbars or sliders anywhere: long lists turn pages and show every item', async p => {
+  await p.evaluate(async () => {
+    const s = G.state, img = G.snapshot(G.dayState.orders[0].inst), long = 'Đây là một lời nhắn khá dài để kiểm tra trang giấy có đủ chỗ hay không.';
+    s.dressUnlocked = 1; s.money = 5e6;
+    G.supply.ITEMS.forEach((it, i) => { s.supplies[it.key] = i % 3 ? 0.1 : it.pack * 2; });
+    s.deliveries = [{ day: s.day + 1, hour: 8, items: G.supply.ITEMS.map(it => [it.key, 2]), ship: 'std' }];
+    s.cards = Array.from({ length: 24 }, (_, i) => ({ name: 'Nam', item: 'Túi da', text: long, col: '#fff3c4', day: i, q: 90 }));
+    G.CUSTOMERS.forEach(c => { s.mem[c.name] = { visits: 4, lastQ: 90, notes: ['Thích màu đỏ', 'Ghét đường chỉ lộ', 'Hay vội'], told: [long, long] }; });
+    G.journal.open(1);
+    s.journal.colors = Array.from({ length: 24 }, (_, i) => ({ name: 'Màu ' + i, hex: '#aa8844', rec: { red: 1, yellow: 2, blue: 1 }, src: 'Túi da', day: i }));
+    s.journal.stories = Array.from({ length: 24 }, (_, i) => ({ item: 'Túi da', cust: 'Nam', story: long, q: 90, day: i, img }));
+    const wait = () => new Promise(r => setTimeout(r, 120));
+    const inspect = async name => {
+      await wait();
+      const root = document.querySelector('#modal .card'), box = root.querySelector('.paged .pgbar')?.parentNode;
+      check(!document.querySelector('input[type=range]'), name + ': slider');
+      for (const el of document.querySelectorAll('#stage *')) check(!/auto|scroll/.test(getComputedStyle(el).overflowY), name + ': scrollbar on ' + (el.id || el.className));
+      check(root.offsetHeight <= 704, name + ': card too tall ' + root.offsetHeight);
+      const seen = new Set(), pages = box ? box._pg.pages.length : 1;
+      for (let i = 0; i < pages; i++) {
+        if (box) {
+          box._pg.show(i);
+          const b = box.getBoundingClientRect(), bar = box.querySelector('.pgbar').getBoundingClientRect();
+          for (const el of box._pg.pages[i]) { const r = el.getBoundingClientRect(); check(r.height && r.bottom <= bar.top + 3 && r.top >= b.top - 1, name + ': cut item on page ' + (i + 1)); seen.add(el); }
+        }
+      }
+      if (box) { check(pages > 1 && seen.size === new Set(box._pg.pages.flat()).size, name + ': missing item'); box._pg.show(0); document.querySelector('.pgbar button:last-child').click(); check(box._pg.at === 1, name + ': arrow'); }
+      return pages;
+    };
+    for (let t = 0; t < 4; t++) { G.journal.open(t); await inspect('journal ' + t); }
+    G.journal.pickRecipe(() => {}); check(await inspect('recipes') > 1, 'recipes paged');
+    G.career.openWall(); check(await inspect('cards') > 1, 'cards paged');
+    G.supply.openStorage(); await inspect('storeroom');
+    check(document.querySelectorAll('.kitem').length === G.supply.ITEMS.length, 'every supply on one screen');
+    s.deliveries = [];
+    G.supply.refill();
+    for (let t = 0; t <= G.supply.CATS.length; t++) { G.supply.openMart(t); await inspect('mart ' + t); }
+    document.querySelector('[data-info=cart]').open = true; await wait();
+    check(document.querySelector('.clines .pgbar'), 'long order turns pages');
+    const col = document.querySelector('.mcart').getBoundingClientRect(), scr = document.querySelector('.br-page').getBoundingClientRect();
+    check(col.bottom <= scr.bottom + 1, 'order column cut');
+    G.search.open('mau'); await inspect('search');
+    G.openOnline(); await inspect('online');
+    G.ui.closeModal();
+  });
+  await p.evaluate(() => { G.setScene(G.Menu); document.querySelector('#mHelp').click(); });
+  await p.evaluate(() => { const c = document.querySelector('#modal .card'); check(c.offsetHeight <= 704 && c.querySelector('.pgbar'), 'help'); });
+});
+
+scenario('The printer size is set with minus and plus buttons', async p => {
+  await p.evaluate(() => {
+    const z = work('print');
+    G.Bench.task.d = z.target?.d || 20;
+  });
+  await p.evaluate(() => {
+    const b = document.createElement('div'); b.innerHTML = G.ui.stepper('tt', 'to', 1, 3, 0.5, 2); document.querySelector('#ui-scene').append(b);
+    let n = 0; b.querySelector('#tt').oninput = () => n++;
+    const [minus, plus] = b.querySelectorAll('button');
+    plus.click(); plus.click(); plus.click(); check(+b.querySelector('#tt').value === 3 && n === 2, 'upper limit');
+    minus.click(); check(+b.querySelector('#tt').value === 2.5, 'minus');
+  });
 });

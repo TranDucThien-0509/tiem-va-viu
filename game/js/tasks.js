@@ -461,10 +461,10 @@
     }
     function designBar() {
       if (!t.fil) t.fil = G.state.filaments[0];
-      const el = b.toolbar(`<div class="tgroup col"><label>Đường kính <b id="vD">${t.d.toFixed(1)}</b> mm</label><input type="range" id="sD" min="10" max="30" step="0.5" value="${t.d}"></div>
-        <div class="tgroup col"><label>Độ dày <b id="vT">${t.th.toFixed(1)}</b> mm</label><input type="range" id="sT" min="1.5" max="5" step="0.5" value="${t.th}"></div>
+      const el = b.toolbar(`<div class="tgroup col"><label>Đường kính (mm)</label>${G.ui.stepper('sD', 'vD', 10, 30, 0.5, t.d)}</div>
+        <div class="tgroup col"><label>Độ dày (mm)</label>${G.ui.stepper('sT', 'vT', 1.5, 5, 0.5, t.th)}</div>
         <div class="tgroup"><span class="tlabel">Số lỗ</span><button class="tool ${t.holes === 2 ? 'active' : ''}" data-h="2">2</button><button class="tool ${t.holes === 4 ? 'active' : ''}" data-h="4">4</button></div>
-        <div class="tgroup"><span class="tlabel">Nhựa</span>${Object.entries(G.FILAMENTS).map(([k, v]) => { const own = G.state.filaments.includes(k); return `<button class="tool sq ${t.fil === k ? 'active' : ''} ${own ? '' : 'locked'}" data-f="${k}" ${own ? '' : 'disabled'} title="${own ? v.name : 'Hết, đặt thêm trên laptop'}"><span class="sw" style="background:${v.hex}"></span><small>${G.stockLabel("fil:" + k)}</small></button>`; }).join('')}</div>
+        <div class="tgroup"><span class="tlabel">Nhựa</span>${Object.entries(G.FILAMENTS).map(([k, v]) => { const own = G.state.filaments.includes(k); return `<button class="tool sq ${t.fil === k ? 'active' : ''} ${own ? '' : 'locked'}" data-f="${k}" ${own ? '' : 'disabled'} title="${own ? v.name : 'Hết, đặt thêm trên laptop'}"><span class="sw" style="background:${v.hex}"></span><small>${G.stockLabel("fil:" + k).replace(/ \+ (\d+) .*/, ' +$1')}</small></button>`; }).join('')}</div>
         <div class="tgroup"><button class="primary" id="pGo">In</button></div>`);
       el.querySelector('#sD').oninput = e => { t.d = +e.target.value; el.querySelector('#vD').textContent = t.d.toFixed(1); };
       el.querySelector('#sT').oninput = e => { t.th = +e.target.value; el.querySelector('#vT').textContent = t.th.toFixed(1); };

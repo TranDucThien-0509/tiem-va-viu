@@ -2,10 +2,10 @@
 (() => {
   'use strict';
   const A = G.art;
-  const DOOR_X = 115, FOOT = 560, SEATS = [262, 336, 410];
+  const DOOR_X = 115, FOOT = 560, SEATS = [240, 340, 440];
   // where customers stand: the doorway (back wall), the front counter (close to the player), the waiting bench
   const POS = { door: { x: DOOR_X, foot: 548, sc: 0.9 }, counter: { x: 660, foot: 800, sc: 1.3 } };
-  const seatPos = i => ({ x: SEATS[i], foot: FOOT + 6, sc: 0.92 });
+  const seatPos = i => ({ x: SEATS[i], foot: FOOT, sc: 0.8 });
   // no walking: a customer pops out and pops in at the new spot ('leave' = say goodbye, then vanish as the door opens)
   // they fade in while rising up, then bob down and settle (and fade out the same way)
   const FADE = 3.2; // per second: about 0.3 s
@@ -105,7 +105,7 @@
         const wishes = pickWishes(inst, r, easy ? 1 : r() < 0.55 ? 1 : 2, easy);
         return { id: ++orderSeq, key, type, inst, customer: people[i % people.length], text: G.pick(REQ[type], r), story: G.pick(STORY[type], r), base: G.ITEMS[type].base, status: 'new', quality: 0, pay: 0, req, wishes, asked: false, deadline: 0, doneAt: 0 };
       }),
-      next: 0, sprites: [], spawnT: 1.2, earned: 0, served: 0, qsum: 0, clock: 7, ended: false, elapsed: 0, spent: 0,
+      next: 0, sprites: [], spawnT: 1.2, earned: 0, served: 0, qsum: 0, clock: 8, ended: false, elapsed: 0, spent: 0,
     };
     if (G.dress) G.dress.fixCustomers(G.dayState.orders);
     const carry = (G.carry || []).splice(0);
@@ -197,8 +197,8 @@
         <div><small>#${o.id} · ${onlineStatus[o.status]}</small><h3>${o.customer.name}</h3>
         <p>${o.text} ${o.wishes.map(w => w.clarify || w.text).join(' ')}</p>
         ${orderCard(o)}</div></article>
-      ${active ? '<p>Shipper mang đồ tới từ 8:00 khi quầy trống. Sửa xong, đóng gói rồi gọi shipper đến lấy.</p><div class="row"><button id="rejectOnline">Từ chối</button><button id="laterOnline">Xem sau</button><button class="primary" id="takeOnline">Nhận đơn</button></div>' :
-        '<p>' + (onlineStatus[o.status] || '') + (o.status === 'inbound' ? ' · Giao từ 8:00 khi quầy trống.' : o.status === 'arriving' ? ' · Bấm vào shipper để nhận kiện.' : '') + '</p><button id="laterOnline">Về xưởng</button>'}
+      ${active ? '<p>Shipper mang đồ tới khi quầy trống. Sửa xong, đóng gói rồi gọi shipper đến lấy.</p><div class="row"><button id="rejectOnline">Từ chối</button><button id="laterOnline">Xem sau</button><button class="primary" id="takeOnline">Nhận đơn</button></div>' :
+        '<p>' + (onlineStatus[o.status] || '') + (o.status === 'inbound' ? ' · Giao tới khi quầy trống.' : o.status === 'arriving' ? ' · Bấm vào shipper để nhận kiện.' : '') + '</p><button id="laterOnline">Về xưởng</button>'}
     </section>`;
     const m = G.ui.laptop(page, 'xuongnho.vn/don-online');
     m.querySelector('#inboxBack').onclick = () => G.supply.openLaptop();
@@ -210,7 +210,7 @@
       if (take) {
         ds.orders.splice(ds.next, 0, o);
         ds.next++;
-        G.ui.toast('Đã nhận đơn online #' + o.id + '. Shipper sẽ tới từ 8:00 khi quầy trống.');
+        G.ui.toast('Đã nhận đơn online #' + o.id + '. Shipper sẽ tới khi quầy trống.');
       }
       G.log(take ? 'onlineAccept' : 'onlineDecline', { order: o.id });
       G.ui.closeModal();
@@ -264,6 +264,10 @@
     Shop.panel();
   };
   const atCounter = () => G.dayState.sprites.find(s => ['enter', 'counter', 'toPickup', 'pickup'].includes(s.state));
+  // jobs taken on at the same time (walk-ins on the bench, parcels and reworks kept at the workshop)
+  const MAX_JOBS = 3;
+  const active = () => G.dayState.sprites.filter(s => s.state !== 'leave').length;
+  const counterClear = () => !G.dayState.sprites.some(s => ['enter', 'counter', 'toPickup', 'pickup', 'leave'].includes(s.state) || (s.state === 'toSeat' && s.moving));
   function freeSeat() { const used = G.dayState.sprites.filter(s => s.seat >= 0).map(s => s.seat); for (let i = 0; i < SEATS.length; i++) if (!used.includes(i)) return i; return -1; }
 
   // ---------- room art ----------
@@ -309,7 +313,7 @@
       const fl = Math.sin(G.time * 13) > 0.97 ? 0.5 : 1;
       c.save(); c.font = `800 30px ${G.FONT}`; c.textAlign = 'center'; c.lineWidth = 3;
       c.shadowColor = `rgba(255,90,170,${fl})`; c.shadowBlur = 22; c.strokeStyle = `rgba(255,140,200,${fl})`; c.strokeText('XƯỞNG NHỎ', 325, 270, 160);
-      c.shadowColor = `rgba(90,230,255,${fl})`; c.font = `700 15px ${G.FONT}`; c.lineWidth = 2; c.strokeStyle = `rgba(150,240,255,${fl})`; c.strokeText(G.dayState?.clock < 8 ? 'ĐANG CHUẨN BỊ' : 'ĐANG MỞ CỬA', 325, 294);
+      c.shadowColor = `rgba(90,230,255,${fl})`; c.font = `700 15px ${G.FONT}`; c.lineWidth = 2; c.strokeStyle = `rgba(150,240,255,${fl})`; c.strokeText(G.dayState?.closed ? 'ĐÃ ĐÓNG CỬA' : 'ĐANG MỞ CỬA', 325, 294);
       c.restore();
     }
     // door
@@ -323,11 +327,10 @@
       c.strokeStyle = 'rgba(60,30,10,.35)'; c.lineWidth = 2; A.rr(c, 48 + dw * 0.12, 336, dw * 0.76, 160, 4); c.stroke();
       c.fillStyle = '#d9b45a'; A.circle(c, 48 + dw * 0.86, 360, 5); c.fill();
       if (open < 0.2) {
-        const preparing = ds && ds.clock < 8;
         c.fillStyle = '#fffaf0'; A.rr(c, 70, 230, 90, 34, 5); c.fill();
-        c.fillStyle = preparing || ds?.closed ? '#9c4c20' : '#2f7d4f';
+        c.fillStyle = ds?.closed ? '#9c4c20' : '#2f7d4f';
         c.font = `800 14px ${G.FONT}`; c.textAlign = 'center';
-        c.fillText(preparing ? 'MỞ LÚC 8:00' : ds?.closed ? 'ĐÓNG CỬA' : 'MỞ CỬA', 115, 252, 82);
+        c.fillText(ds?.closed ? 'ĐÓNG CỬA' : 'MỞ CỬA', 115, 252, 82);
         c.strokeStyle = '#6b4428'; c.lineWidth = 1.5; A.line(c, 80, 230, 115, 200); A.line(c, 150, 230, 115, 200);
       }
     }
@@ -616,7 +619,7 @@
     sp.say = { text: 'Để lại xưởng nhé!', until: G.time + 2.5 };
     G.save();
     G.log('redoOffer', { order: o.id, zones: [...ids].join('|') });
-    G.ui.toast('Đã giữ đơn #' + o.id + ' tại xưởng. Mở Đơn sửa từ 7:00 ngày ' + day + '.');
+    G.ui.toast('Đã giữ đơn #' + o.id + ' tại xưởng. Sửa lại từ sáng ngày ' + day + '.');
     Shop.panel();
   }
   function snapshotRedo(o) {
@@ -699,7 +702,8 @@
     if (!o.courier) sp.say = { text: 'Cảm ơn nha! Mình ngồi đợi bên kia.', until: G.time + 2.5 };
     G.log('accept', { order: o.id, item: o.type, req: o.req || '', wishes: o.wishes.map(w => w.id).join('|'), asked: o.asked ? 1 : 0 });
     if (o.courier) G.ui.toast('Đã nhận kiện hàng. Sửa ở bàn rồi bấm Đóng gói trong Việc hôm nay.');
-    else G.tutorial('accept', 'Lời dặn của khách được ghi trên <b>phiếu sửa chữa</b>. Bấm vào <b>Bàn làm việc</b> để bắt đầu.');
+    else G.tutorial('accept', 'Lời dặn của khách được ghi trên <b>phiếu sửa chữa</b>. Bấm vào <b>Bàn làm việc</b> để bắt đầu, hoặc đợi nhận thêm khách.');
+    G.dayState.spawnT = Math.max(G.dayState.spawnT, 1.4);
     Shop.panel();
   }
   function decline(sp) {
@@ -711,7 +715,7 @@
   function packOrder(sp) {
     const o = sp.order;
     if (sp.state !== 'parcel' || o.status !== 'ready') return;
-    if (G.dayState.clock < 8 || atCounter()) { G.ui.toast('Gọi shipper sau 8:00 khi quầy trống.'); return; }
+    if (atCounter()) { G.ui.toast('Gọi shipper khi quầy trống.'); return; }
     G.openPacking(o, () => { G.ui.closeModal(); Shop.panel(); }, () => {
       if (sp.state !== 'parcel' || o.status !== 'ready') return;
       if (atCounter()) { G.ui.toast('Quầy đang bận. Hãy giao dịch xong rồi gọi shipper.', 'warn'); return; }
@@ -763,7 +767,7 @@
       : { id: 'pOk', label: 'Cảm ơn quý khách!', cls: 'primary', fn: () => pay2(sp, pay, tip, rep, q, nf) };
     G.dialog.open({ name: c.name, role: c.role, look: { ...c.look, mood }, pitch: PITCH[c.name],
       text: keep ? text + ' Tiệm giữ lại sửa giúp mình nhé.' : text,
-      extra: keep ? '<div class="dcard">Chưa thanh toán · Sửa lại tại xưởng từ 7:00 ngày mai. Nhận 80% tiền công khi giao.</div>' : chips,
+      extra: keep ? '<div class="dcard">Chưa thanh toán · Sửa lại tại xưởng từ sáng mai. Nhận 80% tiền công khi giao.</div>' : chips,
       options: [action] });
     if (mood === 'happy') G.sfx.success(); else if (mood !== 'neutral') G.sfx.fail();
   }
@@ -829,20 +833,11 @@
     G.log('dayEnd', { served: ds.served, avgQ: avg, earned: ds.earned, spent: ds.spent, returnFees: ds.returnFees || 0, rent, net, money: s.money, rep: +s.rep.toFixed(2), playSeconds: Math.round(ds.elapsed) });
     const m = G.ui.modal(`<h2>Đóng cửa · ngày ${s.day}</h2><div class="paygrid"><div><small>Đơn đã giao</small><b>${ds.served}</b></div><div><small>Chất lượng TB</small><b>${avg ? G.grade(avg) : '—'}</b></div><div><small>Uy tín</small><b>${s.rep.toFixed(1)} ★</b></div><div><small>Thời gian</small><b>${Math.floor(ds.elapsed / 60)}:${String(Math.round(ds.elapsed % 60)).padStart(2, '0')}</b></div></div>
       <table class="ledger"><tr><td>Tiền công & tiền boa</td><td class="up">+${G.money(ds.earned)}</td></tr><tr><td>Mua vật tư & nâng cấp</td><td class="down">-${G.money(ds.spent)}</td></tr>${ds.returnFees ? `<tr><td>Phí hoàn đơn quá hạn</td><td class="down">-${G.money(ds.returnFees)}</td></tr>` : ""}<tr><td>Tiền thuê mặt bằng, điện nước</td><td class="down">-${G.money(rent)}</td></tr><tr class="tot"><td>Lãi trong ngày</td><td class="${net >= 0 ? 'up' : 'down'}">${net >= 0 ? '+' : ''}${G.money(net)}</td></tr><tr><td>Tiền trong két</td><td><b>${G.money(s.money)}</b></td></tr></table>${G.has('deed') ? '' : `<div class="goal"><span>Mục tiêu: mua đứt mặt bằng</span><i><i style="width:${G.clamp(s.money / GOAL * 100, 1, 100)}%"></i></i><b>${G.money(Math.max(0, s.money))} / ${G.money(GOAL)}</b></div>`}
-      ${redoCount ? `<p class="reqnote">Giữ tại xưởng: ${redoCount} đơn sửa lại. Xem ở Đơn sửa lúc 7:00.</p>` : ""}${parcels.map(({o}) => `<p class="reqnote">📦 #${o.id} · ${o.inst.name} giữ tại xưởng. Hạn gọi shipper ${dueText(o)}.</p>`).join("")}${visitors ? `<p class="reqnote">Ngày mai có ${visitors} khách quay lại để tiệm sửa lại đồ.</p>` : ''}<p class="muted">${s.money < 0 ? '<b>Tiệm đang âm tiền!</b> Hãy làm thật kỹ để được tiền boa, và cân nhắc trước khi mua vật tư.' : 'Ngày mai khách sẽ mang tới đồ khó hơn, có khách còn yêu cầu đặc biệt. Nhớ xem <b>kho vật tư</b> và đặt hàng trên laptop trước, hàng cần thời gian giao.'}</p><div class="row"><button class="primary" id="dNext">Sang ngày mới · 7:00</button></div>`, 'wide');
+      ${redoCount ? `<p class="reqnote">Giữ tại xưởng: ${redoCount} đơn sửa lại. Xem ở Đơn sửa vào sáng mai.</p>` : ""}${parcels.map(({o}) => `<p class="reqnote">📦 #${o.id} · ${o.inst.name} giữ tại xưởng. Hạn gọi shipper ${dueText(o)}.</p>`).join("")}${visitors ? `<p class="reqnote">Ngày mai có ${visitors} khách quay lại để tiệm sửa lại đồ.</p>` : ''}<p class="muted">${s.money < 0 ? '<b>Tiệm đang âm tiền!</b> Hãy làm thật kỹ để được tiền boa, và cân nhắc trước khi mua vật tư.' : 'Ngày mai khách sẽ mang tới đồ khó hơn, có khách còn yêu cầu đặc biệt. Nhớ xem <b>kho vật tư</b> và đặt hàng trên laptop trước, hàng cần thời gian giao.'}</p><div class="row"><button class="primary" id="dNext">Sang ngày mới</button></div>`, 'wide');
     m.querySelector('#dNext').onclick = () => { G.ui.closeModal(); s.day++; G.packCarry(); G.save(); G.transition(() => { G.startDay(); G.setScene(Shop); }); };
   }
 
   // ---------- scene ----------
-  function updatePrep(ds) {
-    const time = document.getElementById('prepTime');
-    if (!time) return;
-    const now = G.career.fmtClock(ds.clock);
-    if (time.textContent !== now) time.textContent = now;
-    const summary = document.getElementById('prepSummary');
-    const text = (ds.receipts?.length || 0) + ' đơn vật tư đã tới · ' + ds.orders.filter(o => ['accepted','ready'].includes(o.status)).length + ' món tại xưởng';
-    if (summary.textContent !== text) summary.textContent = text;
-  }
   const Shop = (G.Shop = {
     leave: sp => go(sp, POS.door, 'leave'),
     doorT: 0, hover: null, motes: [],
@@ -852,28 +847,17 @@
       this.hover = null;
       if (!this.motes.length) for (let i = 0; i < 26; i++) this.motes.push({ x: 260 + Math.random() * 300, y: 330 + Math.random() * 360, s: Math.random() * 6 });
       this.panel();
-      G.tutorial('shop', 'Chào mừng tới <b>Xưởng Nhỏ</b>! Từ 7:00 đến 8:00, kiểm tra kho và đơn hàng. Bấm Mở cửa ngay nếu đã sẵn sàng.');
+      G.tutorial('shop', 'Chào mừng tới <b>Xưởng Nhỏ</b>! Khách sẽ tới quầy ngay. Bạn có thể nhận tối đa 3 món cùng lúc rồi sửa món nào trước cũng được.');
       if (G.state.dressUnlocked) G.tutorial('dress', '<b>Mở khóa Góc đánh giày!</b> Từ nay có khách mang giày âu tới. Nhà cung cấp tặng bộ đồ nghề khởi đầu, xem ở <b>kho vật tư</b>, kệ Đồ đánh giày.');
     },
     panel() {
       G.ui.clear();
       const ds = G.dayState, act = ds.orders.filter(o => ['accepted', 'ready'].includes(o.status));
       const timer = o => { if (o.courier && ds.sprites.some(sp => sp.order === o && sp.state === 'parcel')) return `<span class="rush ${o.dueDay === G.state.day ? 'hot' : ''}">Hạn ${dueText(o)}</span>`; if (o.req !== 'rush' || o.status !== 'accepted') return ''; const left = Math.max(0, Math.round(o.deadline - ds.elapsed)); return `<span class="rush ${left < 60 ? 'hot' : ''}">⏱ ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}</span>`; };
-      if (ds.clock < 8) {
-        const prep = G.ui.add('<div class="panel today prep"><small>CHUẨN BỊ · <span id="prepTime"></span> → 8:00</small> <span id="prepSummary"></span><div class="prow2"><button id="openNow" class="primary">Mở cửa ngay · 8:00</button><button id="prepStock">Kho vật tư</button><button id="prepOrders">Đơn sửa</button></div></div>');
-        prep.querySelector('#prepStock').onclick = () => G.supply.openStorage();
-        prep.querySelector('#prepOrders').onclick = openBoard;
-        prep.querySelector('#openNow').onclick = () => {
-          ds.clock = 8;
-          G.supply.deliver();
-          this.panel();
-        };
-        const low = G.supply.low().length; if (low) prep.querySelector('#prepStock').innerHTML = `Kho vật tư <i class="cnt">${low}</i>`;
-        onlineButton(prep.querySelector('.prow2'), ds);
-        updatePrep(ds);
-        return;
-      }
-      const today = G.ui.add(`<div class="panel today"><small>VIỆC HÔM NAY · ${G.career ? G.career.fmtClock(ds.clock) + ' · đóng cửa 18:00' : 'tiền thuê ' + G.money(G.rent(G.state.day))}</small>${act.length ? act.map(o => `<div class="trow"><span class="dot ${o.status}"></span>${o.courier ? "📦 " : ""}${o.inst.name}${o.req ? `<span class="rtag">${REQS[o.req].name}</span>` : ''}${timer(o)}<em>${o.status === 'ready' ? 'xong · ' + G.grade(o.quality) : o.inst.zones.filter(z => z.done).length + '/' + o.inst.zones.length}</em></div>`).join('') : '<div class="trow muted">Chưa có đơn</div>'}<div class="trow muted">Khách còn lại: ${ds.orders.length - ds.next}</div></div>`);
+      const low = G.supply.low().length;
+      const today = G.ui.add(`<div class="panel today"><small>VIỆC HÔM NAY · ${G.career ? G.career.fmtClock(ds.clock) + ' · đóng cửa 18:00' : 'tiền thuê ' + G.money(G.rent(G.state.day))}</small>${act.length ? act.map(o => `<div class="trow"><span class="dot ${o.status}"></span>${o.courier ? "📦 " : ""}${o.inst.name}${o.req ? `<span class="rtag">${REQS[o.req].name}</span>` : ''}${timer(o)}<em>${o.status === 'ready' ? 'xong · ' + G.grade(o.quality) : o.inst.zones.filter(z => z.done).length + '/' + o.inst.zones.length}</em></div>`).join('') : '<div class="trow muted">Chưa có đơn</div>'}<div class="trow muted">Đang nhận ${act.length}/${MAX_JOBS} · Khách còn lại: ${ds.orders.length - ds.next}</div><div class="tbtns"><button id="dayStock">Kho vật tư${low ? ` <i class="cnt">${low}</i>` : ''}</button><button id="dayOrders">Đơn sửa</button></div></div>`);
+      today.querySelector('#dayStock').onclick = () => G.supply.openStorage();
+      today.querySelector('#dayOrders').onclick = openBoard;
       onlineButton(today, ds);
       const parcel = ds.sprites.find(sp => sp.state === 'parcel' && sp.order.status === 'ready');
       if (parcel && !atCounter()) {
@@ -891,24 +875,22 @@
       ds.elapsed += dt;
       this.panelT = (this.panelT || 0) + dt; if (this.panelT > 1 && ds.orders.some(o => o.req === 'rush' && o.status === 'accepted')) { this.panelT = 0; this.panel(); }
       ds.clock = Math.min(18, ds.clock + dt / 108);
-      if (ds.clock < 8) { updatePrep(ds); return; }
-      if (document.getElementById('prepTime')) { this.panel(); G.ui.toast('8:00 · Xưởng mở cửa!', 'good'); }
       G.checkParcel(ds);
       ds.spawnT -= dt;
-      if (ds.online?.status === 'inbound' && !G.ui.modalOpen && !atCounter() && !G.dialog.isOpen && ds.clock < 18) {
+      if (ds.online?.status === 'inbound' && !G.ui.modalOpen && counterClear() && !G.dialog.isOpen && ds.clock < 18) {
         spawnCustomer(ds.online);
         this.panel();
       }
-      // one walk-in customer in the shop at a time
-      if (ds.clock < 18 && ds.spawnT <= 0 && ds.next < ds.orders.length && !ds.sprites.length) { spawnCustomer(ds.orders[ds.next++]); ds.spawnT = 6; this.panel(); }
-      // ready customer walks to counter
-      if (!G.ui.modalOpen && !atCounter()) { const r = ds.sprites.find(s => ['seated', 'held'].includes(s.state) && s.order.status === 'ready'); if (r) { go(r, POS.counter, 'toPickup'); r.seat = -1; this.panel(); } }
+      // a customer whose item is ready comes to the counter first
+      if (!G.ui.modalOpen && counterClear()) { const r = ds.sprites.find(s => ['seated', 'held'].includes(s.state) && s.order.status === 'ready'); if (r) { go(r, POS.counter, 'toPickup'); r.seat = -1; this.panel(); } }
+      // then the next walk-in, one at the counter at a time and at most three jobs in the shop
+      if (ds.clock < 18 && ds.spawnT <= 0 && ds.next < ds.orders.length && active() < MAX_JOBS && counterClear() && !ds.sprites.some(s => s.order.status === 'ready' && s.state !== 'parcel')) { spawnCustomer(ds.orders[ds.next++]); ds.spawnT = 2.5; this.panel(); }
       for (let i = ds.sprites.length - 1; i >= 0; i--) {
         const s = ds.sprites[i]; s.t += dt; if (s.bounce > 0) s.bounce = Math.max(0, s.bounce - dt);
         if (s.state === 'leave') {
           s.lt += dt;
           if (s.lt > 0.8) { if (!s.doorDone) { s.doorDone = true; this.doorT = 1.2; G.sfx.bell(); } s.alpha = Math.max(0, s.alpha - dt * FADE * 0.8); }
-          if (s.lt > 0.8 && s.alpha <= 0) { ds.sprites.splice(i, 1); if (!ds.sprites.length) ds.spawnT = Math.min(ds.spawnT, 0.7); this.panel(); }
+          if (s.lt > 0.8 && s.alpha <= 0) { ds.sprites.splice(i, 1); ds.spawnT = Math.min(ds.spawnT, 0.7); this.panel(); }
           continue;
         }
         if (s.to) {
@@ -935,7 +917,8 @@
       this.motes.forEach(m => { m.y -= dt * 6; m.x += Math.sin(G.time + m.s) * dt * 4; if (m.y < 320) m.y = 690; });
     },
     hit(x, y) {
-      const ds = G.dayState;
+      const ds = G.dayState, on = h => x > h.x && x < h.x + h.w && y > h.y && y < h.y + h.h;
+      for (const k of ['laptop', 'journal']) if (on(HOT[k])) return { kind: k }; // they stand on the counter, in front of the waiting bench
       for (const s of ds.sprites) {
         if (s.alpha < 0.6 || !['counter', 'pickup', 'seated'].includes(s.state)) continue;
         const seated = s.state === 'seated', top = s.foot - (seated ? 326 : 360) * s.sc, bot = Math.min(seated ? s.foot : s.foot - 100 * s.sc, CT.top + 20);
@@ -980,7 +963,7 @@
       };
       // seated (behind bench seat front)
       // bench seat first, then the seated customer on top of it (front view: knees come toward the viewer)
-      c.fillStyle = '#7a4a2a'; A.rr(c, 206, 488, 248, 16, 4); c.fill(); c.fillStyle = '#5c3a22'; c.fillRect(214, 504, 10, 66); c.fillRect(436, 504, 10, 66);
+      c.fillStyle = '#7a4a2a'; A.rr(c, 190, 488, 300, 16, 4); c.fill(); c.fillStyle = '#5c3a22'; c.fillRect(198, 504, 10, 66); c.fillRect(472, 504, 10, 66);
       const sits = s => s.state === 'seated' || (s.state === 'toSeat' && !s.moving);
       sprites.filter(sits).forEach(s => person(s, 'sit'));
       // walkers / at counter

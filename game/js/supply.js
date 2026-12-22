@@ -124,13 +124,13 @@
     { id: 'std', name: 'Sáng mai', fee: 0 },
     { id: 'fast', name: 'Hỏa tốc · 10 phút', fee: 10000 },
   ];
-  const clock = () => G.dayState?.clock ?? 7;
+  const clock = () => G.dayState?.clock ?? 8;
   const fastAvailable = () => clock() <= 18 - 10 / 60;
   const hhmm = h => G.career.fmtClock(h);
   function eta(shipId) {
     const d = G.state.day;
     if (shipId === 'fast') return { day: d, hour: clock() + 10 / 60 };
-    return { day: d + 1, hour: 7 };
+    return { day: d + 1, hour: 8 };
   }
   const etaText = e => e.day === G.state.day ? `hôm nay lúc ${hhmm(e.hour)}` : e.day === G.state.day + 1 ? `sáng mai (ngày ${e.day}) lúc ${hhmm(e.hour)}` : `ngày ${e.day} lúc ${hhmm(e.hour)}`;
   SP.deliver = () => {
@@ -149,7 +149,7 @@
     if (document.querySelector('#modal .mart')) SP.openMart();
     if (G.scene === G.Bench) document.getElementById("bBar")?.refreshStock?.();
     G.sfx.bell?.();
-    G.ui.toast(`📦 <b>Hàng từ Xưởng Nhỏ Mart đã tới!</b><br><small>${due.flatMap(d => d.items.map(([k, n]) => `${nameOf(k)} ×${n}`)).join(', ')}. Đã cất vào kho.</small>`, 'good');
+    G.ui.toast(`📦 <b>Hàng từ Xưởng Nhỏ Mart đã tới!</b><br><small>${(l => (l.length > 4 ? l.slice(0, 3).join(', ') + ` và ${l.length - 3} món khác` : l.join(', ')))(due.flatMap(d => d.items.map(([k, n]) => `${nameOf(k)} ×${n}`)))}. Đã cất vào kho.</small>`, 'good');
     G.log('delivered', { n: due.length });
   };
   // express order straight from the workbench (or an empty paint tube)
@@ -227,13 +227,15 @@
   // ---------- storeroom: look at everything that is left ----------
   SP.openStorage = () => {
     const s = G.state; G.syncStock(s);
-    const lvl = n => (n <= 0 ? 'out' : n <= 20 ? 'low' : '');
-    const shelves = CATS.map(cg => `<div class="kshelf"><h4>${cg.name}</h4><div class="krow">${cg.list.map(it => { const n = G.stockPercent(it.key); return `<div class="kitem ${lvl(n)}" title="${it.desc}">${icon(it.look)}<b>${it.name}</b><span class="kcount">${G.stockLabel(it.key)}</span></div>`; }).join('')}</div><div class="kplank"></div></div>`).join('');
-    const received = G.dayState?.receipts || [];
-    const receipts = received.length ? '<details class="kin"><summary>Đã nhận hôm nay · ' + received.length + ' đơn</summary>' +
-      received.map(d => '<div>' + d.items.map(([k, n]) => nameOf(k) + ' ×' + n).join(', ') + '</div>').join('') + '</details>' : '';
-    const incoming = (s.deliveries || []).length ? `<div class="kin"><b>📦 Đang giao</b>${s.deliveries.map(d => `<div>${d.items.map(([k, n]) => `${nameOf(k)} ×${n}`).join(', ')} <small>· tới ${etaText(d)}</small></div>`).join('')}</div>` : '';
-    const m = G.ui.modal(`<div class="storeh"><h2>Kho vật tư</h2><span class="wallet">${G.money(s.money)}</span></div><p class="muted small">Phần trăm là lượng đang dùng. Số sau dấu + là số dự phòng còn nguyên. Hết sẽ tự mở tiếp.</p>${incoming}${receipts}<div class="kroom">${shelves}</div><div class="row">${SP.low().length ? `<button id="kRefill">Mua bù ${SP.low().length} món sắp hết</button>` : ''}<button id="kMart">Mở laptop đặt hàng</button><button class="primary" id="kClose">Đóng</button></div>`, 'wide');
+    const lvl = n => (n <= 0 ? 'out' : n <= 20 ? 'low' : ''), due = s.deliveries || [];
+    const coming = k => due.reduce((n, d) => n + d.items.reduce((q, [i, c]) => q + (i === k ? c : 0), 0), 0);
+    const shelf = i => `<div class="kshelf" style="flex:${CATS[i].list.length}"><h4>${CATS[i].name}</h4><div class="krow">${CATS[i].list.map(it => { const n = G.stockPercent(it.key), w = coming(it.key); return `<div class="kitem ${lvl(n)}" title="${it.desc}">${icon(it.look, 42, 50)}<b>${it.name}</b><span class="kcount">${G.stockLabel(it.key)}</span>${w ? `<em>+${w}</em>` : ''}</div>`; }).join('')}</div><div class="kplank"></div></div>`;
+    // what is on the way: totals only, the shelf itself shows a small +n on each item
+    const tally = items => { const up = items.filter(([k]) => k.startsWith('upg:')).map(([k]) => nameOf(k)), n = items.reduce((q, [k, c]) => q + (k.startsWith('upg:') ? 0 : c), 0); return [n ? n + ' món vật tư' : '', ...up].filter(Boolean).join(', '); };
+    const byTime = new Map(); due.forEach(d => { const t = etaText(d); byTime.set(t, (byTime.get(t) || []).concat(d.items)); });
+    const got = (G.dayState?.receipts || []).flatMap(d => d.items);
+    const info = `<div class="kin"><b>Đang giao</b>${byTime.size ? [...byTime].slice(0, 2).map(([t, items]) => `<p>📦 ${tally(items)}<small>tới ${t}</small></p>`).join('') : '<p>Không có đơn nào.</p>'}${got.length ? `<p>✓ Hôm nay đã nhận ${tally(got)}</p>` : ''}<small>Phần trăm là lượng đang dùng, số sau dấu + là hàng dự phòng.</small></div>`;
+    const m = G.ui.modal(`<div class="storeh"><h2>Kho vật tư</h2><span class="wallet">${G.money(s.money)}</span></div><div class="kroom"><div class="kline">${shelf(0)}${shelf(2)}</div><div class="kline">${shelf(1)}</div><div class="kline">${shelf(3)}</div><div class="kline">${shelf(4)}${info}</div></div><div class="row">${SP.low().length ? `<button id="kRefill">Mua bù ${SP.low().length} món sắp hết</button>` : ''}<button id="kMart">Mở laptop đặt hàng</button><button class="primary" id="kClose">Đóng</button></div>`, 'store');
     m.querySelector('#kClose').onclick = () => G.ui.closeModal();
     m.querySelector('#kMart').onclick = () => SP.openMart();
     const rf = m.querySelector('#kRefill'); if (rf) rf.onclick = SP.refill;
@@ -252,7 +254,7 @@
     if (ship === 'fast' && !fastAvailable()) ship = 'std';
     const previous = document.querySelector('#modal .mart');
     const sameTab = previous && t === tab;
-    const scroll = sameTab ? previous.querySelector('.mlist').scrollTop : 0;
+    const at = q => (sameTab && previous.querySelector(q)?._pg?.at) || 0, page1 = at('.mlist'), page2 = at('.clines');
     const expanded = new Set([...previous?.querySelectorAll('details[open]') || []].map(d => d.dataset.info));
     const details = (id, title, body) => `<details data-info="${id}" ${expanded.has(id) ? 'open' : ''}><summary>${title}</summary>${body}</details>`;
     tab = t; const s = G.state;
@@ -265,14 +267,18 @@
     const shp = SHIP.find(x => x.id === ship), fee = lines.length ? shp.fee : 0, total = sub + fee;
     const cartHtml = lines.length ? lines.map(([k, n]) => `<div class="cl"><span>${nameOf(k)} ×${n}</span><b>${G.money(priceOf(k) * n)}</b></div>`).join('') : '<p class="muted small">Giỏ hàng trống. Bấm + để thêm.</p>';
     const shipHtml = SHIP.map(x => `<label class="ship ${ship === x.id ? 'on' : ''}"><input type="radio" name="ship" value="${x.id}" ${x.id === "fast" && !fastAvailable() ? "disabled" : ""} ${ship === x.id ? 'checked' : ''}><span><b>${x.name}</b> · ${x.fee ? G.money(x.fee) : 'miễn phí'}<small>${x.id === 'fast' && !fastAvailable() ? 'Đã hết giờ nhận đơn (17:50)' : etaText(eta(x.id))}</small></span></label>`).join('');
-    const cartInfo = lines.length ? details('cart', 'Giỏ hàng · ' + lines.reduce((n, [, qty]) => n + qty, 0), cartHtml + '<div class="cl tot">Tạm tính <b>' + G.money(sub) + '</b></div>') : '<p class="muted small">Giỏ hàng trống</p>';
+    const cartInfo = lines.length ? details('cart', 'Giỏ hàng · ' + lines.reduce((n, [, qty]) => n + qty, 0), '<div class="clines">' + cartHtml + '</div><div class="cl tot">Tạm tính <b>' + G.money(sub) + '</b></div>') : '<p class="muted small">Giỏ hàng trống</p>';
     const shipping = details('ship', shp.name + ' · ' + (fee ? G.money(fee) : 'Miễn phí'), shipHtml);
     const page = `<div class="mart"><div class="mhead"><b class="mlogo">Xưởng Nhỏ <i>Mart</i></b><span class="wallet">Ví: ${G.money(s.money)}</span></div>
       <div class="mbody"><div class="mleft"><div class="tabs">${TABS().map((n, i) => `<button class="tab ${i === tab ? 'active' : ''}" data-tab="${i}">${n}</button>`).join('')}</div><div class="mlist">${rows}</div></div>
       <div class="mcart">${cartInfo}${shipping}<small class="arrival">Giao ${etaText(eta(ship))}</small><div class="cl tot"><span>Tổng</span><b>${G.money(total)}</b></div>
       <button class="primary wide" id="mBuy" ${!lines.length || s.money < total ? 'disabled' : ''}>${lines.length && s.money < total ? 'Không đủ tiền' : 'Đặt hàng'}</button><button class="link" id="mBack">← Màn hình chính</button></div></div></div>`;
     const m = G.ui.laptop(page, 'xuongnhomart.vn' + (tab < CATS.length ? '/' + ['dung-dich', 'chi-may', 'nhua-in', 'danh-giay', 'mau-ve'][tab] : '/thiet-bi'));
-    m.querySelector('.mlist').scrollTop = scroll;
+    G.ui.paged(m.querySelector('.mlist'), undefined, page1);
+    const lines2 = m.querySelector('.clines'), pg2 = lines2 && G.ui.paged(lines2, 176, page2);
+    // one drawer open at a time, so the order column always fits
+    const drawers = [...m.querySelectorAll('.mcart > details')];
+    drawers.forEach(d => (d.ontoggle = () => { if (d.open) drawers.forEach(q => { if (q !== d) q.open = false; }); if (pg2) pg2.layout(); }));
     m.querySelector('#mBack').onclick = () => SP.openLaptop();
     m.querySelectorAll('[data-tab]').forEach(b => (b.onclick = () => SP.openMart(+b.dataset.tab)));
     m.querySelectorAll('[data-inc]').forEach(b => (b.onclick = () => { cart[b.dataset.inc] = Math.min(9, qty(b.dataset.inc) + 1); G.sfx.click(); SP.openMart(); }));

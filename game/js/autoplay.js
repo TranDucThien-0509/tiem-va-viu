@@ -143,7 +143,6 @@
         }
         if (G.scene !== G.Shop) continue;
         if (ds.online?.status === 'offer') { G.openOnline(); $('rejectOnline').click(); continue; }
-        if ($('openNow')) { $('openNow').click(); continue; }
         if ($('packOrder')) {
           $('packOrder').click();
           const canvas = document.querySelector('.packing canvas');

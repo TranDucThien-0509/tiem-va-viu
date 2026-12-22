@@ -164,10 +164,74 @@
       card.querySelector('.br-url').textContent = url;
       const page = card.querySelector('.br-page');
       page.innerHTML = inner;
-      page.scrollTop = 0;
+      if (!page.querySelector('.mart, .desk')) G.ui.paged(page);
       return card;
     },
-    modal(html, cls = '') { modal.innerHTML = `<div class="card ${cls}">${html}</div>`; modal.classList.add('show'); return modal.firstElementChild; },
+    modal(html, cls = '') {
+      modal.innerHTML = `<div class="card ${cls}">${html}</div>`; modal.classList.add('show');
+      const card = modal.firstElementChild;
+      if (!/journal|laptop|packCard|store/.test(cls) && card.offsetHeight > 660) {
+        // too tall: title and buttons stay, the middle is split into pages
+        const kids = [...card.children], body = kids.filter((k, i) => !(k.matches('h2, .storeh, .tabs') && i < 2) && !(k.matches('.row') && i === kids.length - 1));
+        const box = document.createElement('div'); box.className = 'pgbox'; body[0].before(box); box.append(...body);
+        G.ui.paged(box, 660 - (card.offsetHeight - box.offsetHeight));
+      }
+      return card;
+    },
+    // No scrollbars in this game: a list that does not fit is turned page by page (arrows, dots, mouse wheel, arrow keys).
+    // Only whole items are shown, a heading stays with what follows it.
+    paged(box, height = box.clientHeight, start = 0) {
+      const KEEP = '.tn-top, .tn-meta, .jintro, .pgbar', LIST = '.jgrid, .jcolors, .jdict, .jstories, .slist, .cardwall', BAR = 42;
+      const cs = getComputedStyle(box), padT = parseFloat(cs.paddingTop), padB = parseFloat(cs.paddingBottom);
+      const pg = (box._pg = { at: start, pages: [] });
+      const topOf = b => { let y = 0; while (b && b !== box) { y += b.offsetTop; b = b.offsetParent; } return y; };
+      const items = (el, max) => [...el.children].flatMap(k => k.matches(KEEP) ? [] : k.matches(LIST) || (k.offsetHeight > max && k.children.length) ? items(k, max) : [k]);
+      let all = [], bar = null, last = 0;
+      box.classList.add('paged');
+      pg.show = n => {
+        pg.at = G.clamp(n, 0, Math.max(0, pg.pages.length - 1));
+        const on = new Set(pg.pages[pg.at]); all.forEach(b => b.classList.toggle('pg-off', !on.has(b)));
+        if (!bar) return;
+        bar.querySelectorAll('i').forEach((d, i) => d.classList.toggle('on', i === pg.at));
+        bar.firstElementChild.disabled = !pg.at; bar.lastElementChild.disabled = pg.at === pg.pages.length - 1;
+      };
+      pg.layout = anchor => {
+        const first = anchor || (pg.pages[pg.at] || [])[0];
+        all.forEach(b => b.classList.remove('pg-off')); if (bar) bar.remove(); bar = null; box.style.minHeight = '';
+        all = items(box, height - padT - padB - BAR).filter(b => b.offsetHeight);
+        pg.pages = [all]; if (!all.length) return;
+        const rows = [];
+        all.forEach(b => {
+          const t = topOf(b), e = t + b.offsetHeight, r = rows[rows.length - 1];
+          if (r && (Math.abs(r.t - t) < 5 || b.matches('.jlegend'))) { r.list.push(b); r.e = Math.max(r.e, e); } else rows.push({ t, e, list: [b] });
+        });
+        const top = rows[0].t;
+        if (rows[rows.length - 1].e <= height - padB + 1) { pg.show(0); return; }
+        const room = height - padB - BAR - top; let cur = []; pg.pages = [];
+        rows.forEach(r => {
+          if (cur.length && r.e - cur[0].t > room) {
+            const head = cur.length > 1 && cur[cur.length - 1].list[0].matches('h2, h3, h4') ? [cur.pop()] : [];
+            pg.pages.push(cur.flatMap(q => q.list)); cur = head;
+          }
+          cur.push(r);
+        });
+        pg.pages.push(cur.flatMap(q => q.list));
+        box.style.minHeight = height + 'px';
+        bar = G.ui.el(`<div class="pgbar"><button aria-label="Trang trước">‹</button><span>${pg.pages.map((_, i) => `<i data-p="${i}"></i>`).join('')}</span><button aria-label="Trang sau">›</button></div>`);
+        bar.firstElementChild.onclick = () => pg.show(pg.at - 1); bar.lastElementChild.onclick = () => pg.show(pg.at + 1);
+        bar.querySelectorAll('i').forEach(d => (d.onclick = () => pg.show(+d.dataset.p)));
+        box.append(bar);
+        const k = first ? pg.pages.findIndex(q => q.includes(first)) : pg.at;
+        pg.show(k < 0 ? pg.at : k);
+      };
+      box.addEventListener('wheel', e => { if (!bar) return; e.preventDefault(); if (Math.abs(e.deltaY) < 4 || e.timeStamp - last < 260) return; last = e.timeStamp; pg.show(pg.at + Math.sign(e.deltaY)); }, { passive: false });
+      box.addEventListener('toggle', e => pg.layout(all.find(b => b.contains(e.target) && !b.classList.contains('pg-off'))), true);
+      box.querySelectorAll('img').forEach(im => { if (!im.complete) im.addEventListener('load', () => box.isConnected && pg.layout(), { once: true }); });
+      pg.layout();
+      return pg;
+    },
+    // a number with − and + buttons (hold to go on); the hidden input fires "input" like a slider would
+    stepper: (id, out, min, max, step, val) => `<span class="stepper"><button data-s="-1" aria-label="Giảm">−</button><b id="${out}">${(+val).toFixed(1)}</b><button data-s="1" aria-label="Tăng">+</button><input type="hidden" id="${id}" data-min="${min}" data-max="${max}" data-step="${step}" value="${val}"></span>`,
     closeModal() { modal.classList.remove('show'); modal.innerHTML = ''; },
     get modalOpen() { return modal.classList.contains('show'); },
     toast(msg, kind = '') {
@@ -184,6 +248,23 @@
   document.getElementById('stage').addEventListener('click', e => {
     const b = e.target.closest('button'); if (b && !b.disabled) G.sfx.click();
   }, true);
+
+  let hold = 0;
+  const stepBy = b => {
+    const i = b.parentNode.querySelector('input'), v = G.clamp(+(+i.value + b.dataset.s * i.dataset.step).toFixed(2), +i.dataset.min, +i.dataset.max);
+    if (v !== +i.value) { i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); }
+  };
+  document.addEventListener('pointerdown', e => {
+    const b = e.target.closest('.stepper button'); if (!b || e.button) return;
+    const more = () => { if (!b.isConnected) return; stepBy(b); hold = setTimeout(more, 70); };
+    stepBy(b); clearTimeout(hold); hold = setTimeout(more, 380);
+  });
+  ['pointerup', 'pointercancel', 'blur'].forEach(k => window.addEventListener(k, () => clearTimeout(hold)));
+  document.addEventListener('click', e => { const b = e.detail === 0 && e.target.closest('.stepper button'); if (b) stepBy(b); }); // keyboard
+  document.addEventListener('keydown', e => {
+    if (!/^Arrow(Left|Right)$/.test(e.key) || /INPUT|TEXTAREA/.test(e.target.tagName)) return;
+    const bar = modal.querySelector('.pgbar'); if (bar) bar.parentNode._pg.show(bar.parentNode._pg.at + (e.key === 'ArrowRight' ? 1 : -1));
+  });
 
   // ---------- HUD ----------
   const hudEl = document.getElementById('hud');
