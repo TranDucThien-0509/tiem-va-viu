@@ -315,7 +315,14 @@
       c.fillStyle = 'rgba(190,220,235,.75)'; c.fillRect(48 + dw * 0.12, 196, dw * 0.76, 120);
       c.strokeStyle = 'rgba(60,30,10,.35)'; c.lineWidth = 2; A.rr(c, 48 + dw * 0.12, 336, dw * 0.76, 160, 4); c.stroke();
       c.fillStyle = '#d9b45a'; A.circle(c, 48 + dw * 0.86, 360, 5); c.fill();
-      if (open < 0.2) { c.fillStyle = '#fffaf0'; A.rr(c, 70, 230, 90, 34, 5); c.fill(); c.fillStyle = '#2f7d4f'; c.font = `800 14px ${G.FONT}`; c.textAlign = 'center'; c.fillText('MỞ CỬA', 115, 252); c.strokeStyle = '#6b4428'; c.lineWidth = 1.5; A.line(c, 80, 230, 115, 200); A.line(c, 150, 230, 115, 200); }
+      if (open < 0.2) {
+        const preparing = ds && ds.clock < 8;
+        c.fillStyle = '#fffaf0'; A.rr(c, 70, 230, 90, 34, 5); c.fill();
+        c.fillStyle = preparing || ds?.closed ? '#9c4c20' : '#2f7d4f';
+        c.font = `800 14px ${G.FONT}`; c.textAlign = 'center';
+        c.fillText(preparing ? 'MỞ LÚC 8:00' : ds?.closed ? 'ĐÓNG CỬA' : 'MỞ CỬA', 115, 252, 82);
+        c.strokeStyle = '#6b4428'; c.lineWidth = 1.5; A.line(c, 80, 230, 115, 200); A.line(c, 150, 230, 115, 200);
+      }
     }
     c.fillStyle = '#d9b45a'; c.beginPath(); c.arc(115, 150 + Math.sin(open * 20) * 2, 9, Math.PI, 0); c.lineTo(126, 156); c.lineTo(104, 156); c.closePath(); c.fill();
     // waiting bench (back)

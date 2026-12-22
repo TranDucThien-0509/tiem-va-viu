@@ -333,22 +333,46 @@
       { k: 'soap', name: 'Xà phòng yên ngựa', sub: G.stockBadge('saddle'), icon: c => TA.jar(c, '#e9dcc0'), art: TA.horse },
       { k: 'cloth', name: 'Khăn ẩm', sub: 'lau sạch bọt', art: c => TA.cloth(c, '#e8e4da') },
     ], { right: () => '<button class="primary" id="wDone">Xong</button>', after: el => (el.querySelector('#wDone').onclick = finish) });
+    const soapRadius = 49, clothRadius = 55;
     function work(a, w) {
-      const L = b.L(w), d = Math.min(14, Math.hypot(w.x - a.x, w.y - a.y)) + 1;
-      if (tr.held === 'soap') {
-        if (!z.cells.some(c => Math.hypot(c.x+6-L.x,c.y+6-L.y)<34)) return;
-        if (!G.usePercent('saddle', d * 0.003)) return;
-        z.cells.forEach(c => { const dd = Math.hypot(c.x + 6 - L.x, c.y + 6 - L.y); if (dd < 34) c.f = Math.min(1.6, c.f + 0.045 * d * (1 - dd / 40)); });
+      // Sample the whole stroke, even when pointer events are far apart.
+      const start = b.L(a), end = b.L(w);
+      const dx = end.x - start.x, dy = end.y - start.y;
+      const distance = Math.hypot(dx, dy);
+      if (!distance && a !== w) return;
+      const soap = tr.held === 'soap', radius = soap ? soapRadius : clothRadius;
+      const steps = Math.max(1, Math.ceil(distance / 16));
+      const d = distance ? distance / steps : 4;
+      let touched = false, gained = 0;
+      for (let i = 0; i < steps; i++) {
+        const x = start.x + dx * (i + 0.5) / steps, y = start.y + dy * (i + 0.5) / steps;
+        let paid = false;
+        for (const cell of z.cells) {
+          const u = cell.x + 6 - x, v = cell.y + 6 - y;
+          const r2 = u * u + v * v;
+          if (r2 >= radius * radius) continue;
+          const weight = 1 - r2 / (radius * radius);
+          if (soap) {
+            if (!paid && !G.usePercent('saddle', d * 0.003)) return;
+            paid = true;
+            cell.f = Math.min(2.2, cell.f + 0.075 * d * weight);
+          } else {
+            if (cell.f <= 0) continue;
+            const k = Math.min(cell.f, 0.14 * d * weight);
+            cell.f -= k;
+            const before = cell.d + cell.s, dust = Math.min(cell.d, k * 1.3);
+            cell.d -= dust;
+            cell.s = Math.max(0, cell.s - (k * 1.3 - dust) * 0.73);
+            gained += before - cell.d - cell.s;
+          }
+          touched = true;
+        }
+      }
+      if (!touched) return;
+      if (soap) {
         if (Math.random() < 0.5) b.spawn({ x: w.x + (Math.random() - 0.5) * 30, y: w.y + (Math.random() - 0.5) * 16, vx: (Math.random() - 0.5) * 20, vy: -20 - Math.random() * 20, life: 0.8, r: 2 + Math.random() * 3, kind: 'ring', col: '#ffffff' });
         if (G.time - t.sfxT > 0.07) { t.sfxT = G.time; SND.bristle(0.5); }
       } else {
-        let gained = 0;
-        z.cells.forEach(c => {
-          const dd = Math.hypot(c.x + 6 - L.x, c.y + 6 - L.y); if (dd > 38 || c.f <= 0.01) return;
-          const k = Math.min(c.f, 0.09 * d * (1 - dd / 44)); c.f -= k;
-          const before = c.d + c.s, fromD = Math.min(c.d, k * 1.2); c.d -= fromD; c.s = Math.max(0, c.s - (k * 1.2 - fromD) * 0.55);
-          gained += before - (c.d + c.s);
-        });
         if (Math.random() < 0.4) b.spawn({ x: w.x + (Math.random() - 0.5) * 20, y: w.y, vx: 0, vy: 30 + Math.random() * 30, life: 0.5, r: 1.6, kind: 'dot', col: '#b8a890', g: 60 });
         if (G.time - t.sfxT > 0.09) { t.sfxT = G.time; SND.cloth(0.8); }
         if (gained > 0.25 && G.time - t.spT > 0.5) { t.spT = G.time; stars(b, w.x, w.y, 3, 40); SND.sparkle(); }
@@ -364,7 +388,7 @@
       move(w) { if (b.ptrDown && t.last && tr.held) { work(t.last, w); t.last = w; } },
       up() { t.last = null; },
       update(dt) { t.mT += dt; if (t.mT > 0.3) { t.mT = 0; if (washClean(z) >= 0.97 && foamLeft(z) < 0.02 && !b.ptrDown) finish(); } },
-      drawWorld(c) { if (!tr.held) return; const w = b.ptr; c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = 1.2 / b.cam.z; A.circle(c, w.x, w.y, 36); c.stroke(); },
+      drawWorld(c) { if (!tr.held) return; const w = b.ptr; c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = 1.2 / b.cam.z; A.circle(c, w.x, w.y, tr.held === 'soap' ? soapRadius : clothRadius); c.stroke(); },
       drawScreen(c) { meter(c, 1036, 104, 220, 'Sạch bụi & ' + (z.stainKind === 'salt' ? 'vết muối' : 'xi cũ'), washClean(z), '#5a8faf'); meter(c, 1036, 162, 220, 'Bọt còn trên giày', foamLeft(z), '#c9c2b4'); tr.cursor(c); },
     };
   };
