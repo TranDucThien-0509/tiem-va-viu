@@ -12,12 +12,15 @@
         <li><b>Khâu:</b> chọn chỉ hợp màu vải, giữ chuột đưa kim qua từng điểm. Đi nhanh quá chỉ sẽ đứt. Cuối cùng kéo chỉ để khép vết rách.</li>
         <li><b>Dán & ép:</b> chọn keo phù hợp, phết dọc mép, rồi giữ chuột để siết kẹp trong vùng xanh.</li>
         <li><b>Đo & in 3D:</b> kéo thước kẹp đo nút bên cạnh, thiết kế nút trên máy in, chờ in xong rồi khâu nút vào áo.</li>
+        <li><b>Chà & gỡ:</b> bẩn văng khắp nơi thì dùng bàn chải cọ, đổi chiều liên tục sẽ sạch nhanh hơn. Kẹo cao su phải chườm đá cho cứng rồi mới cạo.</li>
+        <li><b>Trang trí:</b> dán hình, ép hình, in móc treo, lắp phụ kiện, đính hạt, cắm hoa. Khách tả bằng lời, bạn đoán đúng ý thì được thưởng.</li>
       </ul>
       <p><b>Đơn online.</b> Mỗi ngày có thêm một yêu cầu sửa trên laptop. Xem ảnh và lời dặn trước. Nếu nhận đơn, bấm vào shipper tại quầy để nhận món. Sửa xong, đóng gói và gọi shipper trước 12:00 hôm sau.</p>
       <p><b>Kho vật tư & laptop.</b> Chọn dụng cụ không tốn vật tư. Mỗi tuýp, chai, hộp hoặc cuộn mới có 100%. Ví dụ 60% + 2 tuýp nghĩa là còn 60% trong tuýp đang dùng và 2 tuýp nguyên. Xưởng tự mở tuýp tiếp theo khi hết. Hết vật tư giữa chừng thì bấm vào ô đó trên khay để đặt gấp. Đặt trên laptop để nhận miễn phí vào sáng hôm sau hoặc trả 10.000đ để nhận sau 10 phút trong game. Món khách chưa ưng được giữ tại xưởng để sửa lại vào ngày mai. Chọn đúng màu sẽ được điểm cao hơn. Mục <b>Thiết bị</b> trên Xưởng Nhỏ Mart bán kim cao cấp, bàn chải điện, kẹp có đồng hồ, máy in nhanh và biển hiệu neon (thêm khách).</p>
       <p><b>Nhận nhiều khách.</b> Có thể nhận tối đa 3 món cùng lúc. Khách ngồi đợi ở ghế, bạn sửa món nào trước cũng được.</p>
       <p><b>Yêu cầu đặc biệt.</b> Từ ngày 2, có khách <b>lấy gấp</b> (có đồng hồ đếm ngược) hoặc <b>khó tính</b> (thưởng/phạt theo chất lượng).</p>
-      <p><b>Mục tiêu.</b> Để dành 5.000.000đ rồi đặt <b>Mua đứt mặt bằng</b> ở mục Thiết bị trên Xưởng Nhỏ Mart. Uy tín từ 4,3 sao thì mỗi ngày có thêm một khách.</p>
+      <p><b>Khám phá.</b> Trong đồ khách gửi đôi khi có vật bị bỏ quên. Sau ngày 4 có <b>Chợ Đồ Cũ</b> trên laptop: mua đồ hư, tự sửa rồi bán hoặc trưng trên kệ. Vài ngày lại có một ngày đặc biệt.</p>
+      <p><b>Mục tiêu.</b> Để dành 25.000.000đ rồi đặt <b>Mua đứt mặt bằng</b> ở mục Thiết bị trên Xưởng Nhỏ Mart. Uy tín từ 4,3 sao thì mỗi ngày có thêm một khách.</p>
       <p><b>Trả đồ & cuối ngày.</b> Khách ra quầy nhận đồ, xem ảnh trước/sau và trả tiền theo chất lượng. Cuối ngày trừ <b>tiền thuê mặt bằng</b>, nên hãy cân nhắc khi mua sắm.</p>
     </div><div class="row"><button class="primary" id="hOk">Đã hiểu</button></div>`;
 

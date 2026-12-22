@@ -28,10 +28,10 @@
   ];
   G.CUSTOMERS = CUSTOMERS;
   const REQ = {
-    jacket: ['Áo khoác này theo mình mấy năm rồi, giờ rách tay, rơi mất một cái nút, còn dính mực nữa. Cứu nó giúp mình nhé!', 'Cái áo denim yêu thích bị móc rách, mất nút, lại còn bị bẩn. Tiệm sửa được không?'],
-    sneaker: ['Đôi giày chạy của tôi bị bung đế, bẩn, mũi giày còn trầy phai màu. Tiệm sửa được không?', 'Giày bị há mõm rồi, bẩn nữa, mũi còn trầy. Làm lại giúp mình cho đẹp nhé.'],
-    bag: ['Túi da này là quà kỷ niệm, giờ bung chỉ, trầy góc, lại dính vết bẩn. Nhờ tiệm làm khéo giúp.', 'Cái túi bị bung đường may bên hông, góc thì trầy, còn có vết bẩn. Tiệm sửa giúp nhé.'],
-    teddy: ['Con gấu của em gái mình bị rách bụng, rớt mất một mắt, lại còn bẩn. Bé khóc suốt, tiệm cứu giúp với!', 'Gấu bông này theo mình từ nhỏ, giờ bị rách, mất mắt. Sửa lại giúp mình nhé.'],
+    jacket: ['Áo khoác này theo mình mấy năm rồi, giờ rách tay, rơi mất một cái nút, còn dính mực nữa. Cứu nó giúp mình nhé!', 'Cái áo denim yêu thích bị móc rách, mất nút, lại còn bị bẩn. Tiệm sửa được không?', 'Mình mới lục tủ ra cái áo này. Vẫn vừa, chỉ là nó te tua quá.', 'Đi xe máy bị móc vô cổng rào. Áo rách mà mình thì tiếc đứt ruột.', 'Áo này của ba mình hồi trẻ. Mình muốn mặc nó đi chụp ảnh cả nhà.', 'Bạn mình bảo bỏ đi, mình bảo để hỏi tiệm đã. Sao, cứu được không?'],
+    sneaker: ['Đôi giày chạy của tôi bị bung đế, bẩn, mũi giày còn trầy phai màu. Tiệm sửa được không?', 'Giày bị há mõm rồi, bẩn nữa, mũi còn trầy. Làm lại giúp mình cho đẹp nhé.', 'Đôi này theo mình lên ba ngọn núi rồi. Cho nó đi thêm ngọn nữa nha.', 'Mình đá banh hăng quá, giày há miệng cười luôn.', 'Đi mưa về là nó ra nông nỗi này. Nhờ tiệm nhé.', 'Tháng lương đầu tiên mình mua đôi này đó. Chưa nỡ thay.'],
+    bag: ['Túi da này là quà kỷ niệm, giờ bung chỉ, trầy góc, lại dính vết bẩn. Nhờ tiệm làm khéo giúp.', 'Cái túi bị bung đường may bên hông, góc thì trầy, còn có vết bẩn. Tiệm sửa giúp nhé.', 'Cái túi này đi làm với mình sáu năm, chưa nghỉ ngày nào.', 'Con mình lấy túi làm ghế ngồi. Tiệm nhìn là hiểu rồi ha.', 'Mẹ cho mình cái túi này, dặn giữ kỹ. Mình lại lỡ tay...', 'Cuối tuần mình có hẹn quan trọng. Làm cho nó tươm tất giúp mình nhé.'],
+    teddy: ['Con gấu của em gái mình bị rách bụng, rớt mất một mắt, lại còn bẩn. Bé khóc suốt, tiệm cứu giúp với!', 'Gấu bông này theo mình từ nhỏ, giờ bị rách, mất mắt. Sửa lại giúp mình nhé.', 'Bạn gấu này trực đêm mấy năm liền, giờ cần đi khám.', 'Con chó nhà mình tưởng gấu là đồ gặm. Cứu ca này giúp mình!', 'Cháu mình đặt tên nó là Bông. Bông đau, nó cũng đau theo.', 'Mình lớn rồi, mà vẫn không ngủ được nếu thiếu nó. Đừng cười nha.'],
   };
   const REQS = {
     rush: { name: 'Lấy gấp', desc: 'Giao trong 4 phút chơi thì được +20%, trễ bị -25%.' },
@@ -49,16 +49,16 @@
     { key: 'cloth2', name: 'Khăn flannel đánh giày', desc: 'Xoa kem dưỡng, xi kem, xi sáp ăn nhanh hơn 40%', price: 150000 },
     { key: 'coffee', name: 'Máy pha cà phê mời khách', desc: 'Khách ngồi chờ vui hơn: tiền boa gấp đôi', price: 550000 },
     { key: 'cat', name: 'Nhận nuôi mèo tiệm', desc: 'Bé mèo ngủ trên quầy, uy tín tăng nhanh hơn một nửa', price: 900000 },
-    { key: 'deed', name: 'Mua đứt mặt bằng', desc: 'Mục tiêu lớn nhất: xưởng là của bạn, từ nay chỉ còn trả tiền điện nước', price: 5000000 },
+    { key: 'deed', name: 'Mua đứt mặt bằng', desc: 'Mục tiêu lớn nhất: xưởng là của bạn, từ nay chỉ còn trả tiền điện nước', price: 25000000 },
   ];
   G.UPGRADES = UPGRADES;
   G.rent = day => (G.has('deed') ? 40000 : 80000 + 18000 * Math.min(day - 1, 16));
-  const GOAL = 5000000;
+  const GOAL = 25000000;
   const STORY = {
-    jacket: ['Trong túi áo có tờ giấy nhỏ: “Chúc con học tốt - mẹ.”', 'Mặt trong cổ áo có thêu tên viết tắt, đã sờn chỉ.', 'Trong túi ngực còn một tấm vé xem phim từ năm ngoái.'],
-    sneaker: ['Dưới lót giày có dòng chữ: “Về đích lần đầu - 2019.”', 'Dây giày được buộc kiểu nút đôi rất chặt, như thói quen nhiều năm.', 'Đế giày còn dính chút cát biển từ chuyến đi nào đó.'],
-    bag: ['Trong ngăn túi có tấm ảnh cưới cũ đã ngả màu.', 'Mặt trong nắp túi có khắc ngày: 14.02.2010.', 'Trong túi có chiếc khăn tay thêu hoa rất cũ.'],
-    teddy: ['Dưới chân gấu có tên viết bằng bút bi: “Bông”.', 'Trong lớp bông có một mẩu giấy: “Tặng con, sinh nhật 5 tuổi”.', 'Một tai gấu sờn hẳn đi, chắc là chỗ bé hay nắm khi ngủ.'],
+    jacket: ['Trong túi áo có tờ giấy nhỏ: “Chúc con học tốt - mẹ.”', 'Mặt trong cổ áo có thêu tên viết tắt, đã sờn chỉ.', 'Trong túi ngực còn một tấm vé xem phim từ năm ngoái.', 'Mình soi gương thấy giống ba mình y đúc.', 'Cái áo này từng che mưa cho hai người. Giờ hai người đó cưới nhau rồi.', 'Hồi mua thì rộng thùng thình, giờ mặc vừa khít.', 'Mỗi vết vá là một chuyến đi, mình nhớ hết.'],
+    sneaker: ['Dưới lót giày có dòng chữ: “Về đích lần đầu - 2019.”', 'Dây giày được buộc kiểu nút đôi rất chặt, như thói quen nhiều năm.', 'Đế giày còn dính chút cát biển từ chuyến đi nào đó.', 'Hôm nào thắng trận mình cũng mang đôi này.', 'Mình chạy vòng đầu tiên quanh hồ bằng đôi này, mất đúng một tiếng.', 'Đứa bạn thân cũng có một đôi y chang, tụi mình mua chung.', 'Giày cũ mà êm, giày mới đi đau chân lắm.'],
+    bag: ['Trong ngăn túi có tấm ảnh cưới cũ đã ngả màu.', 'Mặt trong nắp túi có khắc ngày: 14.02.2010.', 'Trong túi có chiếc khăn tay thêu hoa rất cũ.', 'Trong ngăn nhỏ còn cái kẹo gừng, chắc của bà bỏ vô.', 'Cái túi này từng để quên trên taxi, vậy mà người ta đem trả tận nhà.', 'Mình ký hợp đồng đầu tiên xong là mua nó.', 'Quai túi mòn đúng chỗ tay mẹ mình hay cầm.'],
+    teddy: ['Dưới chân gấu có tên viết bằng bút bi: “Bông”.', 'Trong lớp bông có một mẩu giấy: “Tặng con, sinh nhật 5 tuổi”.', 'Một tai gấu sờn hẳn đi, chắc là chỗ bé hay nắm khi ngủ.', 'Nó từng đi lạc ở sân bay, cả nhà quay lại tìm hai tiếng.', 'Gấu này nghe mình kể chuyện nhiều hơn bất cứ ai.', 'Hồi nhỏ mình băng bó cho nó bằng cả cuộn khăn giấy.', 'Tối nay chắc cả nhà ngủ ngon.'],
   };
   const STORE = [
     { cat: 'Dung dịch tẩy', list: [
@@ -75,19 +75,28 @@
   G.carry = G.carry || [];
   // ---------- day setup ----------
   let orderSeq = 100;
+  // things customers bring in: the first four from the start, the others one after another so there is something new to meet
+  G.NEW_ITEMS = { radio: 2, vase: 3, musicbox: 4 };
+  G.pool = day => ['jacket', 'sneaker', 'bag', 'teddy'].concat(Object.keys(G.NEW_ITEMS).filter(t => day >= G.NEW_ITEMS[t]));
+  // walk through the lines in turn, so the same words do not come back until all of them were used
+  const inTurn = (list, day, i, salt) => list[(day * 2 + i + salt) % list.length];
   G.startDay = () => {
     for (const record of G.state.redos || []) orderSeq = Math.max(orderSeq, record.id);
     const s = G.state, r = G.rng(s.day * 7919 + 13), easy = s.day === 1;
-    const ALL = ['jacket', 'sneaker', 'bag', 'teddy'];
+    const ALL = G.pool(s.day), debut = Object.keys(G.NEW_ITEMS).find(t => G.NEW_ITEMS[t] === s.day);
+    // clothes, shoes, bags and toys come in many kinds, so they come more often
+    const OFTEN = ALL.concat('jacket', 'jacket', 'sneaker', 'bag', 'teddy');
     let types;
     if (easy) types = ['jacket', 'sneaker', 'bag'];
     else {
-      types = G.shuffle(ALL, r).slice(0, 3);
-      if (s.day >= 3) types.push(G.pick(ALL, r));
-      if (s.day >= 4 && s.rep >= 4.3) types.push(G.pick(ALL, r)); // a good name brings one more customer
-      if (G.has('sign')) types.push(G.pick(ALL, r));
+      types = [...new Set(G.shuffle(OFTEN, r))].slice(0, 3);
+      if (s.day >= 3) types.push(G.pick(OFTEN, r));
+      if (s.day >= 4 && s.rep >= 4.3) types.push(G.pick(OFTEN, r)); // a good name brings one more customer
+      if (G.has('sign')) types.push(G.pick(OFTEN, r));
     }
+    if (debut) types = [debut].concat(types.filter(t => t !== debut)).slice(0, types.length);
     if (G.dress) G.dress.addToDay(s, types, r);
+    if (G.events) G.events.types(s, types, r);
     const mem = (s.mem = s.mem || {});
     const seen = c => mem[c.name] && mem[c.name].visits;
     let people = easy ? [CUSTOMERS[0], CUSTOMERS[2], CUSTOMERS[3]]
@@ -96,14 +105,15 @@
     people = [...new Set(people)].filter(c => !returning.includes(c));
     const reqKeys = ['rush', 'picky'];
     if (s.receiptDay !== s.day) { s.receiptDay = s.day; s.receipts = []; }
+    const memory = G.deco.memory(s), turn = {};
     G.dayState = {
       day: s.day, receipts: s.receipts,
       orders: types.map((type, i) => {
-        const key = 'w' + i;
-        const inst = G.makeItem(type, { rng: r, easy });
+        const key = 'w' + i, nth = (turn[type] = (turn[type] ?? -1) + 1);
+        const inst = memory.keep(G.makeItem(type, { rng: r, easy, kind: easy ? undefined : G.variants.next(type, s.day, nth), avoid: memory.avoid }));
         const req = !easy && r() < 0.3 ? G.pick(reqKeys, r) : null;
         const wishes = pickWishes(inst, r, easy ? 1 : r() < 0.55 ? 1 : 2, easy);
-        return { id: ++orderSeq, key, type, inst, customer: people[i % people.length], text: G.pick(REQ[type], r), story: G.pick(STORY[type], r), base: G.ITEMS[type].base, status: 'new', quality: 0, pay: 0, req, wishes, asked: false, deadline: 0, doneAt: 0 };
+        return { id: ++orderSeq, key, type, inst, customer: people[i % people.length], text: inTurn(G.variants.lines({ type, inst }) || REQ[type], s.day, i, type.length), story: inTurn(STORY[type], s.day, i, type.length), base: G.ITEMS[type].base * (inst.mult || 1), status: 'new', quality: 0, pay: 0, req, wishes, asked: false, deadline: 0, doneAt: 0 };
       }),
       next: 0, sprites: [], spawnT: 1.2, earned: 0, served: 0, qsum: 0, clock: 8, ended: false, elapsed: 0, spent: 0,
     };
@@ -166,15 +176,16 @@
   // A separate offer never consumes a walk-in slot or changes the day's RNG.
   G.createOnlineOrder = ds => {
     const r = G.rng(ds.day * 3571 + 19);
-    const types = ['jacket', 'sneaker', 'bag', 'teddy'];
+    const types = G.pool(ds.day);
     const other = types.filter(t => !ds.orders.some(o => o.type === t));
     const type = G.pick(other.length ? other : types, r);
     const easy = ds.day === 1;
-    const inst = G.makeItem(type, { rng: r, easy });
+    const mix = (G.state.mix = G.state.mix || {}), inst = G.makeItem(type, { rng: r, easy, kind: easy ? undefined : G.variants.next(type, ds.day, 2), avoid: new Set(Object.keys(mix).filter(k => k !== (G.state.mixOn || {}).sig || G.state.mixOn.day !== ds.day)) });
+    if (inst.sig) { mix[inst.sig] ??= ds.day; G.state.mixOn = { day: ds.day, sig: inst.sig }; }
     const people = CUSTOMERS.filter(c => !ds.orders.some(o => o.customer.name === c.name));
     ds.online = {
       id: ++orderSeq, key: 'online', type, inst, customer: G.pick(people.length ? people : CUSTOMERS, r),
-      text: G.pick(REQ[type], r), story: G.pick(STORY[type], r), base: G.ITEMS[type].base,
+      text: inTurn(G.variants.lines({ type, inst }) || REQ[type], ds.day, 1, 7), story: inTurn(STORY[type], ds.day, 1, 7), base: G.ITEMS[type].base * (inst.mult || 1),
       wishes: pickWishes(inst, r, 1, easy), status: 'offer', online: true, courier: true,
       dueDay: ds.day + 1, quality: 0, pay: 0, req: null, asked: true, deadline: 0, doneAt: 0
     };
@@ -283,6 +294,7 @@
     c.fillStyle = 'rgba(120,140,150,.45)'; [[x + 10, 60], [x + 70, 90], [x + 140, 50], [x + 190, 80]].forEach(([bx, bh]) => c.fillRect(bx, y + h - bh, 50, bh));
     c.fillStyle = 'rgba(90,130,80,.8)'; A.circle(c, x + w - 30, y + h - 40, 34); c.fill(); A.circle(c, x + w - 64, y + h - 26, 26); c.fill();
     c.fillStyle = 'rgba(255,255,255,.7)'; c.beginPath(); c.ellipse(x + 60 + Math.sin(G.time * 0.05) * 20, y + 40, 30, 10, 0, 0, 7); c.fill();
+    G.events.outside(c, x, y, w, h);
     c.restore();
   }
   function drawRoom(c, ds) {
@@ -307,7 +319,7 @@
     c.fillStyle = '#c95f4a'; for (const [x0, d] of [[196, 1], [454, -1]]) { c.beginPath(); c.moveTo(x0, 70); c.lineTo(x0 + d * 34, 70); c.quadraticCurveTo(x0 + d * 18, 200, x0 + d * 30, 340); c.lineTo(x0, 340); c.closePath(); c.fill(); c.fillStyle = 'rgba(0,0,0,.12)'; c.fillRect(x0 + (d > 0 ? 8 : -14), 70, 6, 270); c.fillStyle = '#c95f4a'; }
     c.fillStyle = '#7a4f30'; c.fillRect(186, 64, 280, 8);
     // light beam
-    c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = 'rgba(255,225,160,.07)';
+    c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(255,225,160,${['rain', 'moon'].includes(G.events.id()) ? 0 : 0.07})`;
     c.beginPath(); c.moveTo(222, 320); c.lineTo(430, 320); c.lineTo(620, 700); c.lineTo(330, 700); c.closePath(); c.fill(); c.restore();
     if (G.has('sign')) {
       const fl = Math.sin(G.time * 13) > 0.97 ? 0.5 : 1;
@@ -388,6 +400,7 @@
     }
     c.fillStyle = '#fffaf0'; A.rr(c, 1170, 108, 82, 26, 5); c.fill(); c.fillStyle = '#3b2a1e'; c.font = `800 11px ${G.FONT}`; c.textAlign = 'center'; c.fillText('VẬT TƯ', 1211, 125);
     if (G.career) G.career.drawRoom(c, ds);
+    G.events.drawRoom(c); G.discover.drawRoom(c);
     if (G.has('coffee')) drawCoffee(c);
   }
   function drawCoffee(c) {
@@ -449,6 +462,7 @@
     for (let x = x0 + 22; x + 110 <= x1; x += 124) { A.rr(c, x, top + 50, 104, H - top - 30, 10); c.stroke(); }
     // painted stripe + shop name on the front
     c.fillStyle = '#2f7d72'; c.fillRect(x0, top + 22, x1 - x0, 16); c.fillStyle = '#f2c14e'; c.fillRect(x0, top + 38, x1 - x0, 4);
+    G.discover.drawDrawer(c);
     // counter top slab
     g = c.createLinearGradient(0, top - 8, 0, top + 22); g.addColorStop(0, '#a06c42'); g.addColorStop(1, '#5e3a22');
     c.fillStyle = g; A.rr(c, x0 - 18, top - 8, x1 - x0 + 36, 30, 8); c.fill();
@@ -508,6 +522,9 @@
     bench: { x: 884, y: 120, w: 256, h: 420, label: 'Bàn làm việc' },
     shelf: { x: 1142, y: 90, w: 136, h: 456, label: 'Kho vật tư' },
     board: { x: 466, y: 174, w: 158, h: 148, label: 'Bảng đơn hàng' },
+    clock: { x: 828, y: 208, w: 56, h: 64, label: 'Đồng hồ cũ' },
+    show: { x: 842, y: 50, w: 298, h: 68, label: 'Kệ đồ của tiệm' },
+    drawer: { x: 672, y: 636, w: 96, h: 54, label: 'Ngăn kéo dưới quầy' },
     journal: mapRect({ x: 460, y: 418, w: 64, h: 40, label: 'Nhật ký thợ' }, 492, 232),
     laptop: mapRect({ x: 562, y: 406, w: 54, h: 48, label: 'Laptop: tra cứu & đặt vật tư' }, 588, 346),
     wall: { x: 636, y: 168, w: 188, h: 176, label: 'Tường thiệp cảm ơn' },
@@ -561,17 +578,26 @@
     inst.zones.forEach(z => (WISHES[z.type] || []).forEach(w => { if (!w.when || w.when(z)) opts.push([w, z]); }));
     const out = [], used = new Set();
     for (const [w, z] of G.shuffle(opts, r)) { if (out.length >= n) break; if (used.has(z.id)) continue; used.add(z.id); out.push(mk(w, z)); }
-    return out;
+    return G.deco.ask(inst, out, r, mk);
   }
   const wishResults = o => o.wishes.map(w => { const z = o.inst.zones.find(q => q.id === w.zoneId); return { w, ok: !!(z && WISH_BY_ID[w.id].check(z)) }; });
 
   // ---------- regulars & story arcs ----------
+  // one short life story per regular; {good, bad} depends on how the last job went
   const ARC = {
-    'Nam': ['Tuần sau mình đi phỏng vấn xin việc, muốn mặc thật chỉn chu.', { good: 'Mình đậu phỏng vấn rồi đó! Hôm đó ai cũng khen đồ đẹp.', bad: 'Hôm phỏng vấn mình hơi ngại vì chỗ sửa... nhưng vẫn qua vòng một.' }, { good: 'Mình đi làm được một tháng rồi, giờ ghé nhờ tiệm thêm món này.', bad: 'Lần này nhờ tiệm làm thật kỹ giúp mình nhé.' }],
-    'Anh Hùng': ['Tháng sau có giải marathon, đồ của mình phải theo mình tới đích.', { good: 'Về đích dưới 4 tiếng nhé! Lần trước tiệm làm chắc tay cực.', bad: 'Giữa đường chỗ sửa hơi lỏng, may mà vẫn về đích.' }, { good: 'Cả câu lạc bộ chạy bộ giờ biết tiếng tiệm rồi đó.', bad: 'Lần này làm chắc giúp anh nhé.' }],
-    'Bà Tư': ['Món này ông nhà tặng bà hồi mới cưới, quý lắm đó.', { good: 'Đứa cháu nội thấy đồ bà đẹp quá, cứ đòi mượn hoài.', bad: 'Bà dùng vẫn được, nhưng hơi tiếc chỗ sửa.' }, { good: 'Bà kể với cả xóm là có tiệm khéo tay lắm.', bad: 'Lần này làm kỹ giùm bà nghe.' }],
-    'Linh': ['Đồ của em gái mình đó, bé quý nó lắm.', { good: 'Em mình vui lắm, cứ ôm khoe với cả lớp mẫu giáo!', bad: 'Em mình thấy là lạ nhưng vẫn chịu dùng.' }, { good: 'Giờ em mình đòi đem hết đồ hỏng tới tiệm luôn.', bad: 'Lần này làm đẹp giúp mình nha.' }],
+    'Nam': ['Tuần sau mình đi phỏng vấn xin việc, muốn mặc thật chỉn chu.', { good: 'Mình đậu phỏng vấn rồi đó! Hôm đó ai cũng khen đồ đẹp.', bad: 'Hôm phỏng vấn mình hơi ngại vì chỗ sửa... nhưng vẫn qua vòng một.' }, { good: 'Mình đi làm được một tháng rồi, giờ ghé nhờ tiệm thêm món này.', bad: 'Lần này nhờ tiệm làm thật kỹ giúp mình nhé.' }, 'Sếp hỏi sao mình không mua đồ mới. Mình bảo đồ cũ có chuyện để kể.', 'Tháng lương này mình gửi về cho mẹ. Mẹ gọi lên khóc một trận.', 'Mình đang để dành mở một góc sửa đồ miễn phí cho sinh viên. Tiệm dạy mình nhé?'],
+    'Chị Mai': ['Công ty chị dọn văn phòng, người ta bỏ cả đống đồ còn dùng được.', { good: 'Đồng nghiệp hỏi chị mua ở đâu mà đẹp vậy, chị chỉ cười thôi.', bad: 'Chị vẫn dùng đó, nhưng phải giấu cái chỗ sửa đi một chút.' }, 'Chị mới xin nghỉ việc. Sợ lắm, mà cũng nhẹ người.', 'Chị học làm gốm được hai tuần rồi. Cái bát đầu tiên méo xẹo.', 'Có người đặt chị làm mười cái cốc! Méo cũng có người thích.', 'Cuối tháng chị mở gian hàng nhỏ. Ngày khai trương nhất định phải có tiệm.'],
+    'Anh Hùng': ['Tháng sau có giải marathon, đồ của mình phải theo mình tới đích.', { good: 'Về đích dưới 4 tiếng nhé! Lần trước tiệm làm chắc tay cực.', bad: 'Giữa đường chỗ sửa hơi lỏng, may mà vẫn về đích.' }, { good: 'Cả câu lạc bộ chạy bộ giờ biết tiếng tiệm rồi đó.', bad: 'Lần này làm chắc giúp anh nhé.' }, 'Bác sĩ bắt anh nghỉ chạy một tháng. Anh đi bộ cho đỡ nhớ.', 'Anh dắt mấy đứa nhỏ trong xóm tập chạy. Đứa nào cũng nhanh hơn anh.', 'Thằng Tí mới về nhất phường! Anh hét khản cả giọng.'],
+    'Bà Tư': ['Món này ông nhà tặng bà hồi mới cưới, quý lắm đó.', { good: 'Đứa cháu nội thấy đồ bà đẹp quá, cứ đòi mượn hoài.', bad: 'Bà dùng vẫn được, nhưng hơi tiếc chỗ sửa.' }, { good: 'Bà kể với cả xóm là có tiệm khéo tay lắm.', bad: 'Lần này làm kỹ giùm bà nghe.' }, 'Sạp bà bán thêm chè rồi đó. Rảnh thì ra ăn, bà không lấy tiền.', 'Hôm qua giỗ ông. Bà kể ông nghe chuyện cái tiệm này.', 'Bà lớn tuổi rồi, đang tính truyền sạp cho con Út. Nó nấu chè khéo hơn bà.'],
+    'Linh': ['Đồ của em gái mình đó, bé quý nó lắm.', { good: 'Em mình vui lắm, cứ ôm khoe với cả lớp mẫu giáo!', bad: 'Em mình thấy là lạ nhưng vẫn chịu dùng.' }, { good: 'Giờ em mình đòi đem hết đồ hỏng tới tiệm luôn.', bad: 'Lần này làm đẹp giúp mình nha.' }, 'Mình đang ôn thi. Mẹ bảo ngủ sớm, mà ngủ sao nổi!', 'Mình vẽ tặng tiệm một bức, mà quên ở nhà rồi. Hôm khác nha!', 'Mình quyết rồi, sau này học thiết kế. Đồ mình vẽ sẽ bền thiệt bền.'],
+    'Chú Bảy': ['Chú chạy xe cả ngày, gặp đủ thứ chuyện. Bữa nào rảnh kể cho nghe.', { good: 'Có ông khách khen đồ của chú, chú chở ổng tới tận đầu phố này luôn.', bad: 'Chú xài tạm vậy, chạy xe thì ai để ý.' }, 'Hồi trẻ chú học nghề sửa đồ, mà tay vụng quá nên bỏ.', 'Hôm qua có chị kia sinh con trên xe chú! Mẹ tròn con vuông.', 'Chị đó đặt tên con là Bảy. Chú nghe mà cay cay mắt.', 'Chú tính nghỉ chạy đêm. Để dành thời gian ra tiệm uống trà với tiệm.'],
+    'Minh': ['Mình làm việc ở nhà ba năm rồi, cái gì trong nhà cũng cũ theo.', { good: 'Mình quay phim món đồ hôm trước, được hai ngàn lượt xem đó!', bad: 'Mình có góp ý nhỏ thôi: chỗ sửa hôm trước hơi lộ.' }, 'Mình đang viết phần mềm nhắc người ta sửa đồ thay vì vứt.', 'Phần mềm có người dùng đầu tiên rồi! Là mẹ mình.', 'Có công ty muốn mua phần mềm. Mình từ chối, chắc là mình khùng.', 'Mình ghim tiệm lên đầu bản đồ trong phần mềm luôn. Khỏi cảm ơn.'],
+    'Cô Hạnh': ['Lớp cô năm nay quậy lắm, mà đứa nào cũng thương.', { good: 'Cô mang món đồ tới lớp làm bài giảng: “Vì sao nên giữ đồ cũ”.', bad: 'Học trò hỏi sao đồ cô có vết, cô bảo vết đó để nhớ.' }, 'Ba cô ngày xưa cũng khéo tay lắm. Hồi nhỏ cô hay ngồi ngủ gật cạnh bàn thợ.', 'Cô bắt cả lớp mỗi em tự vá một món. Có em vá luôn cả tay áo vào quần.', 'Học trò cũ về thăm, giờ nó làm thợ mộc. Cô mừng quá.', 'Năm sau cô về hưu. Chắc cô sẽ ra tiệm ngồi chơi suốt.'],
+    'Anh Quân': ['Cưới xin gì mà lắm việc, đôi giày là thứ duy nhất anh tự chọn được.', { good: 'Hôm cưới ai cũng khen đôi giày, vợ anh ghen với nó luôn.', bad: 'Hôm cưới anh đứng hơi khuất cho khỏi lộ chỗ xước.' }, 'Vợ anh có bầu rồi! Anh đang tập pha sữa.', 'Con gái anh nắm được ngón tay anh rồi đó.'],
+    'Thầy Phúc': ['Thầy dạy Văn, mà mê nhất là mùi xi đánh giày.', { good: 'Học trò thầy bảo giày thầy soi gương được.', bad: 'Đi dạy bụi bặm, giày xước chút cũng thường.' }, 'Thầy đang viết tập thơ về những món đồ cũ. Tiệm có một bài.', 'Tập thơ in được ba trăm cuốn. Bán được bốn, mà thầy vui.'],
   };
+  // small talk once the story is told
+  const CHAT = ['Đi ngang thấy tiệm sáng đèn là mình thấy yên tâm.', 'Hôm nay phố đông ghê, mình len mãi mới tới.', 'Mình mới khoe tiệm với hàng xóm xong.', 'Có mùi gỗ với mùi trà, mình thích cái mùi này.', 'Mình tính ghé chơi thôi, mà lại lòi ra món cần sửa.', 'Bữa nay trời đẹp, tiệm nhớ ra ngoài một chút nha.'];
   G.REQ = REQ; G.STORY = STORY; G.ARC = ARC;
   const PITCH = { 'Nam': 1.1, 'Chị Mai': 1.35, 'Anh Hùng': 0.85, 'Bà Tư': 1.2, 'Linh': 1.5, 'Chú Bảy': 0.75, 'Minh': 1.0, 'Cô Hạnh': 1.3 };
   G.PITCH = PITCH;
@@ -579,9 +605,10 @@
   function greeting(o) {
     const m = memOf(o.customer.name), arc = ARC[o.customer.name];
     if (!m.visits) { if (arc) G.journal.told(o.customer.name, arc[0]); return 'Chào tiệm! ' + (arc ? arc[0] : 'Lần đầu mình ghé đây.'); }
-    const good = m.lastQ >= 75 && m.lastMet, a = arc && arc[Math.min(m.visits, arc.length - 1)];
-    if (a && typeof a === 'object') G.journal.told(o.customer.name, good ? a.good : a.bad);
-    return (good ? `Lại là mình nè! ${m.lastItem} lần trước tiệm sửa đẹp lắm.` : `Mình quay lại nè... ${m.lastItem} lần trước chưa ưng lắm.`) + (a && typeof a === 'object' ? ' ' + (good ? a.good : a.bad) : '');
+    const good = m.lastQ >= 75 && m.lastMet, a = arc && arc[m.visits], say = a ? (typeof a === 'object' ? (good ? a.good : a.bad) : a) : inTurn(CHAT, m.visits, 0, o.customer.name.length), item = m.lastItem.toLowerCase();
+    if (a) G.journal.told(o.customer.name, say);
+    const hi = good ? [`Lại là mình nè! ${m.lastItem} lần trước tiệm sửa đẹp lắm.`, 'Chào tiệm, mình lại tới đây!', `Từ hôm sửa ${item}, mình ghiền chỗ này rồi.`] : [`Mình quay lại nè... ${m.lastItem} lần trước chưa ưng lắm.`];
+    return hi[m.visits % hi.length] + ' ' + say;
   }
 
   // ---------- counter dialogue ----------
@@ -679,10 +706,10 @@
     }
   };
   function openOrder(sp) {
-    const o = sp.order, c = o.customer;
+    const o = sp.order, c = o.customer, plain = !o.sau && !o.reporter;
     if (o.returnKind) return openReturn(sp);
     o.before = o.before || G.snapshot(o.inst);
-    const text = o.asked ? o.wishes.map(w => w.clarify || w.text).join(' ') + ' Vậy được không?' : `${greeting(o)} ${o.text} ${o.wishes.map(w => w.text).join(' ')}`;
+    const text = o.asked ? o.wishes.map(w => w.clarify || w.text).join(' ') + ' Vậy được không?' : `${plain ? greeting(o) + ' ' : ''}${o.text} ${o.wishes.map(w => w.text).join(' ')}`;
     const opts = [{ id: 'oYes', label: 'Được, cứ để tiệm lo!', cls: 'primary', fn: () => accept(sp) }];
     if (!o.asked && o.wishes.some(w => w.clarify)) opts.push({ id: 'oAsk', label: 'Ý bạn là sao?', fn: () => { o.asked = true; o.wishes.forEach(w => G.journal.learnWish(WISH_BY_ID[w.id])); G.log('ask', { order: o.id }); openOrder(sp); } });
     opts.push({ id: 'oNo', label: 'Xin lỗi, tiệm không nhận', fn: () => decline(sp) });
@@ -746,18 +773,22 @@
     const ex = G.career.extra(o); if (ex.fails) mult *= Math.max(0.2, 1 - 0.2 * ex.fails); notes.push(...ex.notes);
     if (o.req === 'vip' && q >= 85) notes.push('Khách VIP rất ưng: trả gấp rưỡi');
     if (G.career.level()) notes.push(`Danh hiệu ${G.career.title()}: +${5 * G.career.level()}% tiền công`);
+    const ev = G.events.pay(o); mult *= ev.mult; if (ev.note) notes.push(ev.note);
     if (o.returnKind === 'redo') { mult *= 0.8; notes.push('Sửa lại theo hẹn: 80% tiền công'); }
     let pay = Math.round((o.base * (0.2 + 0.8 * (q / 100)) * mult * G.career.payMult(o)) / 1000) * 1000;
-    let tip = q >= 85 && !fails.length && !ex.fails && !o.returnKind ? Math.round((o.base * 0.15 * (G.has('coffee') ? 2 : 1)) / 1000) * 1000 : 0;
+    let tip = q >= 85 && !fails.length && !ex.fails && !o.returnKind ? Math.round((o.base * 0.15 * (G.has('coffee') ? 2 : 1) * ev.tip) / 1000) * 1000 : 0;
+    if (ev.gift && q >= 75 && !fails.length && !ex.fails) { tip += ev.gift; notes.push('Lì xì đầu năm: ' + G.money(ev.gift)); }
     if (o.returnKind === 'complaint' || o.returnKind === 'conseq') { pay = 0; notes.push('Khách đã thanh toán hôm trước'); }
     let rep = fails.length ? -0.1 * fails.length + (q >= 85 ? 0.1 : 0) : q >= 85 ? 0.25 : q >= 65 ? 0.08 : q >= 45 ? -0.05 : -0.2;
     if (o.returnKind) rep = !fails.length && q >= 75 ? (o.returnKind === 'complaint' ? 0.1 : 0.15) : -0.15;
     rep -= 0.1 * ex.fails;
     const nf = fails.length + ex.fails, mood = !nf && q >= 85 ? 'happy' : nf >= 2 || q < 50 ? 'angry' : nf || q < 70 ? 'sad' : 'neutral';
-    const HAPPY = ['Trời ơi, đúng y như mình tưởng tượng luôn! Gửi thêm tiền bồi dưỡng nhé.', 'Đỉnh thật sự! Mình sẽ giới thiệu bạn bè tới tiệm.', 'Ôi, như mới mua về vậy! Cảm ơn tiệm nhiều lắm.'];
+    const HAPPY = ['Ủa, đây là đồ của mình thiệt hả? Đẹp quá trời!', 'Mình phải chụp gửi cả nhà coi mới được.', 'Từ nay hư gì mình cũng đem ra đây.', 'Khéo dữ vậy trời! Mình nhìn mãi không ra chỗ hư.', 'Trời ơi, đúng y như mình tưởng tượng luôn! Gửi thêm tiền bồi dưỡng nhé.', 'Đỉnh thật sự! Mình sẽ giới thiệu bạn bè tới tiệm.', 'Ôi, như mới mua về vậy! Cảm ơn tiệm nhiều lắm.'];
     let text = fails.length ? fails.map(f => WISH_BY_ID[f.w.id].fail).join(' ') + (q >= 75 ? ' Nhưng phải công nhận tay nghề tốt.' : '') : mood === 'happy' ? G.pick(HAPPY) : q >= 65 ? 'Ừm, sửa ổn đó, cảm ơn nha.' : 'Hơi tiếc... chưa được như mình mong đợi.';
     if (ex.texts.length) text = ex.texts.join(' ') + ' ' + (nf === ex.fails && !fails.length && q >= 75 ? 'Còn lại thì tay nghề tốt đó.' : text);
-    if (!nf && q >= 75) text += ' ' + o.story;
+    const nice = !nf && q >= 75, kv = nice ? G.discover.pickup(o) : null; // something found inside comes up when the item is handed over
+    if (nice && !(kv && !o.sau)) text += ' ' + o.story;
+    if (kv) { text += ' ' + kv.text; rep += kv.rep; notes.push(kv.note); }
     if (o.returnKind && !fails.length && q >= 75) text = 'Lần này thì ưng rồi! Cảm ơn tiệm đã chịu trách nhiệm tới nơi tới chốn.';
     sp.look.mood = mood;
     const chips = `<div class="paygrid sm"><div><small>Tay nghề</small><b>${G.grade(q)}</b></div><div><small>Đúng ý</small><b class="${fails.length ? 'down' : 'up'}">${res.length ? (res.length - fails.length) + "/" + res.length : "—"}</b></div><div><small>Tiền công</small><b>${G.money(pay)}</b></div><div><small>Tiền boa</small><b>${tip ? G.money(tip) : '—'}</b></div></div>${notes.length ? `<p class="reqnote">${notes.join(' · ')}</p>` : ''}`;
@@ -855,7 +886,7 @@
       const ds = G.dayState, act = ds.orders.filter(o => ['accepted', 'ready'].includes(o.status));
       const timer = o => { if (o.courier && ds.sprites.some(sp => sp.order === o && sp.state === 'parcel')) return `<span class="rush ${o.dueDay === G.state.day ? 'hot' : ''}">Hạn ${dueText(o)}</span>`; if (o.req !== 'rush' || o.status !== 'accepted') return ''; const left = Math.max(0, Math.round(o.deadline - ds.elapsed)); return `<span class="rush ${left < 60 ? 'hot' : ''}">⏱ ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}</span>`; };
       const low = G.supply.low().length;
-      const today = G.ui.add(`<div class="panel today"><small>VIỆC HÔM NAY · ${G.career ? G.career.fmtClock(ds.clock) + ' · đóng cửa 18:00' : 'tiền thuê ' + G.money(G.rent(G.state.day))}</small>${act.length ? act.map(o => `<div class="trow"><span class="dot ${o.status}"></span>${o.courier ? "📦 " : ""}${o.inst.name}${o.req ? `<span class="rtag">${REQS[o.req].name}</span>` : ''}${timer(o)}<em>${o.status === 'ready' ? 'xong · ' + G.grade(o.quality) : o.inst.zones.filter(z => z.done).length + '/' + o.inst.zones.length}</em></div>`).join('') : '<div class="trow muted">Chưa có đơn</div>'}<div class="trow muted">Đang nhận ${act.length}/${MAX_JOBS} · Khách còn lại: ${ds.orders.length - ds.next}</div><div class="tbtns"><button id="dayStock">Kho vật tư${low ? ` <i class="cnt">${low}</i>` : ''}</button><button id="dayOrders">Đơn sửa</button></div></div>`);
+      const today = G.ui.add(`<div class="panel today"><small>VIỆC HÔM NAY · ${G.career ? G.career.fmtClock(ds.clock) + ' · đóng cửa 18:00' : 'tiền thuê ' + G.money(G.rent(G.state.day))}</small>${act.length ? act.map(o => `<div class="trow"><span class="dot ${o.status}"></span>${o.courier ? "📦 " : ""}${o.inst.name}${o.req ? `<span class="rtag">${REQS[o.req].name}</span>` : ''}${timer(o)}<em>${o.status === 'ready' ? 'xong · ' + G.grade(o.quality) : o.inst.zones.filter(z => z.done).length + '/' + o.inst.zones.length}</em></div>`).join('') : '<div class="trow muted">Chưa có đơn</div>'}<div class="trow muted">Đang nhận ${act.filter(o => !o.own).length}/${MAX_JOBS} · Khách còn lại: ${ds.orders.length - ds.next}</div><div class="tbtns"><button id="dayStock">Kho vật tư${low ? ` <i class="cnt">${low}</i>` : ''}</button><button id="dayOrders">Đơn sửa</button></div></div>`);
       today.querySelector('#dayStock').onclick = () => G.supply.openStorage();
       today.querySelector('#dayOrders').onclick = openBoard;
       onlineButton(today, ds);
@@ -942,6 +973,9 @@
       else if (h.kind === 'journal') G.journal.open(0);
       else if (h.kind === 'laptop') G.supply.openLaptop();
       else if (h.kind === 'wall') G.career.openWall();
+      else if (h.kind === 'clock') G.discover.clock();
+      else if (h.kind === 'drawer') G.discover.drawer();
+      else if (h.kind === 'show') G.events.openShelf();
     },
     draw(c) {
       const ds = G.dayState, rb = bakes.room;

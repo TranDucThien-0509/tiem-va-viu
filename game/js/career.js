@@ -11,6 +11,8 @@
     { name: 'Thợ chính', xp: 170, perk: 'Tiền công +10%. Kệ trưng bày giày trên cửa. Khách khó tính tới nhiều hơn.' },
     { name: 'Thợ cả', xp: 340, perk: 'Tiền công +15%. Mở khóa giày da lộn Chelsea, kèm bộ đồ nghề da lộn.' },
     { name: 'Nghệ nhân', xp: 600, perk: 'Tiền công +20%. Biển hiệu đồng. Khách VIP trả gấp rưỡi.' },
+    { name: 'Bậc thầy', xp: 1300, perk: 'Tiền công +25%. Thợ trẻ trong phố bắt đầu tới xin học nghề.' },
+    { name: 'Huyền thoại phố nhỏ', xp: 2300, perk: 'Tiền công +30%. Ai trong phố cũng biết tên tiệm.' },
   ];
   C.TITLES = TITLES;
   C.level = (s = G.state) => { let l = 0; TITLES.forEach((t, i) => { if ((s.xp || 0) >= t.xp) l = i; }); return l; };
@@ -47,7 +49,7 @@
   };
 
   // ---------- 11. thank-you wall ----------
-  const CARD_TEXT = ['Cảm ơn tiệm đã cứu món đồ của mình!', 'Như mới mua về vậy, cảm ơn nhiều lắm!', 'Tay nghề đỉnh thật sự, sẽ quay lại!', 'Đồ cũ mà nhìn như mới, quá đã!', 'Cảm ơn vì đã làm đúng ý mình!'];
+  const CARD_TEXT = ['Hôm nay về nhà ai cũng hỏi mình sửa ở đâu.', 'Mình cứ tưởng phải bỏ nó rồi. May mà có tiệm.', 'Đồ thì cũ, mà niềm vui thì mới tinh.', 'Mẹ mình rưng rưng luôn đó, cảm ơn tiệm!', 'Lần sau mình dẫn cả nhà tới.', 'Tiệm nhỏ mà tay nghề không nhỏ.', 'Mình đặt nó ngay chỗ đẹp nhất trong nhà.', 'Cảm ơn vì đã không khuyên mình mua cái mới.', 'Cảm ơn tiệm đã cứu món đồ của mình!', 'Như mới mua về vậy, cảm ơn nhiều lắm!', 'Tay nghề đỉnh thật sự, sẽ quay lại!', 'Đồ cũ mà nhìn như mới, quá đã!', 'Cảm ơn vì đã làm đúng ý mình!'];
   const CARD_COL = ['#fff3c4', '#ffd9d0', '#d8ecff', '#dff3d8', '#f1e0ff'];
   function addCard(o) {
     const s = G.state; s.cards = s.cards || [];

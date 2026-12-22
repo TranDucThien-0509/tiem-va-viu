@@ -584,8 +584,10 @@
   };
   D.addToDay = (s, types, r) => {
     if (s.day < 3 && !s.demo) return;
-    const first = D.unlock(s);
+    if (D.unlock(s)) s.dressDay = s.day;
+    const first = s.dressDay === s.day; // still true when the day is loaded again
     if (s.demo) { const rest = types.filter(t => !(G.ITEMS[t] && G.ITEMS[t].dress)).slice(0, 1); types.splice(0, types.length, 'oxford', 'derby', ...rest); return; }
+    if (!first && r() < 0.55) return; // leather shoes are a treat, not a daily chore
     const pick = first || s.demo ? 'oxford' : G.pick(['oxford', 'derby'], r);
     if (types.length >= 3) types[types.length - 1] = pick; else types.push(pick);
     if (s.demo && !types.includes('derby')) types.splice(1, 0, 'derby');
@@ -612,8 +614,6 @@
       oxford: ['Trong giày có tấm thiệp cưới viết dở: “Gửi em, ngày chúng ta…”.', 'Dưới lót giày có ghi: “Quà tốt nghiệp của bố”.'],
       derby: ['Lót giày có dòng chữ: “Tặng thầy - lớp 12A khóa 2015”.', 'Trong giày có một viên phấn trắng đã mòn.'],
     });
-    G.ARC['Anh Quân'] = ['Tháng sau mình cưới, muốn đôi giày này thật chỉn chu.', { good: 'Đám cưới ai cũng khen giày bóng như gương! Vợ mình còn hỏi đánh ở đâu.', bad: 'Hôm cưới giày hơi xỉn, chụp ảnh thấy rõ luôn...' }];
-    G.ARC['Thầy Phúc'] = ['Đôi này thầy đi dạy mỗi ngày, đi bộ cũng nhiều.', { good: 'Học trò khen giày thầy mới, thầy vui lắm.', bad: 'Đi được ít hôm da lại khô cứng...' }];
     G.PITCH['Anh Quân'] = 0.95; G.PITCH['Thầy Phúc'] = 0.8;
     G.addWish('shine', { id: 'mirror', text: 'Mũi giày phải bóng như gương, soi được mặt luôn nhé.', clarify: 'Đánh đủ 6 lớp sáp ở mũi giày, xoay chậm và nhỏ nước giữa các lớp.', fail: 'Mũi giày chưa bóng như gương mình mong...', check: z => z.layersToe >= 6 });
     G.addWish('shine', { id: 'matte', text: 'Đừng đánh bóng loáng quá, mình thích kiểu mờ tự nhiên.', clarify: 'Chỉ đánh 1-2 lớp sáp rồi dừng, đừng đánh gương.', fail: 'Bóng loáng quá, không đúng kiểu mình thích...', check: z => z.layersToe <= 2 });

@@ -400,7 +400,7 @@ button.wide { width: 100%; margin-top: 12px; }
 .pgbar span { display: flex; } .pgbar i { padding: 6px 4px; cursor: pointer; } .pgbar i::before { content: ''; display: block; width: 9px; height: 9px; border-radius: 9px; background: rgba(59,42,30,.25); transition: width .15s; } .pgbar i.on::before { width: 22px; background: var(--accent); }
 .clines .pgbar { bottom: 0; gap: 6px; } .clines .pgbar button { width: 34px; height: 28px; }
 /* ---------- laptop desktop + online shop ---------- */
-.desk { height: 100%; display: flex; gap: 40px; align-items: center; justify-content: center; background: radial-gradient(circle at 30% 20%, #cfe8f2, #7fb3c9); margin: -18px -28px; }
+.desk { height: 540px; display: flex; gap: 40px; align-items: center; justify-content: center; background: radial-gradient(circle at 30% 20%, #cfe8f2, #7fb3c9); margin: -18px -28px; }
 .dapp { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 190px; padding: 22px 10px; background: rgba(255,255,255,.85); border-radius: 18px; box-shadow: 0 10px 24px rgba(0,0,0,.18); }
 .dapp:hover { transform: translateY(-3px); background: #fff; }
 .dapp .dic { font-size: 42px; } .dapp b { font-size: 17px; } .dapp small { font-weight: 500; color: #5a6670; }
@@ -478,3 +478,36 @@ button.wide { width: 100%; margin-top: 12px; }
 .tool.sq.locked { opacity: .55; cursor: pointer; }
 .tray:has(.ttool:nth-child(9)) { gap: 6px; } .tray:has(.ttool:nth-child(9)) .ttool { width: 82px; }
 .goal { display: flex; align-items: center; gap: 10px; background: var(--paper2); border-radius: 12px; padding: 8px 14px; margin: 8px 0; font-size: 13px; } .goal > i { flex: 1; height: 9px; border-radius: 9px; background: rgba(0,0,0,.12); overflow: hidden; } .goal > i > i { display: block; height: 100%; border-radius: 9px; background: linear-gradient(90deg, #e8b93c, #d9932f); }
+
+/* radio tuning panel */
+.rtune { display: flex; align-items: center; gap: 14px; }
+.rtune canvas { border-radius: 10px; border: 2px solid #4d3a28; }
+.rtune p { width: 330px; margin: 0; font-size: 13.5px; line-height: 1.4; min-height: 58px; }
+.rtune p b { display: block; color: #b4651e; }
+
+/* finds, news, flea market, journal page "Khám phá" */
+.card.find { width: 520px; }
+.findcard, .news { text-align: center; }
+.findcard > small { font-weight: 800; letter-spacing: 1.6px; color: #b4651e; font-size: 12px; }
+.findcard .fpic { height: 176px; margin: 8px 0 4px; display: grid; place-items: center; background: radial-gradient(circle, #fff3cf 0, rgba(255,243,207,0) 68%); }
+.findcard h2, .news h2 { margin: 4px 0 6px; }
+.findcard p, .news p { font-size: 15px; line-height: 1.55; margin: 4px 12px; }
+.row.center { justify-content: center; }
+.nhead { display: flex; justify-content: space-between; border-bottom: 3px double #6b5a48; padding-bottom: 6px; margin-bottom: 10px; letter-spacing: 1px; }
+.npic canvas { width: 440px; height: 150px; border-radius: 12px; }
+.fleam h2 em { font-style: normal; font-size: 13px; background: #c9473a; color: #fff; padding: 4px 10px; border-radius: 20px; vertical-align: middle; }
+.lots { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-top: 10px; }
+.lots.mine { grid-template-columns: repeat(4, 1fr); }
+.lots article { background: #fff; border-radius: 12px; padding: 8px; display: flex; flex-direction: column; gap: 4px; box-shadow: 0 3px 10px rgba(0,0,0,.14); font-size: 13.5px; }
+.lots img { width: 100%; border-radius: 8px; display: block; }
+.lots small { color: #6b5a48; line-height: 1.35; min-height: 34px; flex: 1; }
+.lots .sold { opacity: .55; }
+.desk.four { gap: 22px; } .desk.four .dapp { width: 172px; }
+.jtab.t4 { background: #3f6fa8; }
+.jfinds { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.jfind { background: #fff; border-radius: 8px; padding: 6px; text-align: center; box-shadow: 0 2px 6px rgba(0,0,0,.14); font-size: 12.5px; }
+.jfind i { display: grid; place-items: center; height: 72px; font-style: normal; } .jfind b, .jfind small { display: block; } .jfind small { color: var(--muted); font-size: 11px; }
+.jfind.unk { background: rgba(255,255,255,.4); box-shadow: none; border: 1.5px dashed rgba(120,90,60,.4); color: var(--muted); } .jfind.unk i { font-size: 28px; font-weight: 800; opacity: .5; }
+.jst2 { display: flex; gap: 12px; align-items: center; background: #fff; border-radius: 8px; padding: 4px 12px 4px 4px; margin-bottom: 6px; } .jst2 p { margin: 2px 0 0; font-size: 13px; line-height: 1.4; }
+.jhint2 { font-style: italic; color: #8a5a2a; margin: 6px 4px; font-size: 14px; }
+.jsnds { display: flex; flex-wrap: wrap; gap: 8px; } .jsnd { font-size: 13px; padding: 7px 14px; border-radius: 18px; background: #fff; } .jsnd.unk { background: rgba(255,255,255,.4); color: var(--muted); border: 1.5px dashed rgba(120,90,60,.4); }

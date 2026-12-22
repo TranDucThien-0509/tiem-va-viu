@@ -69,7 +69,7 @@ scenario('Laptop, open from the start, prices, shipping and receipts', async p =
     check(ds.clock >= 8 && !document.querySelector('#openNow'), 'no preparation hour');
     G.supply.openLaptop();
     const icons = [...document.querySelectorAll('.dic')];
-    check(icons.length === 3 && new Set(icons.map(i => i.offsetWidth + ':' + i.offsetHeight)).size === 1, 'icons');
+    check(icons.length === 4 && new Set(icons.map(i => i.offsetWidth + ':' + i.offsetHeight)).size === 1, 'icons');
     const frame = document.querySelector('.lap');
     tap('#aMart');
     const tabs = document.querySelectorAll('[data-tab]');
@@ -318,7 +318,7 @@ scenario('Rework survives reload and customer returns only for pickup', async p 
   await p.reload();
   await p.click('#mCont');
   await p.waitForFunction(() => G.scene === G.Shop && !G.fade.dir);
-  await p.evaluate(() => quiet());
+  await p.evaluate(() => { const e = document.querySelector('#evOk'); if (e) e.click(); quiet(); });
   await p.click('#dayOrders');
   await p.click('[data-go]');
   await p.waitForFunction(() => G.scene === G.Bench && !G.fade.dir);
@@ -400,7 +400,7 @@ scenario('Rework of a painted item keeps drawing after a reload (used to freeze 
   await p.reload();
   await p.click('#mCont');
   await p.waitForFunction(() => G.scene === G.Shop && !G.fade.dir);
-  await p.evaluate(() => quiet());
+  await p.evaluate(() => { const e = document.querySelector('#evOk'); if (e) e.click(); quiet(); });
   await p.click('#dayOrders');
   await p.click('[data-go]');
   await p.waitForFunction(() => G.scene === G.Bench && !G.fade.dir && !G.Bench.camTo);
@@ -417,13 +417,13 @@ scenario('Rework of a painted item keeps drawing after a reload (used to freeze 
 scenario('Every fabric has a thread that can hide the seam, and gentle washing is always possible', async p => {
   await p.evaluate(() => {
     for (let seed = 1; seed < 160; seed++) {
-      for (const type of ['jacket', 'bag', 'teddy']) {
-        const z = G.makeItem(type, { rng: G.rng(seed) }).zones.find(z => z.type === 'tear');
-        check(Object.values(G.THREADS).some(t => G.deltaE(t.hex, z.fabricHex) < 20), type + ' ' + z.fabricHex);
+      for (const type of ['jacket', 'bag', 'teddy']) for (const kind of Object.keys(G.ITEMS[type].kinds)) {
+        const z = G.makeItem(type, { rng: G.rng(seed), kind, plain: true }).zones.find(z => z.type === 'tear');
+        if (z) check(Object.values(G.THREADS).some(t => G.deltaE(t.hex, z.fabricHex) < 20), kind + ' ' + z.fabricHex);
       }
-      const type = ['jacket', 'bag', 'teddy'][seed % 3], inst = G.makeItem(type, { rng: G.rng(seed) }), st = inst.zones.find(z => z.type === 'stain');
+      const type = ['jacket', 'bag', 'teddy'][seed % 3], inst = G.makeItem(type, { rng: G.rng(seed), plain: true }), st = inst.zones.find(z => z.type === 'stain');
       const o = { type, inst, base: 1000, wishes: [{ id: 'gentle', zoneId: 'stain' }] };
-      if (!['mud', 'coffee'].includes(st.stainType)) continue;
+      if (!st || !['mud', 'coffee'].includes(st.stainType)) continue;
       G.parts.enrich(o, G.rng(seed * 7), { day: 9 });
       check(!(st.layers || []).some(l => ['oil', 'ink'].includes(l.stainType)), 'harsh stain under a gentle wash');
       check(inst.zones.filter(z => z.type !== 'beyond').length <= 4, 'too many jobs');
@@ -570,5 +570,121 @@ scenario('The printer size is set with minus and plus buttons', async p => {
     const [minus, plus] = b.querySelectorAll('button');
     plus.click(); plus.click(); plus.click(); check(+b.querySelector('#tt').value === 3 && n === 2, 'upper limit');
     minus.click(); check(+b.querySelector('#tt').value === 2.5, 'minus');
+  });
+});
+
+scenario('New things to repair: every one can be made, drawn, redone and finished by hand', async p => {
+  await p.evaluate(() => {
+    const b = G.Bench, at = (x, y) => world({x, y}), go = (x, y, u, v) => { b.ptrDown = true; b.down2(at(x, y)); for (let i = 1; i <= 12; i++) b.task.move(at(x + (u - x) * i / 12, y + (v - y) * i / 12)); b.ptrDown = false; b.task.up(at(u, v)); };
+    b.down2 = w => b.task.down(w);
+    for (const type of ['radio', 'vase', 'musicbox']) {
+      for (let i = 1; i < 25; i++) { const it = G.makeItem(type, {rng: G.rng(i), plain: true}); check(it.zones.length === 3, type + ' three steps'); G.snapshot(it); JSON.stringify(it); }
+      check(G.REQ[type].length >= 3 && G.STORY[type].length >= 3, 'words ' + type);
+    }
+    // radio: a wrong colour is refused, four right ones can be soldered
+    let z = work('wires', 'radio'); const J = i => 224 + i * 46, wrong = z.right.findIndex(q => q !== 0);
+    go(166, J(0), 334, J(wrong)); check(z.link[0] === -1 && z.wrong === 1, 'wrong colour');
+    for (let i = 0; i < 4; i++) go(166, J(i), 334, J(z.right.indexOf(i)));
+    check(z.link.every(s => s >= 0), 'all joined');
+    for (let i = 0; i < 4; i++) { b.ptrDown = true; b.task.down(at(334, J(z.link[i]))); for (let k = 0; k < 16; k++) b.task.update(.05); b.ptrDown = false; b.task.up(); }
+    for (let k = 0; k < 15 && b.task; k++) b.task.update(.05);
+    check(z.done && z.quality >= 85, 'wires done ' + z.quality);
+    G.resetZone(z); check(!z.done && z.link.every(s => s < 0), 'wires redo');
+    // vase: pieces only stay in their own gap
+    z = work('shards', 'vase');
+    const q = z.pieces[0], o = z.pieces.find(k => k !== q && Math.hypot(k.cx - q.cx, k.cy - q.cy) > 60);
+    go(q.cx + q.dx, q.cy + q.dy, o.cx, o.cy); check(!q.home, 'wrong gap');
+    for (const k of z.pieces) go(k.cx + k.dx, k.cy + k.dy, k.cx, k.cy);
+    for (let k = 0; k < 15 && b.task; k++) b.task.update(.05);
+    check(z.done, 'vase whole');
+    // music box: only the right size fits
+    z = work('gears', 'musicbox');
+    const g = z.gears[0], bad = z.pegs.find(k => k.r !== g.r); go(g.x, g.y, bad.x, bad.y); check(g.peg < 0 && z.miss === 1, 'wrong size');
+    for (const k of z.gears) { const t = z.pegs.find(m => m.r === k.r); go(k.x, k.y, t.x, t.y); }
+    for (let k = 0; k < 30 && b.task; k++) b.task.update(.05);
+    check(z.done, 'gears turn');
+  });
+});
+
+scenario('The story of the first owner can be followed to its end and survives saving', async p => {
+  await p.evaluate(() => {
+    const D = G.discover, ok = () => { tap('#kvOk'); }, find = n => { const b = G.Bench; for (let i = 0; i < 40; i++) b.update(.05); const s = D.onBench(); check(s, 'something fell out ' + n); const q = b.toScreen(b.inst.ox + s.x, b.inst.oy + s.y); b.down(q.x, q.y); check(D.chapter() === n, 'chapter ' + n); ok(); };
+    const day = d => { G.state = JSON.parse(JSON.stringify(G.state)); G.state.day = d; G.state.newsDay = d; G.startDay(); G.setScene(G.Shop); G.ui.closeModal(); quiet(); };
+    const drop = () => { const o = G.dayState.orders.find(q => !q.sau && !q.returnKind); o.status = 'accepted'; G.setScene(G.Bench, {order: o}); G.Bench.camTo = null; const z = o.inst.zones[0]; G.Bench.startTask(z); G.Bench.camTo = null; G.Bench.finishTask(100, ''); };
+    D.drawer(); check(D.chapter() === 0, 'drawer is locked');
+    day(2); drop(); find(1);
+    day(3); drop(); check(!(G.dayState.orders.find(o => o.dropped === 'sau')), 'nothing the day after');
+    day(4); drop(); find(2);
+    G.setScene(G.Shop); G.ui.closeModal(); D.clock(); check(D.chapter() === 3, 'behind the clock'); ok();
+    day(5); check(!G.dayState.orders.some(o => o.sau), 'not yet');
+    day(6); const r = G.dayState.orders.find(o => o.sau === 3); check(r && r.type === 'radio' && r.customer.name === 'Chú Bảy', 'the radio');
+    check(G.dayState.orders.filter(o => o.customer.name === 'Chú Bảy').length === 1, 'only one Chú Bảy');
+    r.inst.zones.find(z => z.type === 'tune').station = 'la';
+    G.career.onPickup(r, 95, 0); G.state.sau = 3.5; G.save();
+    G.state.sau = 4; D.drawer(); check(D.chapter() === 5, 'drawer opens'); ok();
+    day(G.state.day + 2); const h = G.dayState.orders.find(o => o.sau === 5); check(h && h.type === 'musicbox' && h.inst.zones.find(z => z.type === 'wind').song === 'sau', 'the music box');
+    G.journal.open(4); check(document.querySelectorAll('.jst2').length >= 1, 'journal page'); G.ui.closeModal();
+  });
+});
+
+scenario('Flea market: buy one, keep it overnight, put it on the shelf or sell it', async p => {
+  await p.evaluate(() => {
+    const day = d => { G.state = JSON.parse(JSON.stringify(G.state)); G.state.day = d; G.state.newsDay = d; G.startDay(); G.setScene(G.Shop); G.ui.closeModal(); quiet(); };
+    G.state.money = 500000; day(3); G.supply.openLaptop(); tap('#aFlea'); check(document.querySelectorAll('[data-lot]').length === 3, 'three lots');
+    const price = G.events.lots()[0].price; tap('[data-lot="0"]'); check(G.state.money === 500000 - price && G.state.own, 'paid');
+    check(G.dayState.orders.filter(o => o.own).length === 1, 'on the bench');
+    G.supply.openLaptop(); tap('#aFlea'); check([...document.querySelectorAll('[data-lot]')].every(e => e.disabled), 'one at a time'); G.ui.closeModal();
+    day(4); let o = G.dayState.orders.find(q => q.own); check(o, 'still there in the morning');
+    const finish = () => { G.setScene(G.Bench, {order: o}); G.Bench.camTo = null; o.inst.zones.forEach(z => { z.done = true; z.quality = 90; }); G.Bench.complete(); };
+    finish(); tap('#ownShow'); check(!G.state.own && G.state.shelf.length === 1, 'on the shelf');
+    G.setScene(G.Shop); G.fade.dir = 0; G.fade.a = 0; G.events.openShelf(); const m = G.state.money; tap('[data-sell="0"]'); check(G.state.money > m && !G.state.shelf.length, 'sold from the shelf'); G.ui.closeModal();
+    G.supply.openLaptop(); tap('#aFlea'); check(document.querySelectorAll('[data-lot]').length === 5, 'five on market day'); tap('[data-lot="1"]'); o = G.dayState.orders.find(q => q.own && q.status === 'accepted'); const n = G.state.money; finish(); tap('#ownSell'); check(G.state.money > n && !G.state.own, 'sold');
+  });
+});
+
+scenario('Thirty days bring at least a hundred different sets of jobs, and a saved day comes back the same', async p => {
+  await p.evaluate(() => {
+    const seen = new Set(), sig = () => G.dayState.orders.map(o => G.deco.sig(o.inst)).join(); let n = 0;
+    G.state.rep = 4.6;
+    for (let d = 1; d <= 30; d++) {
+      G.state.day = d; G.carry = []; G.startDay(); const a = sig();
+      G.dayState.orders.forEach(o => { n++; seen.add(G.deco.sig(o.inst)); check(o.inst.zones.filter(z => !['beyond', 'part'].includes(z.type)).length <= 4, 'too many jobs: ' + G.deco.sig(o.inst)); });
+      G.state = JSON.parse(JSON.stringify(G.state)); G.startDay(); check(sig() === a, 'day ' + d + ' changed after loading');
+    }
+    check(seen.size >= 100, seen.size + ' different of ' + n);
+  });
+});
+
+scenario('Every kind can carry every decoration and dirt, be drawn before and after, opened and redone', async p => {
+  await p.evaluate(() => {
+    const b = G.Bench;
+    for (const [type, kinds] of Object.entries(G.variants.KINDS)) for (const kind of Object.keys(kinds)) {
+      const tried = new Set();
+      for (let i = 1; i < 26; i++) {
+        const it = G.makeItem(type, { rng: G.rng(i * 31), kind }); check(it.name === kinds[kind].name, 'name of ' + kind); check(it.zones.length >= 2 && it.zones.length <= 4, kind + ' has ' + it.zones.length);
+        if (it.zones.every(z => tried.has(z.type))) continue;
+        G.snapshot(it); JSON.stringify(it);
+        const o = { ...G.dayState.orders[0], type, inst: it, status: 'accepted', wishes: [] }; G.setScene(b, { order: o }); b.camTo = null;
+        for (const z of it.zones) { if (tried.has(z.type)) continue; tried.add(z.type); check(G.TASKS[z.task] && G.TASK_NAME[z.type] !== undefined || G.TASK_NAME[z.task], 'no job ' + z.type); b.startTask(z); b.camTo = null; b.update(.05); b.draw(G.ctx); const a = document.querySelector('#bAbort'); if (a) a.click(); b.task = null; }
+        it.zones.forEach(z => { z.done = true; z.quality = 90; }); G.snapshot(it); it.zones.forEach(z => G.resetZone(z)); G.snapshot(it);
+      }
+    }
+  });
+});
+
+scenario('Special days, new customers\' chapters and words that do not repeat', async p => {
+  await p.evaluate(() => {
+    const seen = new Set(), c = document.createElement('canvas').getContext('2d');
+    for (let d = 1; d <= 26; d++) {
+      G.state.day = d; G.state.newsDay = 0; G.startDay(); const e = G.events.id(); if (e) seen.add(e);
+      G.events.outside(c, 0, 0, 210, 230); G.events.drawRoom(c); G.events.drawFx(c);
+      G.ui.closeModal(); G.events.morning(); const card = document.querySelector('#evOk'); check(!!card === !!(e || Object.values(G.NEW_ITEMS).includes(d)), 'card on day ' + d); if (card) tap('#evOk');
+      const names = G.dayState.orders.filter(o => !o.own && !o.overnight && !o.returnKind).map(o => o.customer.name); check(new Set(names).size === names.length, 'same person twice on day ' + d + ': ' + names);
+      const words = G.dayState.orders.map(o => o.text); check(new Set(words).size === words.length, 'same words on day ' + d);
+    }
+    check(seen.size === 7, 'all special days ' + [...seen]);
+    G.state.day = 2; check(G.events.pay({type: 'sneaker'}).mult === 1.2 && G.events.pay({type: 'bag'}).mult === 1, 'rain pays for shoes');
+    for (const [n, a] of Object.entries(G.ARC)) check(a.length >= 4, n);
+    for (const t of Object.keys(G.REQ)) if (['jacket', 'sneaker', 'bag', 'teddy'].includes(t)) check(G.REQ[t].length >= 6 && G.STORY[t].length >= 7, t);
   });
 });

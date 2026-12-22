@@ -97,12 +97,13 @@
   }
   J.open = (tab = 0) => {
     J.unread = false; G.hud.render();
-    const tabs = ['Khách hàng', 'Công thức màu', 'Kiến thức', 'Câu chuyện'];
-    const body = [pageCustomers, pageColors, pageKnow, pageStories][tab]();
+    const tabs = ['Khách hàng', 'Công thức màu', 'Kiến thức', 'Câu chuyện', 'Khám phá'];
+    const body = [pageCustomers, pageColors, pageKnow, pageStories, G.discover.page][tab]();
     const m = G.ui.modal(`<div class="jbook"><div class="jpage"><div class="jhead"><h2>Nhật ký thợ <small>· ${tabs[tab]}</small></h2><button id="jClose">Đóng</button></div><div class="jbody">${body}</div></div>
       <div class="jtabs">${tabs.map((t, i) => `<button class="jtab t${i} ${i === tab ? 'active' : ''}" data-t="${i}">${t}</button>`).join('')}</div></div>`, 'journal');
     m.querySelectorAll('[data-t]').forEach(b => (b.onclick = () => J.open(+b.dataset.t)));
     m.querySelector('#jClose').onclick = () => G.ui.closeModal();
+    if (tab === 4) G.discover.mount(m);
     G.ui.paged(m.querySelector('.jbody'));
     m.querySelectorAll('.jpor[data-i]').forEach(el => el.appendChild(G.art.portrait(G.CUSTOMERS[+el.dataset.i].look)));
   };

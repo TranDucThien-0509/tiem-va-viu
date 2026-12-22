@@ -349,8 +349,8 @@
     const chance = sev === 'heavy' ? 1 : sev === 'mid' ? 0.55 : 0.25;
     const dress = type === 'oxford' || type === 'derby';
     if (day >= 2 || s.demo) {
-      if (type === 'sneaker' && r() < chance) swapIn(it, 'laces', zPart('aglet', 'Dây giày mất đầu bọc', 580, 304, { x: 534, y: 306 }, { w: 4, l: 14, color: G.pick(['black', 'white'], r) }, { x: 584, y: 292 }));
-      if (type === 'bag' && r() < chance) swapIn(it, 'clasp', zPart('knob', 'Mất núm khóa cài', 380, 312, { x: 380, y: 312 }, { w: 14, l: 6, color: 'gold' }, { x: 380, y: 296 }));
+      if (type === 'sneaker' && it.zones.some(z => z.id === 'laces') && r() < chance) swapIn(it, 'laces', zPart('aglet', 'Dây giày mất đầu bọc', 580, 304, { x: 534, y: 306 }, { w: 4, l: 14, color: G.pick(['black', 'white'], r) }, { x: 584, y: 292 }));
+      if (type === 'bag' && it.zones.some(z => z.id === 'clasp') && r() < chance) swapIn(it, 'clasp', zPart('knob', 'Mất núm khóa cài', 380, 312, { x: 380, y: 312 }, { w: 14, l: 6, color: 'gold' }, { x: 380, y: 296 }));
       // shoes get at most ONE extra service, so a single pair never piles up too many jobs
       if (dress || type === 'chelsea') {
         if (s.demo || r() < chance) it.zones.push(zHeel());

@@ -65,6 +65,7 @@
     return z;
   }
   G.zStain = (...a) => zStain(...a);
+  G.zFade = (...a) => zFade(...a);
   function zTear(label, pts, width, fabricHex) {
     return { id: 'tear', type: 'tear', task: 'sew', label, pts, width, open: 1, stitches: [], threadHex: null, fabricHex, bbox: bboxOf(pts, 40), done: false, quality: 0 };
   }
@@ -158,7 +159,7 @@
     }
     // placket buttons (index 2 is the damage zone)
     const r = (it.buttonD * MM) / 2;
-    [118, 188, 258, 328, 398].forEach((y, i) => { if (i !== 2) A.button(c, 380, y, r, 4, it.buttonHex); });
+    [118, 188, 258, 328, 398].forEach((y, i) => { if (i !== 2 || !it.zones.some(z => z.type === 'button')) A.button(c, 380, y, r, 4, it.buttonHex); });
     // hem tabs
     for (const tx of [250, 510]) { A.rr(c, tx - 18, 462, 36, 16, 5); c.fillStyle = 'rgba(0,0,0,.18)'; c.fill(); A.button(c, tx + 8, 470, 5, 2, it.buttonHex); }
   }
@@ -186,7 +187,6 @@
   const toeCap = c => { c.beginPath(); c.moveTo(580, 276); c.quadraticCurveTo(700, 300, 724, 372); c.lineTo(724, 390); c.lineTo(640, 386); c.quadraticCurveTo(610, 330, 580, 276); c.closePath(); };
   function drawSneaker(c, it) {
     const col = it.color, pat = A.mesh(col), dk = G.shade(col, -0.3), lt = G.shade(col, 0.3);
-    const sole = it.zones.find(z => z.type === 'sole'), ang = sole ? sole.open * 0.075 : 0, P = sole ? sole.pivot : [440, 370];
     // ground shadow
     c.save(); c.translate(395, 452); c.scale(1, 0.08); const sg = c.createRadialGradient(0, 0, 10, 0, 0, 380); sg.addColorStop(0, 'rgba(20,12,6,.55)'); sg.addColorStop(1, 'rgba(20,12,6,0)'); c.fillStyle = sg; A.circle(c, 0, 0, 380); c.fill(); c.restore();
     // upper
@@ -214,6 +214,10 @@
     c.strokeStyle = G.shade(col, -0.45); c.lineWidth = 10; c.lineCap = 'round'; c.beginPath(); c.moveTo(72, 250); c.quadraticCurveTo(76, 178, 128, 170); c.quadraticCurveTo(196, 176, 250, 206); c.stroke();
     // heel tab
     A.rr(c, 58, 196, 16, 50, 6); c.fillStyle = '#f4f1ea'; c.fill();
+    G.drawSneakerSole(c, it);
+  }
+  G.drawSneakerSole = (c, it) => {
+    const sole = it.zones.find(z => z.type === 'sole'), ang = sole ? sole.open * 0.075 : 0, P = sole ? sole.pivot : [440, 370];
     // sole gap wedge (when separated)
     if (ang >= 0.002) {
       const rot = (x, y) => { const dx = x - P[0], dy = y - P[1], cs = Math.cos(ang), sn = Math.sin(ang); return [P[0] + dx * cs - dy * sn, P[1] + dx * sn + dy * cs]; };
@@ -223,7 +227,7 @@
     }
     if (ang < 0.002) { drawSolePart(c, false); drawSolePart(c, true); }
     else { drawSolePart(c, false); c.save(); c.translate(P[0], P[1]); c.rotate(ang); c.translate(-P[0], -P[1]); drawSolePart(c, true); c.restore(); }
-  }
+  };
 
   // ============ BAG ============
   const bagBody = c => { c.moveTo(140, 196); c.lineTo(620, 196); c.lineTo(648, 462); c.quadraticCurveTo(650, 492, 620, 492); c.lineTo(140, 492); c.quadraticCurveTo(110, 492, 112, 462); c.closePath(); };
@@ -294,7 +298,7 @@
     c.strokeStyle = '#3a2418'; c.lineWidth = 2.4; c.lineCap = 'round'; c.beginPath(); c.moveTo(380, 208); c.lineTo(380, 218); c.quadraticCurveTo(370, 228, 360, 222); c.moveTo(380, 218); c.quadraticCurveTo(390, 228, 400, 222); c.stroke();
     c.fillStyle = 'rgba(232,120,110,.25)'; A.circle(c, 318, 200, 14); c.fill(); A.circle(c, 442, 200, 14); c.fill();
     // left eye (right eye is the damage zone)
-    A.button(c, 338, 155, (it.eyeD * MM) / 2, 2, '#232327');
+    for (const x of it.zones.some(z => z.type === 'button') ? [338] : [338, 422]) A.button(c, x, 155, (it.eyeD * MM) / 2, 2, '#232327');
   }
 
   // ---------- item registry ----------
@@ -366,7 +370,7 @@
     else if (z.type === 'stain') { z.used = []; }
   };
   G.REDO_TEXT = { tear: 'Đã tháo đường khâu cũ', sole: 'Đã gỡ đế để dán lại', button: 'Đã cắt bỏ chi tiết cũ', fade: 'Đã cạo lớp sơn cũ', stain: 'Tẩy thêm cho sạch hơn' };
-  G.makeItem = (type, o) => { const def = G.ITEMS[type]; const it = def.make(o); if (def.steps && o.rng) it.zones = G.shuffle(it.zones, o.rng); /* don't give the order away */ it.type = type; it.name = def.name; it.ox = 820; it.oy = 300; return it; };
+  G.makeItem = (type, o) => { const def = G.ITEMS[type]; const it = def.make(o); if (def.steps && o.rng) it.zones = G.shuffle(it.zones, o.rng); /* don't give the order away */ it.type = type; it.name = it.kindName || def.name; it.ox = 820; it.oy = 300; return it; };
 
   // ---------- zone overlays ----------
   function tearOutline(z, w) {

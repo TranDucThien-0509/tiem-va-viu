@@ -26,6 +26,8 @@ Game sửa đồ dùng hằng ngày bằng kim chỉ, dung dịch tẩy, màu v�
 - [x] Khay dụng cụ, hiệu ứng hình và âm thanh, chẩn đoán bằng kính lúp / đèn pin
 - [x] Danh hiệu nghề, tiệm lớn dần, tường thiệp, khách quen lớn lên, giờ đóng cửa, hậu quả sau khi giao
 - [x] Phụ kiện in 3D (đầu bọc dây, núm khóa, miếng gót), nong giày, nhuộm màu, bẩn nhiều lớp, mức hư hỏng, đồ hết cứu
+- [x] Radio, bình gốm, hộp nhạc; 19 loại áo khoác, giày, túi, thú bông; việc trang trí (dán, ép, in, lắp, đính hạt, cắm hoa) và vết bẩn khắp món đồ
+- [x] Bộ trộn việc: 30 ngày có hơn 100 bộ việc khác nhau; ngày đặc biệt, Chợ Đồ Cũ, chuyện ông Sáu
 - [ ] Playtest 5-8 người và điền `04_Playtest/phieu_playtest.md`
 - [ ] Chỉnh cân bằng theo kết quả playtest
 - [ ] Báo cáo + slide

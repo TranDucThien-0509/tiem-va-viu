@@ -181,7 +181,7 @@
     // No scrollbars in this game: a list that does not fit is turned page by page (arrows, dots, mouse wheel, arrow keys).
     // Only whole items are shown, a heading stays with what follows it.
     paged(box, height = box.clientHeight, start = 0) {
-      const KEEP = '.tn-top, .tn-meta, .jintro, .pgbar', LIST = '.jgrid, .jcolors, .jdict, .jstories, .slist, .cardwall', BAR = 42;
+      const KEEP = '.tn-top, .tn-meta, .jintro, .pgbar', LIST = '.jgrid, .jcolors, .jdict, .jstories, .slist, .cardwall, .jfinds, .jsau, .jsnds', BAR = 42;
       const cs = getComputedStyle(box), padT = parseFloat(cs.paddingTop), padB = parseFloat(cs.paddingBottom);
       const pg = (box._pg = { at: start, pages: [] });
       const topOf = b => { let y = 0; while (b && b !== box) { y += b.offsetTop; b = b.offsetParent; } return y; };
