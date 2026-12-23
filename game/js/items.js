@@ -358,7 +358,8 @@
     const c = A.makeCanvas(380, 260), x = c.getContext('2d');
     x.fillStyle = '#2f5d4c'; x.fillRect(0, 0, 380, 260);
     x.strokeStyle = 'rgba(255,255,255,.1)'; x.lineWidth = 1; for (let i = 0; i < 380; i += 13) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, 260); x.stroke(); } for (let j = 0; j < 260; j += 13) { x.beginPath(); x.moveTo(0, j); x.lineTo(380, j); x.stroke(); }
-    x.scale(0.5, 0.5); G.ITEMS[it.type].draw(x, it); G.drawZones(x, it);
+    if (it.zones.some(z => z.type === 'bloom')) { x.translate(13, 18); x.scale(0.465, 0.465); } else x.scale(0.5, 0.5); // flowers stand higher than the picture
+    G.ITEMS[it.type].draw(x, it); G.drawZones(x, it);
     return c.toDataURL('image/jpeg', 0.85);
   };
   G.resetZone = z => {

@@ -672,6 +672,28 @@ scenario('Every kind can carry every decoration and dirt, be drawn before and af
   });
 });
 
+scenario('Kits: parts can be grabbed anywhere, turned, swapped with their twin and always fit', async p => {
+  await p.evaluate(() => {
+    const b = G.Bench, at = (x, y) => b.toWorld(640 + x, 330 + y), S = 1.25;
+    const pull = (x, y, u, v) => { b.ptrDown = true; b.task.down(at(x, y)); b.task.move(at((x + u) / 2, (y + v) / 2)); b.task.move(at(u, v)); b.ptrDown = false; b.task.up(at(u, v)); };
+    const press = (x, y) => { b.ptrDown = true; b.task.down(at(x, y)); b.ptrDown = false; b.task.up(at(x, y)); for (let i = 0; i < 40; i++) b.task.update(.05); };
+    const open = (kit, type, kind) => { const it = G.makeItem(type, { rng: G.rng(3), kind, plain: true }); let z, i = 1; do z = G.deco.make.build(it, G.rng(i++)); while (z.kit !== kit); it.zones = [z]; G.setScene(b, { order: { ...G.dayState.orders[0], type, inst: it, status: 'accepted', wishes: [] } }); b.camTo = null; b.startTask(z); b.camTo = null; b.draw(G.ctx); return z; };
+    const L = [['non', 'teddy', 'bear'], ['kinh', 'teddy', 'cat'], ['no', 'jacket', 'denim'], ['robot', 'jacket', 'denim'], ['chongchong', 'bag', 'backpack'], ['maybay', 'jacket', 'denim'], ['canh', 'sneaker', 'runner']];
+    for (const [kit, type, kind] of L) {
+      const z = open(kit, type, kind), K = G.deco.KIT[kit].parts;
+      for (let i = 0; i < K.length; i++) { for (let n = 0; n < 4 && z.pos[i].q % 4 && !z.pos[i].ok; n++) press(z.pos[i].x, z.pos[i].y); if (!z.pos[i].ok) pull(z.pos[i].x, z.pos[i].y, K[i].x * S + 9, K[i].y * S - 8); check(z.pos[i].ok, kit + ' part ' + i); }
+      for (let i = 0; i < 30 && b.task; i++) b.task.update(.05);
+      check(z.done, kit + ' finished');
+    }
+    // the hat: held by its tip, and the star fits however it is turned
+    let z = open('non', 'teddy', 'bear'), q = z.pos[0]; while (q.q % 4) press(q.x, q.y);
+    pull(q.x, q.y - 90, 0, -90); check(z.pos[0].ok, 'cone by its tip'); press(z.pos[2].x, z.pos[2].y); pull(z.pos[2].x, z.pos[2].y, 0, -25); check(z.pos[2].ok, 'star');
+    // glasses: the left arm turned round is a right arm
+    z = open('kinh', 'teddy', 'bear'); while (z.pos[0].q % 4 !== 2) press(z.pos[0].x, z.pos[0].y);
+    pull(z.pos[0].x, z.pos[0].y, 120, -5); check(z.pos[1].ok && !z.pos[0].ok, 'arms swap');
+  });
+});
+
 scenario('Special days, new customers\' chapters and words that do not repeat', async p => {
   await p.evaluate(() => {
     const seen = new Set(), c = document.createElement('canvas').getContext('2d');
